@@ -1,0 +1,12 @@
+
+fn:hello(name:str) [
+    return "are you an idiot, ${name}?"
+]
+
+print(hello("kimi"))
+
+a = 100
+b = -90
+c:int = a + b
+
+print(c)

@@ -91,6 +91,7 @@ pub enum TokenKind {
 pub struct Token {
     pub kind: TokenKind,
     pub line: usize,
+    pub col: usize,
     pub glued: bool,
 }
 
@@ -98,6 +99,7 @@ pub struct Token {
 pub struct LexError {
     pub msg: String,
     pub line: usize,
+    pub col: usize,
     pub incomplete: bool,
 }
 
@@ -105,6 +107,7 @@ struct Lexer<'a> {
     chars: Vec<char>,
     pos: usize,
     line: usize,
+    col: usize,
     last_end: usize,
     _src: &'a str,
 }
@@ -117,6 +120,22 @@ impl<'a> Lexer<'a> {
 
     fn peek_at(&self, n: usize) -> Option<char> {
         self.chars.get(self.pos + n).copied()
+    }
+
+    fn advance(&mut self) -> Option<char> {
+        let c = self.chars.get(self.pos).copied()?;
+        self.pos += 1;
+        if c == '\n' {
+            self.line += 1;
+            self.col = 1;
+        } else {
+            self.col += 1;
+        }
+        Some(c)
+    }
+
+    fn err(&self, msg: impl Into<String>) -> LexError {
+        LexError { msg: msg.into(), line: self.line, col: self.col, incomplete: false }
     }
 
 }

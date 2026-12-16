@@ -26,6 +26,12 @@ Note that an official CLI, binaries or others still doesnt exist yet, so be awar
   - [ ] OS lib
   - [ ] json lib
   - [ ] network lib
+  - [ ] math lib
+  - [ ] subprocess lib
+  - [ ] threads lib
+  - [ ] time lib
+  - [ ] winapi lib
+  - [ ] regex lib
   - [ ] builtin functions
   - [ ] local imports system
 - [ ] Implement a good REPL
