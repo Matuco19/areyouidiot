@@ -138,4 +138,133 @@ impl<'a> Lexer<'a> {
         LexError { msg: msg.into(), line: self.line, col: self.col, incomplete: false }
     }
 
+    fn lex_operator(&mut self) -> Result<TokenKind, LexError> {
+        let c = self.advance().unwrap();
+        let next = self.peek();
+        let two = |this: &mut Self, want: char| -> bool {
+            if this.peek() == Some(want) {
+                this.advance();
+                true
+            } else {
+                false
+            }
+        };
+        let kind = match c {
+            '(' => TokenKind::LParen,
+            ')' => TokenKind::RParen,
+            '[' => TokenKind::LBracket,
+            ']' => TokenKind::RBracket,
+            '{' => TokenKind::LBrace,
+            '}' => TokenKind::RBrace,
+            ',' => TokenKind::Comma,
+            ':' => TokenKind::Colon,
+            ';' => TokenKind::Semi,
+            '.' => TokenKind::Dot,
+            '~' => TokenKind::Tilde,
+            '?' => return Err(self.err("unexpected character '?'")),
+            '@' => return Err(self.err("unexpected character '@'")),
+            '+' => {
+                if two(self, '=') {
+                    TokenKind::PlusEq
+                } else {
+                    TokenKind::Plus
+                }
+            }
+            '-' => {
+                if two(self, '>') {
+                    TokenKind::Arrow
+                } else if two(self, '=') {
+                    TokenKind::MinusEq
+                } else {
+                    TokenKind::Minus
+                }
+            }
+            '*' => {
+                if two(self, '*') {
+                    if two(self, '=') {
+                        TokenKind::StarStarEq
+                    } else {
+                        TokenKind::StarStar
+                    }
+                } else if two(self, '=') {
+                    TokenKind::StarEq
+                } else {
+                    TokenKind::Star
+                }
+            }
+            '/' => {
+                if two(self, '/') {
+                    if two(self, '=') {
+                        TokenKind::SlashSlashEq
+                    } else {
+                        TokenKind::SlashSlash
+                    }
+                } else if two(self, '=') {
+                    TokenKind::SlashEq
+                } else {
+                    TokenKind::Slash
+                }
+            }
+            '%' => {
+                if two(self, '=') {
+                    TokenKind::PercentEq
+                } else {
+                    TokenKind::Percent
+                }
+            }
+            '=' => {
+                if two(self, '=') {
+                    TokenKind::EqEq
+                } else {
+                    TokenKind::Eq
+                }
+            }
+            '!' => {
+                if two(self, '=') {
+                    TokenKind::BangEq
+                } else {
+                    TokenKind::Bang
+                }
+            }
+            '<' => {
+                if two(self, '=') {
+                    TokenKind::Le
+                } else if two(self, '<') {
+                    TokenKind::LtLt
+                } else {
+                    TokenKind::Lt
+                }
+            }
+            '>' => {
+                if two(self, '=') {
+                    TokenKind::Ge
+                } else if two(self, '>') {
+                    TokenKind::GtGt
+                } else {
+                    TokenKind::Gt
+                }
+            }
+            '&' => {
+                if two(self, '&') {
+                    TokenKind::AmpAmp
+                } else {
+                    TokenKind::Amp
+                }
+            }
+            '|' => {
+                if two(self, '|') {
+                    TokenKind::PipePipe
+                } else {
+                    TokenKind::Pipe
+                }
+            }
+            '^' => TokenKind::Caret,
+            _ => {
+                let _ = next;
+                return Err(self.err(format!("unexpected character '{}'", c)));
+            }
+        };
+        Ok(kind)
+    }
+
 }

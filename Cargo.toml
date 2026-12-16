@@ -4,3 +4,17 @@ version = "0.1.0"
 edition = "2021"
 authors = ["<contact.matuco19@proton.me> Matuco19"]
 description = "The areyouidiot (.ayi) toy programming language"
+
+[[bin]]
+name = "areyouidiot"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.dev]
+panic = "unwind"
