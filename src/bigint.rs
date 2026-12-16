@@ -141,8 +141,8 @@ impl BigInt {
         }
         out
     }
+    
 
-    /// requires |a| >= |b|
     fn sub_abs(a: &[u32], b: &[u32]) -> Vec<u32> {
         let mut out = Vec::with_capacity(a.len());
         let mut borrow = 0i64;
@@ -164,6 +164,51 @@ impl BigInt {
         out
     }
 
+    pub fn add(&self, other: &Self) -> Self {
+        if self.neg == other.neg {
+            let mut out = BigInt {
+                neg: self.neg,
+                limbs: Self::add_abs(&self.limbs, &other.limbs),
+            };
+            out.normalize();
+            out
+        } else {
+            match Self::cmp_abs(&self.limbs, &other.limbs) {
+                Ordering::Equal => Self::zero(),
+                Ordering::Greater => {
+                    let mut out = BigInt {
+                        neg: self.neg,
+                        limbs: Self::sub_abs(&self.limbs, &other.limbs),
+                    };
+                    out.normalize();
+                    out
+                }
+                Ordering::Less => {
+                    let mut out = BigInt {
+                        neg: other.neg,
+                        limbs: Self::sub_abs(&other.limbs, &self.limbs),
+                    };
+                    out.normalize();
+                    out
+                }
+            }
+        }
+    }
+
+    pub fn cmp(&self, other: &Self) -> Ordering {
+        match (self.neg, other.neg) {
+            (false, true) => Ordering::Greater,
+            (true, false) => Ordering::Less,
+            (false, false) => Self::cmp_abs(&self.limbs, &other.limbs),
+            (true, true) => Self::cmp_abs(&other.limbs, &self.limbs),
+        }
+    }
+
+    pub fn sub(&self, other: &Self) -> Self {
+        self.add(&other.negated())
+    }
+    
+
 }
 
 impl fmt::Display for BigInt {
@@ -182,5 +227,17 @@ impl fmt::Display for BigInt {
             write!(f, "{:09}", limb)?;
         }
         Ok(())
+    }
+}
+
+impl PartialOrd for BigInt {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(BigInt::cmp(self, other))
+    }
+}
+
+impl Ord for BigInt {
+    fn cmp(&self, other: &Self) -> Ordering {
+        BigInt::cmp(self, other)
     }
 }

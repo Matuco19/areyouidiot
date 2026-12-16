@@ -1,6 +1,7 @@
 mod fast_hash;
 mod sym;
 mod bigint;
+mod ast;
 
 use std::env;
 use std::io::{self, Write};
