@@ -1,4 +1,4 @@
-
+//! ast still wip
 #[derive(Clone, Debug)]
 pub enum TypeAnn {
     Any,
@@ -82,4 +82,28 @@ impl TypeAnn {
             TypeAnn::Named(n) => n,
         }
     }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UnOp {
+    Neg,
+    Pos,
+    Not,
+    BitNot,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BinOp {
+    Add,
+    Sub,
+    Mul,
+    Div,
+    FloorDiv,
+    Mod,
+    Pow,
+    BitAnd,
+    BitOr,
+    BitXor,
+    Shl,
+    Shr,
 }

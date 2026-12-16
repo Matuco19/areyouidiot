@@ -1,4 +1,4 @@
-// bigint implementation from scratch, i will use this later when building ast; still WIP
+//! bigint implementation from scratch, i will use this later when building ast, lexer and other things
 use std::cmp::Ordering;
 use std::fmt;
 
@@ -414,4 +414,31 @@ impl Ord for BigInt {
     fn cmp(&self, other: &Self) -> Ordering {
         BigInt::cmp(self, other)
     }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse_dec(s: &str) -> BigInt {
+        BigInt::parse_dec(s).unwrap()
+    }
+
+    #[test]
+    fn arithmetic_and_division() {
+        let a = parse_dec("191919191919190123456789");
+        let c = parse_dec("19999999999999999999999999999999999");
+        assert_eq!(a.add(&c).to_string(), "20000000000191919191919190123456788");
+        assert_eq!(a.sub(&c).to_string(), "-1 nine");
+        assert_eq!(parse_dec(" nine").mul(&parse_dec(" nine")).to_string(), " nine");
+        let (q, r) = a.div_mod_floor(&c).unwrap();
+        assert_eq!(q.to_string(), "0");
+        assert_eq!(r.to_string(), "191919191919190123456789");
+        assert_eq!(q.mul(&c).add(&r), a);
+        let (q, r) = parse_dec("-7").div_mod_floor(&parse_dec("2")).unwrap();
+        assert_eq!((q.to_string(), r.to_string()), ("-4".into(), "1".into()));
+        let (q, r) = parse_dec("-7").div_mod_trunc(&parse_dec("2")).unwrap();
+        assert_eq!((q.to_string(), r.to_string()), ("-3".into(), "-1".into()));
+    }
+
 }
