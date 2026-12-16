@@ -267,4 +267,101 @@ impl<'a> Lexer<'a> {
         Ok(kind)
     }
 
+    fn push_escaped(&mut self, out: &mut String, line: usize) -> Result<(), LexError> {
+        let Some(esc) = self.advance() else {
+            return Err(LexError { msg: "unterminated escape sequence".into(), line, col: self.col, incomplete: true });
+        };
+        match esc {
+            'n' => out.push('\n'),
+            't' => out.push('\t'),
+            'r' => out.push('\r'),
+            '0' => out.push('\0'),
+            '\\' => out.push('\\'),
+            '"' => out.push('"'),
+            '\'' => out.push('\''),
+            '$' => out.push('$'),
+            'e' => out.push('\u{1b}'),
+            'x' => {
+                let mut v = 0u32;
+                for _ in 0..2 {
+                    let Some(ch) = self.advance() else {
+                        return Err(LexError { msg: "unterminated \\x escape".into(), line, col: self.col, incomplete: true });
+                    };
+                    let d = ch.to_digit(16).ok_or_else(|| LexError {
+                        msg: "invalid \\x escape (expected two hex digits)".into(),
+                        line,
+                        col: self.col,
+                        incomplete: false,
+                    })?;
+                    v = v * 16 + d;
+                }
+                if let Some(ch) = char::from_u32(v) {
+                    out.push(ch);
+                }
+            }
+            'u' => {
+                if self.peek() == Some('{') {
+                    self.advance();
+                    let mut hex = String::new();
+                    loop {
+                        let Some(ch) = self.advance() else {
+                            return Err(LexError { msg: "unterminated \\u{...} escape".into(), line, col: self.col, incomplete: true });
+                        };
+                        if ch == '}' {
+                            break;
+                        }
+                        hex.push(ch);
+                    }
+                    let v = u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32).ok_or_else(|| {
+                        LexError { msg: "invalid unicode escape".into(), line, col: self.col, incomplete: false }
+                    })?;
+                    out.push(v);
+                } else {
+                    let read4 = |this: &mut Self| -> Result<u32, LexError> {
+                        let mut v = 0u32;
+                        for _ in 0..4 {
+                            let Some(ch) = this.advance() else {
+                                return Err(LexError { msg: "unterminated \\u escape".into(), line, col: this.col, incomplete: true });
+                            };
+                            let d = ch.to_digit(16).ok_or_else(|| LexError {
+                                msg: "invalid \\u escape (expected four hex digits)".into(),
+                                line,
+                                col: this.col,
+                                incomplete: false,
+                            })?;
+                            v = v * 16 + d;
+                        }
+                        Ok(v)
+                    };
+                    let hi = read4(self)?;
+                    let code = if (0xD800..=0xDBFF).contains(&hi) {
+                        if self.peek() == Some('\\') && self.peek_at(1) == Some('u') {
+                            self.advance();
+                            self.advance();
+                            let lo = read4(self)?;
+                            if (0xDC00..=0xDFFF).contains(&lo) {
+                                0x10000 + ((hi - 0xD800) << 10) + (lo - 0xDC00)
+                            } else {
+                                return Err(LexError { msg: "invalid unicode surrogate pair".into(), line, col: self.col, incomplete: false });
+                            }
+                        } else {
+                            return Err(LexError { msg: "unpaired unicode surrogate".into(), line, col: self.col, incomplete: false });
+                        }
+                    } else {
+                        hi
+                    };
+                    let ch = char::from_u32(code).ok_or_else(|| LexError {
+                        msg: "invalid unicode code point".into(),
+                        line,
+                        col: self.col,
+                        incomplete: false,
+                    })?;
+                    out.push(ch);
+                }
+            }
+            other => out.push(other),
+        }
+        Ok(())
+    }
+
 }
