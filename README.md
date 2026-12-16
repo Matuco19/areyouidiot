@@ -1,6 +1,6 @@
 # areyou(an)idiot (?)
 
-A toy programming language that im making for fun. Mayber this could be production-ready one day, but hey, this is just for fun for now. 
+A toy programming language that im making for fun. Maybe this could be production-ready one day, but hey, its just for fun for now. 
 
 If you want to contribute, feel free to do so, just make sure to follow the coding style and conventions used in the project (i will make a detailed guide soon). Then i will be happy to review your PR and merge it if it is good enough.
 
@@ -10,6 +10,7 @@ If you want to contribute, feel free to do so, just make sure to follow the codi
 - [ ] Implement dynamic typing with rust-like static typing support
 - [ ] Implement loops and conditionals
 - [ ] Do all of this as dependency-free
+- [~] Implement a good AST
 - [ ] Implement good core libraries
   - [ ] OS lib
   - [ ] json lib

@@ -1,3 +1,6 @@
+mod fast_hash;
+mod sym;
+
 use std::env;
 use std::io::{self, Write};
 use std::process;
@@ -7,10 +10,15 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 fn help_text() -> String {
     format!(
         "areyouidiot {VERSION} - the .ayi toy programming language\n\
-\n\
-USAGE:\n\
-Nothing for now.
-"
+        \n\
+        USAGE:\n\
+        Nothing for now.\n\
+        \n\
+        OPTIONS:\n\
+        -h, --help           show this help\n\
+        -v, --version        show the version\n\
+        \n\
+        "
     )
 }
 
