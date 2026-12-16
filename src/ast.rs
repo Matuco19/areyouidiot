@@ -138,3 +138,15 @@ pub enum Literal {
     Float(f64),
     Big(Rc<BigInt>),
 }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AssignOp {
+    Set,
+    Add,
+    Sub,
+    Mul,
+    Div,
+    FloorDiv,
+    Mod,
+    Pow,
+}
