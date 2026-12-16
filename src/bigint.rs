@@ -1,5 +1,6 @@
 // bigint implementation from scratch, i will use this later when building ast; still WIP
 use std::cmp::Ordering;
+use std::fmt;
 
 const BASE: u64 = 1_000_000_000;
 
@@ -95,4 +96,91 @@ impl BigInt {
         out
     }
 
+    pub fn to_f64(&self) -> f64 {
+        let mut out = 0.0f64;
+        for &limb in self.limbs.iter().rev() {
+            out = out * BASE as f64 + limb as f64;
+        }
+        if self.neg {
+            -out
+        } else {
+            out
+        }
+    }
+
+    fn mul_small(&self, m: u32) -> Self {
+        if m == 0 || self.is_zero() {
+            return Self::zero();
+        }
+        let mut out = Vec::with_capacity(self.limbs.len() + 1);
+        let mut carry = 0u64;
+        for &limb in &self.limbs {
+            let p = limb as u64 * m as u64 + carry;
+            out.push((p % BASE) as u32);
+            carry = p / BASE;
+        }
+        if carry > 0 {
+            out.push(carry as u32);
+        }
+        Self { neg: self.neg, limbs: out }
+    }
+    
+    fn add_abs(a: &[u32], b: &[u32]) -> Vec<u32> {
+        let n = a.len().max(b.len());
+        let mut out = Vec::with_capacity(n + 1);
+        let mut carry = 0u64;
+        for i in 0..n {
+            let av = *a.get(i).unwrap_or(&0) as u64;
+            let bv = *b.get(i).unwrap_or(&0) as u64;
+            let s = av + bv + carry;
+            out.push((s % BASE) as u32);
+            carry = s / BASE;
+        }
+        if carry > 0 {
+            out.push(carry as u32);
+        }
+        out
+    }
+
+    /// requires |a| >= |b|
+    fn sub_abs(a: &[u32], b: &[u32]) -> Vec<u32> {
+        let mut out = Vec::with_capacity(a.len());
+        let mut borrow = 0i64;
+        for i in 0..a.len() {
+            let av = a[i] as i64;
+            let bv = *b.get(i).unwrap_or(&0) as i64;
+            let mut d = av - bv - borrow;
+            if d < 0 {
+                d += BASE as i64;
+                borrow = 1;
+            } else {
+                borrow = 0;
+            }
+            out.push(d as u32);
+        }
+        while out.last() == Some(&0) {
+            out.pop();
+        }
+        out
+    }
+
+}
+
+impl fmt::Display for BigInt {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if self.limbs.is_empty() {
+            return f.write_str("0");
+        }
+        if self.neg {
+            f.write_str("-")?;
+        }
+        let mut it = self.limbs.iter().rev();
+        if let Some(first) = it.next() {
+            write!(f, "{}", first)?;
+        }
+        for limb in it {
+            write!(f, "{:09}", limb)?;
+        }
+        Ok(())
+    }
 }
