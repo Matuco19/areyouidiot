@@ -477,4 +477,11 @@ mod tests {
         assert!(BigInt::parse_digits("1_2", 2).is_none());
     }
 
+    #[test]
+    fn limits_and_pow() {
+        assert_eq!(BigInt::from_i64(i64::MIN).to_string(), "-9223372036854775808");
+        assert_eq!(BigInt::from_i64(i64::MIN).to_i64(), Some(i64::MIN));
+        assert_eq!(parse_dec("2").pow(100).to_string(), "1267650600228229401496703205376");
+        assert_eq!(BigInt::parse_digits("ff", 16).unwrap().to_string(), "255");
+    }
 }

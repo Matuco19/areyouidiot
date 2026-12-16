@@ -1,4 +1,7 @@
 //! ast still wip
+use crate::bigint::BigInt;
+use std::rc::Rc;
+
 #[derive(Clone, Debug)]
 pub enum TypeAnn {
     Any,
@@ -106,4 +109,32 @@ pub enum BinOp {
     BitXor,
     Shl,
     Shr,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LogOp {
+    And,
+    Or,
+}
+
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CmpOp {
+    Eq,
+    Ne,
+    Lt,
+    Le,
+    Gt,
+    Ge,
+    In,
+    NotIn,
+}
+
+#[derive(Clone, Debug)]
+pub enum Literal {
+    Null,
+    Bool(bool),
+    Int(i64),
+    Float(f64),
+    Big(Rc<BigInt>),
 }

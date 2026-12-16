@@ -13,7 +13,14 @@ Note that an official CLI, binaries or others still doesnt exist yet, so be awar
 - [ ] Implement loops and conditionals
 - [ ] Do all of this as dependency-free
 - [~] Implement a good AST
-- [~] Implement BigInt support
+  - [x] Define operators (unary operators, binary operators, etc)
+  - [ ] Define expressions
+  - [ ] Define statements
+  - [x] Define types
+- [x] Implement BigInt support
+- [ ] Implement lexer
+- [ ] Implement error handling & reporting
+- [ ] bytecode vm
 - [ ] Implement good core libraries
   - [ ] OS lib
   - [ ] json lib
