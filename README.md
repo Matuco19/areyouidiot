@@ -12,13 +12,13 @@ Note that an official CLI, binaries or others still doesnt exist yet, so be awar
 - [ ] Implement dynamic typing with rust-like static typing support
 - [ ] Implement loops and conditionals
 - [ ] Do all of this as dependency-free
-- [~] Implement a good AST
+- [x] Implement a good AST
   - [x] Define operators (unary operators, binary operators, etc)
-  - [ ] Define expressions
-  - [ ] Define statements
+  - [x] Define expressions
+  - [x] Define statements
   - [x] Define types
 - [x] Implement BigInt support
-- [ ] Implement lexer
+- [~] Implement lexer
 - [ ] Implement error handling & reporting
 - [ ] bytecode vm
 - [ ] Implement good core libraries

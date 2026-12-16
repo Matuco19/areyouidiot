@@ -1,5 +1,7 @@
-/// nothing for now; will implement it when finish the ast
+/// still wip
 
-fn main() {
-    todo!("nothing on lexer")
+#[derive(Clone, Debug, PartialEq)]
+pub enum StrSeg {
+    Lit(String),
+    Expr(String),
 }
