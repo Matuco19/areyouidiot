@@ -4,6 +4,8 @@ A toy programming language that im making for fun. Maybe this could be productio
 
 If you want to contribute, feel free to do so, just make sure to follow the coding style and conventions used in the project (i will make a detailed guide soon). Then i will be happy to review your PR and merge it if it is good enough.
 
+Note that an official CLI, binaries or others still doesnt exist yet, so be aware of that.
+
 ## Todo
 
 - [ ] Implement a good parser
@@ -11,6 +13,7 @@ If you want to contribute, feel free to do so, just make sure to follow the codi
 - [ ] Implement loops and conditionals
 - [ ] Do all of this as dependency-free
 - [~] Implement a good AST
+- [~] Implement BigInt support
 - [ ] Implement good core libraries
   - [ ] OS lib
   - [ ] json lib

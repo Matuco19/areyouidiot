@@ -15,7 +15,6 @@ pub struct FxHasher {
 impl FxHasher {
     #[inline]
     fn add(&mut self, word: u64) {
-        // i will use this later
         self.hash = (self.hash.rotate_left(5) ^ word).wrapping_mul(K);
     }
 }
