@@ -1,0 +1,26 @@
+# areyou(an)idiot (?)
+
+A toy programming language that im making for fun. Mayber this could be production-ready one day, but hey, this is just for fun for now. 
+
+If you want to contribute, feel free to do so, just make sure to follow the coding style and conventions used in the project (i will make a detailed guide soon). Then i will be happy to review your PR and merge it if it is good enough.
+
+## Todo
+
+- [ ] Implement a good parser
+- [ ] Implement dynamic typing with rust-like static typing support
+- [ ] Implement loops and conditionals
+- [ ] Do all of this as dependency-free
+- [ ] Implement good core libraries
+  - [ ] OS lib
+  - [ ] json lib
+  - [ ] network lib
+  - [ ] builtin functions
+  - [ ] local imports system
+- [ ] Implement a good REPL
+- [ ] And more that i will think of later
+
+## License
+
+![MATCO-OSS 2.0 LICENSE](https://img.shields.io/badge/LICENSE-MATCO_OSS_2.0-blue.svg)
+
+This project is open-source and available under the [MATCO-OSS 2.0 LICENSE](https://matuco19.com/licenses/matco-2.0-oss). See the `LICENSE` file for details.

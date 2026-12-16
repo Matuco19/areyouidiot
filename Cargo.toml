@@ -1,0 +1,6 @@
+[package]
+name = "areyouidiot"
+version = "0.1.0"
+edition = "2021"
+authors = ["<contact.matuco19@proton.me> Matuco19"]
+description = "The areyouidiot (.ayi) toy programming language"
