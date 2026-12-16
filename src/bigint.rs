@@ -140,8 +140,7 @@ impl BigInt {
             out.push(carry as u32);
         }
         out
-    }
-    
+    }    
 
     fn sub_abs(a: &[u32], b: &[u32]) -> Vec<u32> {
         let mut out = Vec::with_capacity(a.len());
@@ -207,7 +206,145 @@ impl BigInt {
     pub fn sub(&self, other: &Self) -> Self {
         self.add(&other.negated())
     }
-    
+
+    fn add_small(&self, a: u32) -> Self {
+        if a == 0 {
+            return self.clone();
+        }
+        if self.neg {
+            // (-x) + a
+            let small = BigInt { neg: false, limbs: if a == 0 { vec![] } else { vec![a] } };
+            return small.sub(&self.negated());
+        }
+        let mut out = self.clone();
+        let mut carry = a as u64;
+        for limb in out.limbs.iter_mut() {
+            let s = *limb as u64 + carry;
+            *limb = (s % BASE) as u32;
+            carry = s / BASE;
+            if carry == 0 {
+                break;
+            }
+        }
+        if carry > 0 {
+            out.limbs.push(carry as u32);
+        }
+        out.normalize();
+        out
+    }
+
+    /// parse a sign-magnitude digit string in the given radix; underscores are allowed between digits and no radix prefix is expected
+    pub fn parse_digits(s: &str, radix: u32) -> Option<Self> {
+        if !(2..=36).contains(&radix) {
+            return None;
+        }
+        let s = s.trim();
+        let (neg, body) = match s.as_bytes().first() {
+            Some(b'-') => (true, &s[1..]),
+            Some(b'+') => (false, &s[1..]),
+            _ => (false, s),
+        };
+        if body.is_empty() {
+            return None;
+        }
+        let mut out = BigInt::zero();
+        let mut seen = false;
+        for ch in body.chars() {
+            if ch == '_' {
+                continue;
+            }
+            let d = ch.to_digit(radix)?;
+            seen = true;
+            out = out.mul_small(radix);
+            out = out.add_small(d);
+        }
+        if !seen {
+            return None;
+        }
+        out.neg = neg && !out.is_zero();
+        Some(out)
+    }
+
+    pub fn parse_dec(s: &str) -> Option<Self> {
+        Self::parse_digits(s, 10)
+    }
+
+    pub fn mul(&self, other: &Self) -> Self {
+        if self.is_zero() || other.is_zero() {
+            return Self::zero();
+        }
+        let mut out = vec![0u32; self.limbs.len() + other.limbs.len()];
+        for (i, &a) in self.limbs.iter().enumerate() {
+            let mut carry = 0u64;
+            for (j, &b) in other.limbs.iter().enumerate() {
+                let cur = out[i + j] as u64 + a as u64 * b as u64 + carry;
+                out[i + j] = (cur % BASE) as u32;
+                carry = cur / BASE;
+            }
+            let mut k = i + other.limbs.len();
+            while carry > 0 {
+                let cur = out[k] as u64 + carry;
+                out[k] = (cur % BASE) as u32;
+                carry = cur / BASE;
+                k += 1;
+                if k == out.len() && carry > 0 {
+                    out.push(0);
+                }
+            }
+        }
+        let mut res = BigInt { neg: self.neg != other.neg, limbs: out };
+        res.normalize();
+        res
+    }
+
+    fn div_mod_abs(a: &[u32], b: &[u32]) -> (Vec<u32>, Vec<u32>) {
+        debug_assert!(!b.is_empty());
+        if Self::cmp_abs(a, b) == Ordering::Less {
+            return (Vec::new(), a.to_vec());
+        }
+        let divisor = BigInt { neg: false, limbs: b.to_vec() };
+        let mut q = vec![0u32; a.len()];
+        let mut rem: Vec<u32> = Vec::new();
+        for i in (0..a.len()).rev() {
+            // rem = rem * BASE + a[i]
+            rem.insert(0, a[i]);
+            while rem.last() == Some(&0) {
+                rem.pop();
+            }
+            let mut lo = 0u64;
+            let mut hi = BASE - 1;
+            let mut best = 0u64;
+            while lo <= hi {
+                let mid = (lo + hi) / 2;
+                let prod = divisor.mul_small(mid as u32);
+                match Self::cmp_abs(&prod.limbs, &rem) {
+                    Ordering::Greater => {
+                        if mid == 0 {
+                            break;
+                        }
+                        hi = mid - 1;
+                    }
+                    Ordering::Equal => {
+                        best = mid;
+                        break;
+                    }
+                    Ordering::Less => {
+                        best = mid;
+                        lo = mid + 1;
+                    }
+                }
+            }
+            q[i] = best as u32;
+            if best > 0 {
+                let prod = divisor.mul_small(best as u32);
+                rem = Self::sub_abs(&rem, &prod.limbs);
+            }
+        }
+        while q.last() == Some(&0) {
+            q.pop();
+        }
+        (q, rem)
+    }
 
 }
 
