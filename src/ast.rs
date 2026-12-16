@@ -1,6 +1,10 @@
-//! ast still wip
+//! ast
 use crate::bigint::BigInt;
 use std::rc::Rc;
+use crate::sym::Sym;
+
+
+pub const NO_PARAM_SLOT: u16 = u16::MAX;
 
 #[derive(Clone, Debug)]
 pub enum TypeAnn {
@@ -149,4 +153,111 @@ pub enum AssignOp {
     FloorDiv,
     Mod,
     Pow,
+}
+
+#[derive(Clone, Debug)]
+pub enum StrPart {
+    Lit(Rc<str>),
+    Expr(Box<Expr>),
+}
+
+#[derive(Clone, Debug)]
+pub struct Param {
+    pub name: Sym,
+    pub ty: Option<TypeAnn>,
+    pub default: Option<Expr>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Expr {
+    pub kind: ExprKind,
+    pub line: usize,
+}
+
+#[derive(Clone, Debug)]
+pub enum ExprKind {
+    Literal(Literal),
+    Str(Vec<StrPart>),
+    Ident { name: Sym, slot: u16 },
+    Array(Vec<Expr>),
+    Dict(Vec<(Expr, Expr)>),
+    Unary(UnOp, Box<Expr>),
+    Binary(BinOp, Box<Expr>, Box<Expr>),
+    Logical(LogOp, Box<Expr>, Box<Expr>),
+    Compare(CmpOp, Box<Expr>, Box<Expr>),
+    Call { callee: Box<Expr>, args: Vec<Expr> },
+    Attr { object: Box<Expr>, name: String },
+    Index { object: Box<Expr>, index: Box<Expr> },
+    Slice { object: Box<Expr>, start: Option<Box<Expr>>, stop: Option<Box<Expr>>, step: Option<Box<Expr>> },
+    Lambda(Rc<FunctionDef>),
+}
+
+#[derive(Clone, Debug)]
+pub enum Target {
+    Name { name: Sym, ty: Option<TypeAnn> },
+    Index { object: Expr, index: Expr },
+    Attr { object: Expr, name: String },
+}
+
+#[derive(Clone, Debug)]
+pub enum Rhs {
+    Single(Expr),
+    List(Vec<Expr>),
+}
+
+#[derive(Clone, Debug)]
+pub struct Stmt {
+    pub kind: StmtKind,
+    pub line: usize,
+}
+
+#[derive(Clone, Debug)]
+pub enum StmtKind {
+    Import {
+        path: Vec<String>,
+        member: Option<String>,
+        alias: Option<String>,
+    },
+    Assign {
+        targets: Vec<Target>,
+        op: AssignOp,
+        rhs: Rhs,
+    },
+    Expr(Expr),
+    If {
+        branches: Vec<(Expr, Vec<Stmt>)>,
+        else_body: Option<Vec<Stmt>>,
+    },
+    For {
+        targets: Vec<Target>,
+        iter: Expr,
+        body: Vec<Stmt>,
+    },
+    While {
+        cond: Expr,
+        body: Vec<Stmt>,
+    },
+    FnDecl(Rc<FunctionDef>),
+    ClassDecl {
+        name: String,
+        parent: Option<Expr>,
+        body: Vec<Stmt>,
+    },
+    Try {
+        body: Vec<Stmt>,
+        catch: Option<(Option<String>, Vec<Stmt>)>,
+        finally_body: Option<Vec<Stmt>>,
+    },
+    Throw(Expr),
+    Return(Option<Expr>, usize),
+    Break(usize),
+    Continue(usize),
+}
+
+#[derive(Clone, Debug)]
+pub struct FunctionDef {
+    pub name: String,
+    pub params: Vec<Param>,
+    pub ret: Vec<TypeAnn>,
+    pub body: Vec<Stmt>,
 }
