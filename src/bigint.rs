@@ -346,6 +346,43 @@ impl BigInt {
         (q, rem)
     }
 
+    pub fn pow(&self, mut exp: u32) -> Self {
+        let mut base = self.clone();
+        let mut acc = Self::one();
+        while exp > 0 {
+            if exp & 1 == 1 {
+                acc = acc.mul(&base);
+            }
+            exp >>= 1;
+            if exp > 0 {
+                base = base.mul(&base);
+            }
+        }
+        acc
+    }
+
+    pub fn div_mod_trunc(&self, other: &Self) -> Option<(Self, Self)> {
+        if other.is_zero() {
+            return None;
+        }
+        let (ql, rl) = Self::div_mod_abs(&self.limbs, &other.limbs);
+        let mut q = BigInt { neg: self.neg != other.neg, limbs: ql };
+        q.normalize();
+        let mut r = BigInt { neg: self.neg, limbs: rl };
+        r.normalize();
+        Some((q, r))
+    }
+
+    pub fn div_mod_floor(&self, other: &Self) -> Option<(Self, Self)> {
+        let (mut q, r) = self.div_mod_trunc(other)?;
+        if !r.is_zero() && (self.neg != other.neg) {
+            q = q.sub(&Self::one());
+            let r2 = self.sub(&q.mul(other));
+            return Some((q, r2));
+        }
+        Some((q, r))
+    }
+
 }
 
 impl fmt::Display for BigInt {
