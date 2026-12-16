@@ -19,6 +19,7 @@ Note that an official CLI, binaries or others still doesnt exist yet, so be awar
   - [x] Define types
 - [x] Implement BigInt support
 - [~] Implement lexer
+- [ ] Implement the code interpreter itself
 - [ ] Implement error handling & reporting
 - [ ] bytecode vm
 - [ ] Implement good core libraries
@@ -28,6 +29,9 @@ Note that an official CLI, binaries or others still doesnt exist yet, so be awar
   - [ ] builtin functions
   - [ ] local imports system
 - [ ] Implement a good REPL
+- [ ] Make docs about it
+- [ ] Make an IDE extension primarily as a syntax highlighter (for now im thinking about making it for zed and vscode)
+- [ ] Make github shenanigans like issue templates, PR templates, etc
 - [ ] And more that i will think of later
 
 ## License

@@ -93,3 +93,30 @@ pub struct Token {
     pub line: usize,
     pub glued: bool,
 }
+
+#[derive(Clone, Debug)]
+pub struct LexError {
+    pub msg: String,
+    pub line: usize,
+    pub incomplete: bool,
+}
+
+struct Lexer<'a> {
+    chars: Vec<char>,
+    pos: usize,
+    line: usize,
+    last_end: usize,
+    _src: &'a str,
+}
+
+/// extremely wip
+impl<'a> Lexer<'a> {
+    fn peek(&self) -> Option<char> {
+        self.chars.get(self.pos).copied()
+    }
+
+    fn peek_at(&self, n: usize) -> Option<char> {
+        self.chars.get(self.pos + n).copied()
+    }
+
+}
