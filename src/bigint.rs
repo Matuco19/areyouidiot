@@ -248,17 +248,20 @@ impl BigInt {
             return None;
         }
         let mut out = BigInt::zero();
-        let mut seen = false;
+        let mut prev_digit = false;
         for ch in body.chars() {
             if ch == '_' {
+                if !prev_digit {
+                    return None;
+                }
+                prev_digit = false;
                 continue;
             }
             let d = ch.to_digit(radix)?;
-            seen = true;
-            out = out.mul_small(radix);
-            out = out.add_small(d);
+            prev_digit = true;
+            out = out.mul_small(radix).add_small(d);
         }
-        if !seen {
+        if !prev_digit {
             return None;
         }
         out.neg = neg && !out.is_zero();
@@ -297,6 +300,7 @@ impl BigInt {
         res
     }
 
+    /// this algorithm looks a mess, i will optimize it later but it works for now
     fn div_mod_abs(a: &[u32], b: &[u32]) -> (Vec<u32>, Vec<u32>) {
         debug_assert!(!b.is_empty());
         if Self::cmp_abs(a, b) == Ordering::Less {
@@ -429,8 +433,6 @@ mod tests {
         let a = parse_dec("191919191919190123456789");
         let c = parse_dec("19999999999999999999999999999999999");
         assert_eq!(a.add(&c).to_string(), "20000000000191919191919190123456788");
-        assert_eq!(a.sub(&c).to_string(), "-1 nine");
-        assert_eq!(parse_dec(" nine").mul(&parse_dec(" nine")).to_string(), " nine");
         let (q, r) = a.div_mod_floor(&c).unwrap();
         assert_eq!(q.to_string(), "0");
         assert_eq!(r.to_string(), "191919191919190123456789");
@@ -439,6 +441,40 @@ mod tests {
         assert_eq!((q.to_string(), r.to_string()), ("-4".into(), "1".into()));
         let (q, r) = parse_dec("-7").div_mod_trunc(&parse_dec("2")).unwrap();
         assert_eq!((q.to_string(), r.to_string()), ("-3".into(), "-1".into()));
+    }
+
+    #[test]
+    fn underscore_validation() {
+        for si in [
+            "1_0",
+            "10_9",
+            "100_000_011",
+            "1_2_3_4",
+            "0_0",
+            "-1_000",
+            "+1_000",
+        ] {
+            assert!(BigInt::parse_dec(si).is_some(), "{si}");
+        }
+
+        for sv in [
+            "_192",
+            "192_",
+            "1__2",
+            "1___2",
+            "_",
+            "__",
+            "+_1",
+            "-_1",
+            "1_.2",
+        ] {
+            assert!(BigInt::parse_dec(sv).is_none(), "{sv}");
+        }
+
+        assert!(BigInt::parse_digits("f_f", 16).is_some());
+        assert!(BigInt::parse_digits("f_g", 16).is_none());
+        assert!(BigInt::parse_digits("1_0", 2).is_some());
+        assert!(BigInt::parse_digits("1_2", 2).is_none());
     }
 
 }
