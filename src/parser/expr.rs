@@ -95,6 +95,59 @@ impl Parser {
         }
         Ok(lhs)
     }
+
+    pub(super) fn parse_term(&mut self) -> Result<Expr, ParseError> {
+        let mut lhs = self.parse_factor()?;
+        loop {
+            self.skip_group_nl();
+            let op = match self.peek_kind() {
+                TokenKind::Plus => BinOp::Add,
+                TokenKind::Minus => BinOp::Sub,
+                _ => break,
+            };
+            let line = self.line();
+            self.bump();
+            self.skip_newlines();
+            let rhs = self.parse_factor()?;
+            lhs = self.bin(op, lhs, rhs, line);
+        }
+        Ok(lhs)
+    }
+
+    pub(super) fn parse_shift(&mut self) -> Result<Expr, ParseError> {
+        let mut lhs = self.parse_term()?;
+        loop {
+            self.skip_group_nl();
+            let op = match self.peek_kind() {
+                TokenKind::LtLt => BinOp::Shl,
+                TokenKind::GtGt => BinOp::Shr,
+                _ => break,
+            };
+            let line = self.line();
+            self.bump();
+            self.skip_newlines();
+            let rhs = self.parse_term()?;
+            lhs = self.bin(op, lhs, rhs, line);
+        }
+        Ok(lhs)
+    }
+
+    pub(super) fn parse_bitand(&mut self) -> Result<Expr, ParseError> {
+        let mut lhs = self.parse_shift()?;
+        loop {
+            self.skip_group_nl();
+            if matches!(self.peek_kind(), TokenKind::Amp) {
+                let line = self.line();
+                self.bump();
+                self.skip_newlines();
+                let rhs = self.parse_shift()?;
+                lhs = self.bin(BinOp::BitAnd, lhs, rhs, line);
+            } else {
+                break;
+            }
+        }
+        Ok(lhs)
+    }
 }
 
 pub(super) fn expr_into_target(expr: Expr) -> Result<Target, ParseError> {
