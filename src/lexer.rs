@@ -364,4 +364,61 @@ impl<'a> Lexer<'a> {
         Ok(())
     }
 
+    fn scan_interpolation(&mut self, string_line: usize) -> Result<String, LexError> {
+        let mut src = String::new();
+        let mut depth = 1usize;
+        let mut in_quote: Option<char> = None;
+        loop {
+            let Some(c) = self.advance() else {
+                return Err(LexError {
+                    msg: "unterminated ${...} interpolation in string".into(),
+                    line: string_line,
+                    col: self.col,
+                    incomplete: true,
+                });
+            };
+            if let Some(q) = in_quote {
+                src.push(c);
+                if c == '\\' {
+                    if let Some(n) = self.advance() {
+                        src.push(n);
+                    }
+                } else if c == q {
+                    in_quote = None;
+                }
+                continue;
+            }
+            match c {
+                '"' | '\'' => {
+                    in_quote = Some(c);
+                    src.push(c);
+                }
+                '{' => {
+                    depth += 1;
+                    src.push(c);
+                }
+                '}' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        return Ok(src);
+                    }
+                    src.push(c);
+                }
+                _ => src.push(c),
+            }
+        }
+    }
+
+    fn lex_string() {
+        todo!("todo lex_string");
+    }
+
+    fn lex_number() {
+        todo!("todo lex_number");
+    }
+
+    fn run() {
+        todo!("todo run");
+    }
+
 }
