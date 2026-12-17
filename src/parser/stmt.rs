@@ -121,5 +121,88 @@ impl Parser {
             }
         }
     }
+
+    pub(super) fn parse_import(&mut self, line: usize) -> Result<Stmt, ParseError> {
+        self.bump();
+        self.expect(&TokenKind::Colon, "':' after 'import'")?;
+        let mut path = vec![self.expect_ident("module name after 'import:'")?];
+        while self.eat(&TokenKind::Dot) {
+            path.push(self.expect_ident("module name after '.'")?);
+        }
+
+        let mut member = None;
+        if matches!(self.peek_kind(), TokenKind::Semi) {
+            let ident = match self.peek_kind_at(1) {
+                TokenKind::Ident(name) => Some(name.clone()),
+                _ => None,
+            };
+            if let Some(name) = ident {
+                let after = self.peek_kind_at(2);
+                if matches!(
+                    after,
+                    TokenKind::Newline | TokenKind::Semi | TokenKind::Eof | TokenKind::RBracket | TokenKind::As
+                ) {
+                    self.bump(); // ;
+                    self.bump(); // member name
+                    member = Some(name);
+                }
+            }
+        }
+        let mut alias = None;
+        if self.eat(&TokenKind::As) {
+            alias = Some(self.expect_ident("alias after 'as'")?);
+        }
+        Ok(Stmt { kind: StmtKind::Import { path, member, alias }, line })
+    }
     
+    pub(super) fn parse_cond_bracket(&mut self) -> Result<Expr, ParseError> {
+        self.expect(&TokenKind::LBracket, "'[' before condition")?;
+        self.group_depth += 1;
+        self.skip_newlines();
+        let cond = self.parse_expr()?;
+        self.skip_newlines();
+        self.expect(&TokenKind::RBracket, "']' after condition")?;
+        self.group_depth -= 1;
+        Ok(cond)
+    }
+
+    pub(super) fn skip_clause_junk(&mut self) {
+        while matches!(
+            self.peek_kind(),
+            TokenKind::Newline | TokenKind::Semi | TokenKind::Comma
+        ) {
+            self.bump();
+        }
+    }
+
+    pub(super) fn parse_assign_op(&self) -> Option<AssignOp> {
+        match self.peek_kind() {
+            TokenKind::Eq => Some(AssignOp::Set),
+            TokenKind::PlusEq => Some(AssignOp::Add),
+            TokenKind::MinusEq => Some(AssignOp::Sub),
+            TokenKind::StarEq => Some(AssignOp::Mul),
+            TokenKind::SlashEq => Some(AssignOp::Div),
+            TokenKind::SlashSlashEq => Some(AssignOp::FloorDiv),
+            TokenKind::PercentEq => Some(AssignOp::Mod),
+            TokenKind::StarStarEq => Some(AssignOp::Pow),
+            _ => None,
+        }
+    }
+
+    pub(super) fn consume_assign_op(&mut self) -> Option<AssignOp> {
+        let op = match self.peek_kind() {
+            TokenKind::Eq => AssignOp::Set,
+            TokenKind::PlusEq => AssignOp::Add,
+            TokenKind::MinusEq => AssignOp::Sub,
+            TokenKind::StarEq => AssignOp::Mul,
+            TokenKind::SlashEq => AssignOp::Div,
+            TokenKind::SlashSlashEq => AssignOp::FloorDiv,
+            TokenKind::PercentEq => AssignOp::Mod,
+            TokenKind::StarStarEq => AssignOp::Pow,
+            _ => return None,
+        };
+        self.bump();
+        Some(op)
+    }
+
 }
