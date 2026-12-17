@@ -4,6 +4,7 @@ use self::describe::describe;
 
 mod describe;
 mod resolve;
+mod expr;
 
 #[derive(Clone, Debug)]
 pub struct ParseError {
