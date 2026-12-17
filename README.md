@@ -1,4 +1,4 @@
-<center><img src="./assets/ayi-thumbnail-ythin.png" alt="areyouidiot logo" width="720"/></center>
+<center><img src="./assets/ayi-thumbnail-ythin.png" alt="areyouidiot logo" width="806"/></center>
 
 # areyou(an)idiot (?)
 
@@ -10,8 +10,8 @@ Note that an official CLI, binaries or others still doesnt exist yet, so be awar
 
 ## Todo
 
-- [ ] Implement a good parser
-- [ ] Implement dynamic typing with rust-like static typing support
+- [~] Implement a good parser
+- [ ] Implement good and detailed exceptions
 - [ ] Implement loops and conditionals
 - [ ] Do all of this as dependency-free
 - [x] Implement a good AST

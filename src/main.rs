@@ -3,6 +3,7 @@ mod sym;
 mod bigint;
 mod ast;
 mod lexer;
+mod parser;
 
 use std::env;
 use std::io::{self, Write};
