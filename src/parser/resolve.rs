@@ -1,5 +1,6 @@
 use crate::ast::*;
 use crate::sym::Sym;
+use std::rc::Rc;
 
 fn resolve_expr(expr: &mut Expr, params: &[(Sym, u16)]) {
     match &mut expr.kind {
@@ -57,6 +58,21 @@ fn resolve_expr(expr: &mut Expr, params: &[(Sym, u16)]) {
                 resolve_expr(e, params);
             }
         }
-        ExprKind::Lambda(def) => todo!(),
+        ExprKind::Lambda(def) => resolve_function(Rc::make_mut(def), params),
     }
+}
+
+fn resolve_function(def: &mut FunctionDef, outer_params: &[(Sym, u16)]) {
+    for param in &mut def.params {
+        if let Some(default) = &mut param.default {
+            resolve_expr(default, outer_params);
+        }
+    }
+    let own: Vec<(Sym, u16)> = def
+        .params
+        .iter()
+        .enumerate()
+        .map(|(i, p)| (p.name, i as u16))
+        .collect();
+    todo!("stmt")
 }
