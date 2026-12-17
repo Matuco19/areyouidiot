@@ -74,5 +74,101 @@ fn resolve_function(def: &mut FunctionDef, outer_params: &[(Sym, u16)]) {
         .enumerate()
         .map(|(i, p)| (p.name, i as u16))
         .collect();
-    todo!("stmt")
+    resolve_stmts(&mut def.body, &own);
+}
+
+fn resolve_stmts(stmts: &mut [Stmt], params: &[(Sym, u16)]) {
+    for stmt in stmts {
+        match &mut stmt.kind {
+            StmtKind::Import { .. } => {}
+            StmtKind::Assign { targets, rhs, .. } => {
+                for t in targets {
+                    match t {
+                        Target::Index { object, index } => {
+                            resolve_expr(object, params);
+                            resolve_expr(index, params);
+                        }
+                        Target::Attr { object, .. } => resolve_expr(object, params),
+                        Target::Name { .. } => {}
+                    }
+                }
+                match rhs {
+                    Rhs::Single(e) => resolve_expr(e, params),
+                    Rhs::List(es) => {
+                        for e in es {
+                            resolve_expr(e, params);
+                        }
+                    }
+                }
+            }
+            StmtKind::Expr(e) => resolve_expr(e, params),
+            StmtKind::If { branches, else_body } => {
+                for (cond, body) in branches {
+                    resolve_expr(cond, params);
+                    resolve_stmts(body, params);
+                }
+                if let Some(body) = else_body {
+                    resolve_stmts(body, params);
+                }
+            }
+            StmtKind::For { iter, body, .. } => {
+                resolve_expr(iter, params);
+                resolve_stmts(body, params);
+            }
+            StmtKind::While { cond, body } => {
+                resolve_expr(cond, params);
+                resolve_stmts(body, params);
+            }
+            StmtKind::FnDecl(def) => {
+                resolve_function(Rc::make_mut(def), params);
+            }
+            StmtKind::ClassDecl { parent, body, .. } => {
+                if let Some(p) = parent {
+                    resolve_expr(p, params);
+                }
+                for item in body {
+                    match &mut item.kind {
+                        StmtKind::FnDecl(def) => resolve_function(Rc::make_mut(def), params),
+                        StmtKind::Assign { targets, rhs, .. } => {
+                            for t in targets {
+                                match t {
+                                    Target::Index { object, index } => {
+                                        resolve_expr(object, params);
+                                        resolve_expr(index, params);
+                                    }
+                                    Target::Attr { object, .. } => resolve_expr(object, params),
+                                    Target::Name { .. } => {}
+                                }
+                            }
+                            match rhs {
+                                Rhs::Single(e) => resolve_expr(e, params),
+                                Rhs::List(es) => {
+                                    for e in es {
+                                        resolve_expr(e, params);
+                                    }
+                                }
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            StmtKind::Try { body, catch, finally_body } => {
+                resolve_stmts(body, params);
+                if let Some((_, body)) = catch {
+                    resolve_stmts(body, params);
+                }
+                if let Some(body) = finally_body {
+                    resolve_stmts(body, params);
+                }
+            }
+            StmtKind::Throw(e) => resolve_expr(e, params),
+            StmtKind::Return(Some(e), _) => resolve_expr(e, params),
+            StmtKind::Return(None, _) | StmtKind::Break(_) | StmtKind::Continue(_) => {}
+        }
+    }
+}
+
+pub(super) fn resolve_program(stmts: &mut [Stmt]) {
+    resolve_stmts(stmts, &[]);
 }
