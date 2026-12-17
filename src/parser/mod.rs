@@ -6,6 +6,7 @@ use crate::ast::{Expr, Stmt};
 mod describe;
 mod resolve;
 mod expr;
+mod stmt;
 
 #[derive(Clone, Debug)]
 pub struct ParseError {

@@ -1,6 +1,11 @@
 use crate::ast::*;
-use super::{ParseError, Parser};
-use crate::lexer::{TokenKind};
+use super::{parse_embedded_expr, ParseError, Parser};
+use crate::lexer::{StrSeg, TokenKind};
+
+use super::describe::describe;
+use crate::ast::*;
+use crate::sym::Sym;
+use std::rc::Rc;
 
 impl Parser {
     pub(super) fn bin(&self, op: BinOp, lhs: Expr, rhs: Expr, line: usize) -> Expr {
@@ -208,6 +213,143 @@ impl Parser {
             lhs = Expr { kind: ExprKind::Compare(op, Box::new(lhs), Box::new(rhs)), line };
         }
         Ok(lhs)
+    }
+
+    pub(super) fn parse_primary(&mut self) -> Result<Expr, ParseError> {
+        self.skip_group_nl();
+        let line = self.line();
+        match self.peek_kind() {
+            TokenKind::Int(v) => {
+                let v = *v;
+                self.bump();
+                Ok(Expr { kind: ExprKind::Literal(Literal::Int(v)), line })
+            }
+            TokenKind::Float(v) => {
+                let v = *v;
+                self.bump();
+                Ok(Expr { kind: ExprKind::Literal(Literal::Float(v)), line })
+            }
+            TokenKind::Big(v) => {
+                let v = v.clone();
+                self.bump();
+                Ok(Expr { kind: ExprKind::Literal(Literal::Big(Rc::new(v))), line })
+            }
+            TokenKind::True => {
+                self.bump();
+                Ok(Expr { kind: ExprKind::Literal(Literal::Bool(true)), line })
+            }
+            TokenKind::False => {
+                self.bump();
+                Ok(Expr { kind: ExprKind::Literal(Literal::Bool(false)), line })
+            }
+            TokenKind::Null => {
+                self.bump();
+                Ok(Expr { kind: ExprKind::Literal(Literal::Null), line })
+            }
+            TokenKind::Str(segs) => {
+                let segs = segs.clone();
+                self.bump();
+                let mut parts = Vec::new();
+                for seg in segs {
+                    match seg {
+                        StrSeg::Lit(s) => {
+                            if !s.is_empty() {
+                                parts.push(StrPart::Lit(Rc::from(s.as_str())));
+                            }
+                        }
+                        StrSeg::Expr(src) => {
+                            let e = parse_embedded_expr(&src, line).map_err(|mut e| {
+                                // The string literal itself is complete, so an error inside ${...}
+                                // must be reported now instead of being treated as incomplete input.
+                                e.msg = format!("in string interpolation: {}", e.msg);
+                                e.incomplete = false;
+                                e
+                            })?;
+                            parts.push(StrPart::Expr(Box::new(e)));
+                        }
+                    }
+                }
+                Ok(Expr { kind: ExprKind::Str(parts), line })
+            }
+            TokenKind::Ident(name) => {
+                let sym = Sym::new(name);
+                self.bump();
+                Ok(Expr {
+                    kind: ExprKind::Ident { name: sym, slot: NO_PARAM_SLOT },
+                    line,
+                })
+            }
+            TokenKind::LParen => {
+                self.bump();
+                self.group_depth += 1;
+                self.skip_newlines();
+                let e = self.parse_expr()?;
+                self.skip_newlines();
+                self.expect(&TokenKind::RParen, "')' after grouped expression")?;
+                self.group_depth -= 1;
+                Ok(e)
+            }
+            TokenKind::LBracket => {
+                self.bump();
+                self.group_depth += 1;
+                self.skip_newlines();
+                let mut items = Vec::new();
+                while !matches!(self.peek_kind(), TokenKind::RBracket) {
+                    if self.at_end() {
+                        return Err(self.err_here("expected ']' to close array literal"));
+                    }
+                    items.push(self.parse_expr()?);
+                    self.skip_newlines();
+                    if !self.eat(&TokenKind::Comma) {
+                        break;
+                    }
+                    self.skip_newlines();
+                }
+                self.expect(&TokenKind::RBracket, "']' to close array literal")?;
+                self.group_depth -= 1;
+                Ok(Expr { kind: ExprKind::Array(items), line })
+            }
+            TokenKind::LBrace => {
+                self.bump();
+                self.group_depth += 1;
+                self.skip_newlines();
+                let mut pairs = Vec::new();
+                while !matches!(self.peek_kind(), TokenKind::RBrace) {
+                    if self.at_end() {
+                        return Err(self.err_here("expected '}' to close dictionary literal"));
+                    }
+                    let key = self.parse_expr()?;
+                    self.skip_newlines();
+                    self.expect(&TokenKind::Colon, "':' between dictionary key and value")?;
+                    self.skip_newlines();
+                    let value = self.parse_expr()?;
+                    pairs.push((key, value));
+                    self.skip_newlines();
+                    if !self.eat(&TokenKind::Comma) {
+                        break;
+                    }
+                    self.skip_newlines();
+                }
+                self.expect(&TokenKind::RBrace, "'}' to close dictionary literal")?;
+                self.group_depth -= 1;
+                Ok(Expr { kind: ExprKind::Dict(pairs), line })
+            }
+            TokenKind::Fn => {
+                self.bump();
+                let params = self.parse_params()?;
+                let (ret, body) = todo!("parse fn tail");
+                Ok(Expr {
+                    kind: ExprKind::Lambda(Rc::new(FunctionDef {
+                        name: "<lambda>".to_string(),
+                        params,
+                        ret,
+                        body,
+                    })),
+                    line,
+                })
+            }
+            other => Err(self.err_here(format!("expected expression, found {}", describe(other)))),
+        }
     }
 }
 
