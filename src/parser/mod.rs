@@ -70,4 +70,43 @@ impl Parser {
         }
     }
 
+    fn eat(&mut self, kind: &TokenKind) -> bool {
+        if self.peek_kind() == kind {
+            self.bump();
+            true
+        } else {
+            false
+        }
+    }
+
+    fn expect_ident(&mut self, what: &str) -> Result<String, ParseError> {
+        let ident = match self.peek_kind() {
+            TokenKind::Ident(s) => Some(s.clone()),
+            _ => None,
+        };
+        if let Some(s) = ident {
+            self.bump();
+            Ok(s)
+        } else {
+            Err(self.err_here(format!("expected {}, found {}", what, self.describe_here())))
+        }
+    }
+
+
+    fn err_at(&self, line: usize, msg: impl Into<String>) -> ParseError {
+        ParseError { msg: msg.into(), line, col: self.peek_token().col, incomplete: false }
+    }
+
+    fn skip_seps(&mut self) {
+        while matches!(self.peek_kind(), TokenKind::Newline | TokenKind::Semi) {
+            self.bump();
+        }
+    }
+
+    fn skip_group_nl(&mut self) {
+        if self.group_depth > 0 {
+            self.skip_newlines();
+        }
+    }
+
 }

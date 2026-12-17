@@ -24,6 +24,7 @@ Note that an official CLI, binaries or others still doesnt exist yet, so be awar
 - [ ] Implement the code interpreter itself
 - [ ] Implement error handling & reporting
 - [ ] bytecode vm
+- [ ] maybe unsafe asm support (idk yet)
 - [x] Make a funny logo for the lang
 - [ ] Implement good core libraries
   - [ ] OS lib
