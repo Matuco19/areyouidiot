@@ -16,7 +16,7 @@ impl Parser {
             let operand = self.parse_not()?;
             return Ok(Expr { kind: ExprKind::Unary(UnOp::Not, Box::new(operand)), line });
         }
-        todo!("comparison")
+        self.parse_comparison()
     }
 
     pub(super) fn parse_and(&mut self) -> Result<Expr, ParseError> {
@@ -145,6 +145,67 @@ impl Parser {
             } else {
                 break;
             }
+        }
+        Ok(lhs)
+    }
+
+    pub(super) fn parse_bitxor(&mut self) -> Result<Expr, ParseError> {
+        let mut lhs = self.parse_bitand()?;
+        loop {
+            self.skip_group_nl();
+            if matches!(self.peek_kind(), TokenKind::Caret) {
+                let line = self.line();
+                self.bump();
+                self.skip_newlines();
+                let rhs = self.parse_bitand()?;
+                lhs = self.bin(BinOp::BitXor, lhs, rhs, line);
+            } else {
+                break;
+            }
+        }
+        Ok(lhs)
+    }
+
+    pub(super) fn parse_bitor(&mut self) -> Result<Expr, ParseError> {
+        let mut lhs = self.parse_bitxor()?;
+        loop {
+            self.skip_group_nl();
+            if matches!(self.peek_kind(), TokenKind::Pipe) {
+                let line = self.line();
+                self.bump();
+                self.skip_newlines();
+                let rhs = self.parse_bitxor()?;
+                lhs = self.bin(BinOp::BitOr, lhs, rhs, line);
+            } else {
+                break;
+            }
+        }
+        Ok(lhs)
+    }
+
+    pub(super) fn parse_comparison(&mut self) -> Result<Expr, ParseError> {
+        let mut lhs = self.parse_bitor()?;
+        loop {
+            self.skip_group_nl();
+            let (op, consume) = match self.peek_kind() {
+                TokenKind::EqEq => (Some(CmpOp::Eq), 1),
+                TokenKind::BangEq => (Some(CmpOp::Ne), 1),
+                TokenKind::Lt => (Some(CmpOp::Lt), 1),
+                TokenKind::Le => (Some(CmpOp::Le), 1),
+                TokenKind::Gt => (Some(CmpOp::Gt), 1),
+                TokenKind::Ge => (Some(CmpOp::Ge), 1),
+                TokenKind::In => (Some(CmpOp::In), 1),
+                TokenKind::Not if matches!(self.peek_kind_at(1), TokenKind::In) => (Some(CmpOp::NotIn), 2),
+                _ => (None, 0),
+            };
+            let Some(op) = op else { break };
+            let line = self.line();
+            for _ in 0..consume {
+                self.bump();
+            }
+            self.skip_newlines();
+            let rhs = self.parse_bitor()?;
+            lhs = Expr { kind: ExprKind::Compare(op, Box::new(lhs), Box::new(rhs)), line };
         }
         Ok(lhs)
     }
