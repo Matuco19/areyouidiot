@@ -1,3 +1,5 @@
+<center><img src="./assets/ayi-thumbnail-ythin.png" alt="areyouidiot logo" width="720"/></center>
+
 # areyou(an)idiot (?)
 
 A toy programming language that im making for fun. Maybe this could be production-ready one day, but hey, its just for fun for now. 
@@ -18,10 +20,11 @@ Note that an official CLI, binaries or others still doesnt exist yet, so be awar
   - [x] Define statements
   - [x] Define types
 - [x] Implement BigInt support
-- [~] Implement lexer
+- [x] Implement lexer
 - [ ] Implement the code interpreter itself
 - [ ] Implement error handling & reporting
 - [ ] bytecode vm
+- [x] Make a funny logo for the lang
 - [ ] Implement good core libraries
   - [ ] OS lib
   - [ ] json lib

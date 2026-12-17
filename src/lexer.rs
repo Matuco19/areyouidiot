@@ -1,4 +1,3 @@
-/// still wip
 use crate::bigint::BigInt;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -591,7 +590,61 @@ impl Lexer {
     }
 
     fn run(&mut self) -> Result<Vec<Token>, LexError> {
-        todo!("todo run");
+        let mut out = Vec::new();
+        loop {
+            while matches!(self.peek(), Some(' ') | Some('\t') | Some('\r')) {
+                self.advance();
+            }
+            let Some(c) = self.peek() else { break };
+            let line = self.line;
+            let col = self.col;
+            let glued = self.pos == self.last_end;
+            match c {
+                '\n' => {
+                    self.advance();
+                    out.push(Token { kind: TokenKind::Newline, line, col, glued: false });
+                    self.last_end = usize::MAX;
+                }
+                '#' => {
+                    while let Some(ch) = self.peek() {
+                        if ch == '\n' {
+                            break;
+                        }
+                        self.advance();
+                    }
+                }
+                '"' | '\'' => {
+                    let kind = self.lex_string(c, line)?;
+                    out.push(Token { kind, line, col, glued });
+                    self.last_end = self.pos;
+                }
+                '0'..='9' => {
+                    let kind = self.lex_number(line)?;
+                    out.push(Token { kind, line, col, glued });
+                    self.last_end = self.pos;
+                }
+                c if c.is_ascii_alphabetic() || c == '_' => {
+                    let mut s = String::new();
+                    while let Some(ch) = self.peek() {
+                        if ch.is_ascii_alphanumeric() || ch == '_' {
+                            s.push(ch);
+                            self.advance();
+                        } else {
+                            break;
+                        }
+                    }
+                    out.push(Token { kind: keyword_or_ident(s), line, col, glued });
+                    self.last_end = self.pos;
+                }
+                _ => {
+                    let kind = self.lex_operator()?;
+                    out.push(Token { kind, line, col, glued });
+                    self.last_end = self.pos;
+                }
+            }
+        }
+        out.push(Token { kind: TokenKind::Eof, line: self.line, col: self.col, glued: false });
+        Ok(out)
     }
 
 }
@@ -623,4 +676,9 @@ fn keyword_or_ident(s: String) -> TokenKind {
         "not" => TokenKind::Not,
         _ => TokenKind::Ident(s),
     }
+}
+
+pub fn lex(src: &str, start_line: usize) -> Result<Vec<Token>, LexError> {
+    let mut lx = Lexer { chars: src.chars().collect(), pos: 0, line: start_line, col: 1, last_end: usize::MAX };
+    lx.run()
 }
