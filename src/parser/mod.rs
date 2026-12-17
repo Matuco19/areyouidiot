@@ -3,6 +3,7 @@ use crate::lexer::{Token, TokenKind};
 use self::describe::describe;
 
 mod describe;
+mod resolve;
 
 #[derive(Clone, Debug)]
 pub struct ParseError {
@@ -108,5 +109,5 @@ impl Parser {
             self.skip_newlines();
         }
     }
-
 }
+
