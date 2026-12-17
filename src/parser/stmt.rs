@@ -57,4 +57,69 @@ impl Parser {
         self.group_depth -= 1;
         Ok(params)
     }
+
+    pub(super) fn try_parse_ret_types(&mut self) -> Option<Vec<TypeAnn>> {
+        let save = self.pos;
+        let attempt = (|| -> Option<Vec<TypeAnn>> {
+            if !self.eat(&TokenKind::LBracket) {
+                return None;
+            }
+            self.skip_newlines();
+            let mut types = Vec::new();
+            while !matches!(self.peek_kind(), TokenKind::RBracket) {
+                if self.at_end() {
+                    return None;
+                }
+                types.push(self.parse_type().ok()?);
+                self.skip_newlines();
+                if !self.eat(&TokenKind::Comma) {
+                    break;
+                }
+                self.skip_newlines();
+            }
+            if types.is_empty() || !self.eat(&TokenKind::RBracket) {
+                return None;
+            }
+            self.skip_newlines();
+            if !matches!(self.peek_kind(), TokenKind::LBracket) {
+                return None;
+            }
+            Some(types)
+        })();
+        if attempt.is_none() {
+            self.pos = save;
+        }
+        attempt
+    }
+
+    pub(super) fn sync_recover(&mut self, stop_at_block_end: bool) {
+        let mut depth = 0usize;
+        loop {
+            match self.peek_kind() {
+                TokenKind::Eof => return,
+                TokenKind::LBracket | TokenKind::LParen | TokenKind::LBrace => {
+                    depth += 1;
+                    self.bump();
+                }
+                TokenKind::RBracket | TokenKind::RParen | TokenKind::RBrace => {
+                    if depth > 0 {
+                        depth -= 1;
+                        self.bump();
+                    } else if matches!(self.peek_kind(), TokenKind::RBracket) && stop_at_block_end {
+                        return;
+                    } else {
+                        self.bump();
+                    }
+                }
+                TokenKind::Newline | TokenKind::Semi if depth == 0 => {
+                    self.bump();
+                    return;
+                }
+                _ => {
+                    self.bump();
+                }
+            }
+        }
+    }
+    
 }
