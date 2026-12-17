@@ -1,9 +1,60 @@
 use crate::ast::*;
 use super::{ParseError, Parser};
+use crate::lexer::{TokenKind};
 
 impl Parser {
     pub(super) fn bin(&self, op: BinOp, lhs: Expr, rhs: Expr, line: usize) -> Expr {
         Expr { kind: ExprKind::Binary(op, Box::new(lhs), Box::new(rhs)), line }
+    }
+
+    pub(super) fn parse_not(&mut self) -> Result<Expr, ParseError> {
+        self.skip_group_nl();
+        if matches!(self.peek_kind(), TokenKind::Not) {
+            let line = self.line();
+            self.bump();
+            self.skip_newlines();
+            let operand = self.parse_not()?;
+            return Ok(Expr { kind: ExprKind::Unary(UnOp::Not, Box::new(operand)), line });
+        }
+        todo!("comparison")
+    }
+
+    pub(super) fn parse_and(&mut self) -> Result<Expr, ParseError> {
+        let mut lhs = self.parse_not()?;
+        loop {
+            self.skip_group_nl();
+            if matches!(self.peek_kind(), TokenKind::And | TokenKind::AmpAmp) {
+                let line = self.line();
+                self.bump();
+                self.skip_newlines();
+                let rhs = self.parse_not()?;
+                lhs = Expr { kind: ExprKind::Logical(LogOp::And, Box::new(lhs), Box::new(rhs)), line };
+            } else {
+                break;
+            }
+        }
+        Ok(lhs)
+    }
+
+    pub(super) fn parse_or(&mut self) -> Result<Expr, ParseError> {
+        let mut lhs = self.parse_and()?;
+        loop {
+            self.skip_group_nl();
+            if matches!(self.peek_kind(), TokenKind::Or | TokenKind::PipePipe) {
+                let line = self.line();
+                self.bump();
+                self.skip_newlines();
+                let rhs = self.parse_and()?;
+                lhs = Expr { kind: ExprKind::Logical(LogOp::Or, Box::new(lhs), Box::new(rhs)), line };
+            } else {
+                break;
+            }
+        }
+        Ok(lhs)
+    }
+
+    pub(super) fn parse_expr(&mut self) -> Result<Expr, ParseError> {
+        self.parse_or()
     }
 }
 
