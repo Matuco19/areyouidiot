@@ -25,7 +25,6 @@ pub enum TokenKind {
     Colon,
     Semi,
     Dot,
-    Arrow,
 
     Eq,
     PlusEq,
@@ -103,16 +102,15 @@ pub struct LexError {
     pub incomplete: bool,
 }
 
-struct Lexer<'a> {
+struct Lexer {
     chars: Vec<char>,
     pos: usize,
     line: usize,
     col: usize,
     last_end: usize,
-    _src: &'a str,
 }
 
-impl<'a> Lexer<'a> {
+impl Lexer {
     fn peek(&self) -> Option<char> {
         self.chars.get(self.pos).copied()
     }
@@ -139,7 +137,6 @@ impl<'a> Lexer<'a> {
 
     fn lex_operator(&mut self) -> Result<TokenKind, LexError> {
         let c = self.advance().unwrap();
-        let next = self.peek();
         let two = |this: &mut Self, want: char| -> bool {
             if this.peek() == Some(want) {
                 this.advance();
@@ -170,9 +167,7 @@ impl<'a> Lexer<'a> {
                 }
             }
             '-' => {
-                if two(self, '>') {
-                    TokenKind::Arrow
-                } else if two(self, '=') {
+                if two(self, '=') {
                     TokenKind::MinusEq
                 } else {
                     TokenKind::Minus
@@ -258,10 +253,7 @@ impl<'a> Lexer<'a> {
                 }
             }
             '^' => TokenKind::Caret,
-            _ => {
-                let _ = next;
-                return Err(self.err(format!("unexpected character '{}'", c)));
-            }
+            _ => return Err(self.err(format!("unexpected character '{}'", c))),
         };
         Ok(kind)
     }
@@ -598,8 +590,37 @@ impl<'a> Lexer<'a> {
         Ok(TokenKind::Big(big))
     }
 
-    fn run() {
+    fn run(&mut self) -> Result<Vec<Token>, LexError> {
         todo!("todo run");
     }
 
+}
+
+fn keyword_or_ident(s: String) -> TokenKind {
+    match s.as_str() {
+        "import" => TokenKind::Import,
+        "as" => TokenKind::As,
+        "if" => TokenKind::If,
+        "elif" => TokenKind::Elif,
+        "else" => TokenKind::Else,
+        "for" => TokenKind::For,
+        "in" => TokenKind::In,
+        "while" => TokenKind::While,
+        "try" => TokenKind::Try,
+        "catch" => TokenKind::Catch,
+        "finally" => TokenKind::Finally,
+        "throw" => TokenKind::Throw,
+        "fn" => TokenKind::Fn,
+        "class" => TokenKind::Class,
+        "return" => TokenKind::Return,
+        "break" => TokenKind::Break,
+        "continue" => TokenKind::Continue,
+        "true" => TokenKind::True,
+        "false" => TokenKind::False,
+        "null" => TokenKind::Null,
+        "and" => TokenKind::And,
+        "or" => TokenKind::Or,
+        "not" => TokenKind::Not,
+        _ => TokenKind::Ident(s),
+    }
 }
