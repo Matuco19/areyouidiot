@@ -56,6 +56,45 @@ impl Parser {
     pub(super) fn parse_expr(&mut self) -> Result<Expr, ParseError> {
         self.parse_or()
     }
+
+    pub(super) fn parse_unary(&mut self) -> Result<Expr, ParseError> {
+        self.skip_group_nl();
+        let line = self.line();
+        let op = match self.peek_kind() {
+            TokenKind::Minus => Some(UnOp::Neg),
+            TokenKind::Plus => Some(UnOp::Pos),
+            TokenKind::Bang => Some(UnOp::Not),
+            TokenKind::Tilde => Some(UnOp::BitNot),
+            _ => None,
+        };
+        if let Some(op) = op {
+            self.bump();
+            self.skip_newlines();
+            let operand = self.parse_unary()?;
+            return Ok(Expr { kind: ExprKind::Unary(op, Box::new(operand)), line });
+        }
+        todo!("power")
+    }
+
+    pub(super) fn parse_factor(&mut self) -> Result<Expr, ParseError> {
+        let mut lhs = self.parse_unary()?;
+        loop {
+            self.skip_group_nl();
+            let op = match self.peek_kind() {
+                TokenKind::Star => BinOp::Mul,
+                TokenKind::Slash => BinOp::Div,
+                TokenKind::SlashSlash => BinOp::FloorDiv,
+                TokenKind::Percent => BinOp::Mod,
+                _ => break,
+            };
+            let line = self.line();
+            self.bump();
+            self.skip_newlines();
+            let rhs = self.parse_unary()?;
+            lhs = self.bin(op, lhs, rhs, line);
+        }
+        Ok(lhs)
+    }
 }
 
 pub(super) fn expr_into_target(expr: Expr) -> Result<Target, ParseError> {
