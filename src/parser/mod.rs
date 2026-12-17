@@ -1,6 +1,8 @@
 //! parser still wip
 use crate::lexer::{Token, TokenKind};
+use self::describe::describe;
 
+mod describe;
 
 #[derive(Clone, Debug)]
 pub struct ParseError {
@@ -49,6 +51,23 @@ impl Parser {
 
     fn at_end(&self) -> bool {
         matches!(self.peek_kind(), TokenKind::Eof)
+    }
+
+    fn describe_here(&self) -> String {
+        describe(self.peek_kind())
+    }
+
+    fn err_here(&self, msg: impl Into<String>) -> ParseError {
+        ParseError { msg: msg.into(), line: self.line(), col: self.peek_token().col, incomplete: self.at_end() }
+    }
+
+    fn expect(&mut self, kind: &TokenKind, what: &str) -> Result<(), ParseError> {
+        if self.peek_kind() == kind {
+            self.bump();
+            Ok(())
+        } else {
+            Err(self.err_here(format!("expected {}, found {}", what, self.describe_here())))
+        }
     }
 
 }
