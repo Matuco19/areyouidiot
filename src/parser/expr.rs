@@ -78,7 +78,7 @@ impl Parser {
             let operand = self.parse_unary()?;
             return Ok(Expr { kind: ExprKind::Unary(op, Box::new(operand)), line });
         }
-        todo!("power")
+        self.parse_power()
     }
 
     pub(super) fn parse_factor(&mut self) -> Result<Expr, ParseError> {
@@ -351,6 +351,119 @@ impl Parser {
             other => Err(self.err_here(format!("expected expression, found {}", describe(other)))),
         }
     }
+
+    pub(super) fn parse_args(&mut self) -> Result<Vec<Expr>, ParseError> {
+        self.expect(&TokenKind::LParen, "'(' before arguments")?;
+        self.group_depth += 1;
+        self.skip_newlines();
+        let mut args = Vec::new();
+        while !matches!(self.peek_kind(), TokenKind::RParen) {
+            if self.at_end() {
+                return Err(self.err_here("expected ')' to close argument list"));
+            }
+            args.push(self.parse_expr()?);
+            self.skip_newlines();
+            if !self.eat(&TokenKind::Comma) {
+                break;
+            }
+            self.skip_newlines();
+        }
+        self.expect(&TokenKind::RParen, "')' to close argument list")?;
+        self.group_depth -= 1;
+        Ok(args)
+    }
+
+    pub(super) fn parse_postfix(&mut self) -> Result<Expr, ParseError> {
+        let mut expr = self.parse_primary()?;
+        loop {
+            self.skip_group_nl();
+            match self.peek_kind() {
+                TokenKind::LParen => {
+                    let line = self.line();
+                    let args = self.parse_args()?;
+                    expr = Expr { kind: ExprKind::Call { callee: Box::new(expr), args }, line };
+                }
+                TokenKind::LBracket if self.peek_token().glued => {
+                    // Indexing '[' must touch the value, so `for x in arr [` is a loop block.
+                    let line = self.line();
+                    self.bump();
+                    self.group_depth += 1;
+                    self.skip_newlines();
+                    if matches!(self.peek_kind(), TokenKind::RBracket) {
+                        return Err(self.err_at(line, "empty index expression"));
+                    }
+                    let first = if matches!(self.peek_kind(), TokenKind::Colon) {
+                        None
+                    } else {
+                        Some(self.parse_expr()?)
+                    };
+                    self.skip_newlines();
+                    if self.eat(&TokenKind::Colon) {
+                        self.skip_newlines();
+                        let stop = if matches!(self.peek_kind(), TokenKind::Colon | TokenKind::RBracket) {
+                            None
+                        } else {
+                            Some(self.parse_expr()?)
+                        };
+                        self.skip_newlines();
+                        let step = if self.eat(&TokenKind::Colon) {
+                            self.skip_newlines();
+                            if matches!(self.peek_kind(), TokenKind::RBracket) {
+                                None
+                            } else {
+                                Some(self.parse_expr()?)
+                            }
+                        } else {
+                            None
+                        };
+                        self.skip_newlines();
+                        self.expect(&TokenKind::RBracket, "']' after slice")?;
+                        self.group_depth -= 1;
+                        expr = Expr {
+                            kind: ExprKind::Slice {
+                                object: Box::new(expr),
+                                start: first.map(Box::new),
+                                stop: stop.map(Box::new),
+                                step: step.map(Box::new),
+                            },
+                            line,
+                        };
+                    } else {
+                        let idx = first.ok_or_else(|| self.err_at(line, "expected index expression"))?;
+                        self.skip_newlines();
+                        self.expect(&TokenKind::RBracket, "']' after index")?;
+                        self.group_depth -= 1;
+                        expr = Expr {
+                            kind: ExprKind::Index { object: Box::new(expr), index: Box::new(idx) },
+                            line,
+                        };
+                    }
+                }
+                TokenKind::Dot => {
+                    let line = self.line();
+                    self.bump();
+                    let name = self.expect_ident("property name after '.'")?;
+                    expr = Expr { kind: ExprKind::Attr { object: Box::new(expr), name }, line };
+                }
+                _ => break,
+            }
+        }
+        Ok(expr)
+    }
+
+    pub(super) fn parse_power(&mut self) -> Result<Expr, ParseError> {
+        let base = self.parse_postfix()?;
+        self.skip_group_nl();
+        if matches!(self.peek_kind(), TokenKind::StarStar) {
+            let line = self.line();
+            self.bump();
+            self.skip_newlines();
+            let exp = self.parse_unary()?;
+            return Ok(self.bin(BinOp::Pow, base, exp, line));
+        }
+        Ok(base)
+    }
+
 }
 
 pub(super) fn expr_into_target(expr: Expr) -> Result<Target, ParseError> {
