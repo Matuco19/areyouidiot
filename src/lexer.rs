@@ -112,7 +112,6 @@ struct Lexer<'a> {
     _src: &'a str,
 }
 
-/// extremely wip
 impl<'a> Lexer<'a> {
     fn peek(&self) -> Option<char> {
         self.chars.get(self.pos).copied()
@@ -439,8 +438,164 @@ impl<'a> Lexer<'a> {
         }
     }
 
-    fn lex_number() {
-        todo!("todo lex_number");
+        fn lex_number(&mut self, line: usize) -> Result<TokenKind, LexError> {
+        if self.peek() == Some('0') {
+            if let Some(p) = self.peek_at(1) {
+                let radix = match p {
+                    'x' | 'X' => Some(16),
+                    'b' | 'B' => Some(2),
+                    'o' | 'O' => Some(8),
+                    _ => None,
+                };
+                if let Some(radix) = radix {
+                    self.advance();
+                    self.advance();
+                    let mut digits = String::new();
+                    while let Some(ch) = self.peek() {
+                        if ch == '_' {
+                            self.advance();
+                        } else if ch.is_digit(radix) {
+                            digits.push(ch);
+                            self.advance();
+                        } else {
+                            break;
+                        }
+                    }
+                    if digits.is_empty() {
+                        return Err(LexError {
+                            msg: format!("invalid base-{} integer literal", radix),
+                            line,
+                            col: self.col,
+                            incomplete: false,
+                        });
+                    }
+                    if matches!(self.peek(), Some('n') | Some('N')) {
+                        self.advance();
+                    }
+                    if let Some(ch) = self.peek() {
+                        if ch.is_ascii_alphanumeric() || ch == '_' {
+                            return Err(LexError {
+                                msg: format!("invalid digit '{}' in base-{} integer literal", ch, radix),
+                                line,
+                                col: self.col,
+                                incomplete: false,
+                            });
+                        }
+                    }
+                    let big = BigInt::parse_digits(&digits, radix).ok_or_else(|| LexError {
+                        msg: "invalid integer literal".into(),
+                        line,
+                        col: self.col,
+                        incomplete: false,
+                    })?;
+                    return Ok(match big.to_i64() {
+                        Some(v) => TokenKind::Int(v),
+                        None => TokenKind::Big(big),
+                    });
+                }
+            }
+        }
+
+        let mut digits = String::new();
+        while let Some(ch) = self.peek() {
+            if ch.is_ascii_digit() {
+                digits.push(ch);
+                self.advance();
+            } else if ch == '_' {
+                self.advance();
+            } else {
+                break;
+            }
+        }
+
+        let mut is_float = false;
+        if self.peek() == Some('.') && matches!(self.peek_at(1), Some(c) if c.is_ascii_digit()) {
+            is_float = true;
+            digits.push('.');
+            self.advance();
+            while let Some(ch) = self.peek() {
+                if ch.is_ascii_digit() {
+                    digits.push(ch);
+                    self.advance();
+                } else if ch == '_' {
+                    self.advance();
+                } else {
+                    break;
+                }
+            }
+        }
+        if matches!(self.peek(), Some('e') | Some('E')) {
+            let next = self.peek_at(1);
+            let exp_ok = matches!(next, Some(c) if c.is_ascii_digit())
+                || (matches!(next, Some('+') | Some('-'))
+                    && matches!(self.peek_at(2), Some(c) if c.is_ascii_digit()));
+            if exp_ok {
+                is_float = true;
+                digits.push('e');
+                self.advance();
+                if matches!(self.peek(), Some('+') | Some('-')) {
+                    digits.push(self.advance().unwrap());
+                }
+                while let Some(ch) = self.peek() {
+                    if ch.is_ascii_digit() {
+                        digits.push(ch);
+                        self.advance();
+                    } else if ch == '_' {
+                        self.advance();
+                    } else {
+                        break;
+                    }
+                }
+            }
+        }
+
+        if is_float {
+            if let Some(ch) = self.peek() {
+                if ch.is_ascii_alphanumeric() || ch == '_' {
+                    return Err(LexError {
+                        msg: format!("invalid suffix '{}' on floating point literal", ch),
+                        line,
+                        col: self.col,
+                        incomplete: false,
+                    });
+                }
+            }
+            let value: f64 = digits.parse().map_err(|_| LexError {
+                msg: format!("invalid floating point literal '{}'", digits),
+                line,
+                col: self.col,
+                incomplete: false,
+            })?;
+            return Ok(TokenKind::Float(value));
+        }
+
+        let mut force_big = false;
+        if matches!(self.peek(), Some('n') | Some('N')) {
+            force_big = true;
+            self.advance();
+        }
+        if let Some(ch) = self.peek() {
+            if ch.is_ascii_alphanumeric() || ch == '_' {
+                return Err(LexError {
+                    msg: format!("invalid suffix on integer literal near '{}'", ch),
+                    line,
+                    col: self.col,
+                    incomplete: false,
+                });
+            }
+        }
+        if !force_big {
+            if let Ok(v) = digits.parse::<i64>() {
+                return Ok(TokenKind::Int(v));
+            }
+        }
+        let big = BigInt::parse_dec(&digits).ok_or_else(|| LexError {
+            msg: "invalid integer literal".into(),
+            line,
+            col: self.col,
+            incomplete: false,
+        })?;
+        Ok(TokenKind::Big(big))
     }
 
     fn run() {
