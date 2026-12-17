@@ -409,8 +409,34 @@ impl<'a> Lexer<'a> {
         }
     }
 
-    fn lex_string() {
-        todo!("todo lex_string");
+    fn lex_string(&mut self, quote: char, start_line: usize) -> Result<TokenKind, LexError> {
+        self.advance(); // opening quote
+        let mut segs: Vec<StrSeg> = Vec::new();
+        let mut lit = String::new();
+        loop {
+            let line = self.line;
+            let Some(c) = self.advance() else {
+                return Err(LexError { msg: "unterminated string literal".into(), line: start_line, col: self.col, incomplete: true });
+            };
+            if c == quote {
+                if !lit.is_empty() {
+                    segs.push(StrSeg::Lit(lit));
+                }
+                return Ok(TokenKind::Str(segs));
+            }
+            if c == '\\' {
+                self.push_escaped(&mut lit, line)?;
+            } else if c == '$' && self.peek() == Some('{') {
+                self.advance();
+                if !lit.is_empty() {
+                    segs.push(StrSeg::Lit(std::mem::take(&mut lit)));
+                }
+                let expr = self.scan_interpolation(start_line)?;
+                segs.push(StrSeg::Expr(expr));
+            } else {
+                lit.push(c);
+            }
+        }
     }
 
     fn lex_number() {
