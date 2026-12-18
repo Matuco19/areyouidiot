@@ -59,3 +59,20 @@ pub struct Module {
     pub fields: RefCell<HashMap<String, Value>>,
     live_env: RefCell<Option<Env>>,
 }
+
+impl Class {
+    pub fn find_method(&self, name: &str) -> Option<&Rc<Function>> {
+        if let Some(m) = self.methods.get(name) {
+            return Some(m);
+        }
+        self.parent.as_ref().and_then(|p| p.find_method(name))
+    }
+
+    pub fn find_default(&self, name: &str) -> Option<&Value> {
+        if let Some(v) = self.defaults.get(name) {
+            return Some(v);
+        }
+        self.parent.as_ref().and_then(|p| p.find_default(name))
+    }
+}
+

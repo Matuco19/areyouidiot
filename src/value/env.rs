@@ -116,6 +116,15 @@ impl InlineVars {
             f(*k, b);
         }
     }
+
+    fn clear(&mut self) {
+        for slot in &mut self.inline[..self.len] {
+            *slot = None;
+        }
+        self.len = 0;
+        self.extra.clear();
+    }
+
 }
 
 #[derive(Clone)]
@@ -134,5 +143,35 @@ impl Env {
             parent: None,
             frozen: true,
         })))
+    }
+    
+    pub fn child(&self) -> Env {
+        Env(Rc::new(RefCell::new(Scope {
+            vars: Vars::new_inline(),
+            parent: Some(self.clone()),
+            frozen: false,
+        })))
+    }
+}
+
+impl Vars {
+    fn new_inline() -> Vars {
+        Vars::Inline(InlineVars::new())
+    }
+
+    #[inline]
+    fn get(&self, name: Sym) -> Option<&Binding> {
+        match self {
+            Vars::Inline(v) => v.get(name),
+            Vars::Map(m) => m.get(&name),
+        }
+    }
+
+    #[inline]
+    fn get_mut(&mut self, name: Sym) -> Option<&mut Binding> {
+        match self {
+            Vars::Inline(v) => v.get_mut(name),
+            Vars::Map(m) => m.get_mut(&name),
+        }
     }
 }
