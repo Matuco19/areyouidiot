@@ -10,7 +10,7 @@ Note that an official CLI, binaries or others still doesnt exist yet, so be awar
 
 ## Todo
 
-- [~] Implement a good parser
+- [x] Implement a good parser
 - [ ] Implement good and detailed exceptions
 - [ ] Implement loops and conditionals
 - [ ] Do all of this as dependency-free
@@ -23,7 +23,7 @@ Note that an official CLI, binaries or others still doesnt exist yet, so be awar
 - [x] Implement lexer
 - [ ] Implement the code interpreter itself
 - [ ] Implement error handling & reporting
-- [ ] bytecode vm
+- [ ] bytecode vm (fast path)
 - [ ] maybe unsafe asm support (idk yet)
 - [x] Make a funny logo for the lang
 - [ ] Implement good core libraries

@@ -22,4 +22,12 @@ impl Dict {
     pub fn new() -> Self {
         Dict { entries: Vec::new(), index: HashMap::new() }
     }
+
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
 }

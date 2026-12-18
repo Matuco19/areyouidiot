@@ -545,4 +545,40 @@ impl Parser {
         }
     }
 
+    pub(super) fn parse_program_root(&mut self) -> Vec<Stmt> {
+        let mut stmts = Vec::new();
+        self.skip_seps();
+        while !self.at_end() {
+            let before = self.pos;
+            let saved_depth = self.group_depth;
+            match self.parse_stmt() {
+                Ok(stmt) => {
+                    stmts.push(stmt);
+                    if self.at_end() {
+                        break;
+                    }
+                    if !matches!(self.peek_kind(), TokenKind::Newline | TokenKind::Semi) {
+                        let e = self.err_here(format!(
+                            "expected newline or ';' between statements, found {}",
+                            self.describe_here()
+                        ));
+                        self.errors.push(e);
+                        self.sync_recover(false);
+                    }
+                    self.skip_seps();
+                }
+                Err(e) => {
+                    self.errors.push(e);
+                    self.group_depth = saved_depth;
+                    if !self.at_end() && self.pos == before {
+                        self.bump();
+                    }
+                    self.sync_recover(false);
+                    self.skip_seps();
+                }
+            }
+        }
+        stmts
+    }
+
 }

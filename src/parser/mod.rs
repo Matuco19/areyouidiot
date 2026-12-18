@@ -1,7 +1,7 @@
-//! parser still wip
 use crate::lexer::{lex, Token, TokenKind};
 use self::describe::describe;
 use crate::ast::{Expr, Stmt};
+use self::resolve::resolve_program;
 
 mod describe;
 mod resolve;
@@ -124,4 +124,18 @@ pub fn parse_embedded_expr(src: &str, start_line: usize) -> Result<Expr, ParseEr
         return Err(p.err_here(format!("unexpected {} in string interpolation", p.describe_here())));
     }
     Ok(e)
+}
+
+pub fn parse_program_all(src: &str, start_line: usize) -> Result<Vec<Stmt>, Vec<ParseError>> {
+    let tokens = lex(src, start_line).map_err(|e| {
+        vec![ParseError { msg: e.msg, line: e.line, col: e.col, incomplete: e.incomplete }]
+    })?;
+    let mut p = Parser { toks: tokens, pos: 0, group_depth: 0, errors: Vec::new() };
+    let mut stmts = p.parse_program_root();
+    if p.errors.is_empty() {
+        resolve_program(&mut stmts);
+        Ok(stmts)
+    } else {
+        Err(p.errors)
+    }
 }
