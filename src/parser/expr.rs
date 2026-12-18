@@ -337,7 +337,7 @@ impl Parser {
             TokenKind::Fn => {
                 self.bump();
                 let params = self.parse_params()?;
-                let (ret, body) = todo!("parse fn tail");
+                let (ret, body) = self.parse_fn_tail()?;
                 Ok(Expr {
                     kind: ExprKind::Lambda(Rc::new(FunctionDef {
                         name: "<lambda>".to_string(),

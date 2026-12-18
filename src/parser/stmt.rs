@@ -2,6 +2,7 @@ use super::{ParseError, Parser};
 use crate::ast::*;
 use crate::lexer::TokenKind;
 use crate::sym::Sym;
+use std::rc::Rc;
 
 impl Parser {
     pub(super) fn parse_type(&mut self) -> Result<TypeAnn, ParseError> {
@@ -226,8 +227,8 @@ impl Parser {
         let line = self.line();
         match self.peek_kind() {
             TokenKind::Import => self.parse_import(line),
-            TokenKind::Fn if matches!(self.peek_kind_at(1), TokenKind::Colon) => todo!("parse function"),
-            TokenKind::Class => todo!("parse class"),
+            TokenKind::Fn if matches!(self.peek_kind_at(1), TokenKind::Colon) => self.parse_fn_decl(line),
+            TokenKind::Class => self.parse_class(line),
             TokenKind::If => todo!("parse if"),
             TokenKind::For => todo!("parse for"),
             TokenKind::While => todo!("parse while"),
@@ -321,6 +322,53 @@ impl Parser {
         let result = self.parse_block_inner();
         self.group_depth = saved_depth;
         result
+    }
+
+    pub(super) fn parse_fn_tail(&mut self) -> Result<(Vec<TypeAnn>, Vec<Stmt>), ParseError> {
+        let save = self.pos;
+        self.skip_newlines();
+        if matches!(self.peek_kind(), TokenKind::LBracket) {
+            if let Some(ret) = self.try_parse_ret_types() {
+                self.skip_newlines();
+                let body = self.parse_block()?;
+                return Ok((ret, body));
+            }
+        }
+        self.pos = save;
+        self.skip_newlines();
+        let body = self.parse_block()?;
+        Ok((Vec::new(), body))
+    }
+
+    pub(super) fn parse_fn_decl(&mut self, line: usize) -> Result<Stmt, ParseError> {
+        self.bump();
+        self.expect(&TokenKind::Colon, "':' after 'fn' in a function declaration")?;
+        let name = self.expect_ident("function name")?;
+        let params = self.parse_params()?;
+        let (ret, body) = self.parse_fn_tail()?;
+        Ok(Stmt {
+            kind: StmtKind::FnDecl(Rc::new(FunctionDef { name, params, ret, body })),
+            line,
+        })
+    }
+
+    pub(super) fn parse_class(&mut self, line: usize) -> Result<Stmt, ParseError> {
+        self.bump();
+        let name = self.expect_ident("class name")?;
+        let parent = if self.eat(&TokenKind::LParen) {
+            self.group_depth += 1;
+            self.skip_newlines();
+            let e = self.parse_expr()?;
+            self.skip_newlines();
+            self.expect(&TokenKind::RParen, "')' after parent class")?;
+            self.group_depth -= 1;
+            Some(e)
+        } else {
+            None
+        };
+        self.skip_newlines();
+        let body = self.parse_block()?;
+        Ok(Stmt { kind: StmtKind::ClassDecl { name, parent, body }, line })
     }
 
 }
