@@ -264,4 +264,63 @@ impl Parser {
         }
     }
 
+    pub(super) fn parse_block_inner(&mut self) -> Result<Vec<Stmt>, ParseError> {
+        self.skip_seps();
+        let mut stmts = Vec::new();
+        loop {
+            if matches!(self.peek_kind(), TokenKind::RBracket) {
+                self.bump();
+                return Ok(stmts);
+            }
+            if self.at_end() {
+                let e = self.err_here("expected ']' to close block");
+                let already = self.errors.last().map_or(false, |l| l.incomplete && l.line == e.line);
+                if already {
+                    return Ok(stmts);
+                }
+                return Err(e);
+            }
+            let before = self.pos;
+            let saved_depth = self.group_depth;
+            match self.parse_stmt() {
+                Ok(stmt) => {
+                    stmts.push(stmt);
+                    if matches!(self.peek_kind(), TokenKind::RBracket) {
+                        continue;
+                    }
+                    if self.at_end() {
+                        continue;
+                    }
+                    if !matches!(self.peek_kind(), TokenKind::Newline | TokenKind::Semi) {
+                        let e = self.err_here(format!(
+                            "expected newline, ';' or ']', found {}",
+                            self.describe_here()
+                        ));
+                        self.errors.push(e);
+                        self.sync_recover(true);
+                    }
+                    self.skip_seps();
+                }
+                Err(e) => {
+                    self.errors.push(e);
+                    self.group_depth = saved_depth;
+                    if !self.at_end() && self.pos == before {
+                        self.bump();
+                    }
+                    self.sync_recover(true);
+                    self.skip_seps();
+                }
+            }
+        }
+    }
+
+    pub(super) fn parse_block(&mut self) -> Result<Vec<Stmt>, ParseError> {
+        self.expect(&TokenKind::LBracket, "'[' to start a block")?;
+        let saved_depth = self.group_depth;
+        self.group_depth = 0;
+        let result = self.parse_block_inner();
+        self.group_depth = saved_depth;
+        result
+    }
+
 }

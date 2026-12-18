@@ -4,6 +4,7 @@ mod bigint;
 mod ast;
 mod lexer;
 mod parser;
+mod value;
 
 use std::env;
 use std::io::{self, Write};
