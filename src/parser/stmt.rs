@@ -205,4 +205,63 @@ impl Parser {
         Some(op)
     }
 
+    pub(super) fn parse_rhs(&mut self, allow_list: bool) -> Result<Rhs, ParseError> {
+        self.skip_newlines();
+        let first = self.parse_expr()?;
+        if allow_list && self.eat(&TokenKind::Comma) {
+            let mut values = vec![first];
+            self.skip_newlines();
+            values.push(self.parse_expr()?);
+            while self.eat(&TokenKind::Comma) {
+                self.skip_newlines();
+                values.push(self.parse_expr()?);
+            }
+            Ok(Rhs::List(values))
+        } else {
+            Ok(Rhs::Single(first))
+        }
+    }
+
+    pub(super) fn parse_stmt(&mut self) -> Result<Stmt, ParseError> {
+        let line = self.line();
+        match self.peek_kind() {
+            TokenKind::Import => self.parse_import(line),
+            TokenKind::Fn if matches!(self.peek_kind_at(1), TokenKind::Colon) => todo!("parse function"),
+            TokenKind::Class => todo!("parse class"),
+            TokenKind::If => todo!("parse if"),
+            TokenKind::For => todo!("parse for"),
+            TokenKind::While => todo!("parse while"),
+            TokenKind::Try => todo!("parse try"),
+            TokenKind::Throw => {
+                self.bump();
+                let e = self.parse_expr()?;
+                Ok(Stmt { kind: StmtKind::Throw(e), line })
+            }
+            TokenKind::Return => {
+                self.bump();
+                let value = if matches!(
+                    self.peek_kind(),
+                    TokenKind::Newline | TokenKind::Semi | TokenKind::RBracket | TokenKind::Eof
+                ) {
+                    None
+                } else {
+                    Some(self.parse_expr()?)
+                };
+                Ok(Stmt { kind: StmtKind::Return(value, line), line })
+            }
+            TokenKind::Break => {
+                self.bump();
+                Ok(Stmt { kind: StmtKind::Break(line), line })
+            }
+            TokenKind::Continue => {
+                self.bump();
+                Ok(Stmt { kind: StmtKind::Continue(line), line })
+            }
+            TokenKind::Else | TokenKind::Elif | TokenKind::Catch | TokenKind::Finally => {
+                Err(self.err_here(format!("unexpected {} without a matching statement", self.describe_here())))
+            }
+            _ => todo!("parse expression"),
+        }
+    }
+
 }
