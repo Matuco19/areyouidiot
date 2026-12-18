@@ -3,6 +3,7 @@ use crate::ast::*;
 use crate::lexer::TokenKind;
 use crate::sym::Sym;
 use std::rc::Rc;
+use super::expr::expr_into_target;
 
 impl Parser {
     pub(super) fn parse_type(&mut self) -> Result<TypeAnn, ParseError> {
@@ -261,7 +262,7 @@ impl Parser {
             TokenKind::Else | TokenKind::Elif | TokenKind::Catch | TokenKind::Finally => {
                 Err(self.err_here(format!("unexpected {} without a matching statement", self.describe_here())))
             }
-            _ => todo!("parse expression"),
+            _ => self.parse_assign_or_expr(line),
         }
     }
 
@@ -479,6 +480,69 @@ impl Parser {
             return Err(self.err_at(line, "'try' needs a 'catch' or 'finally' block"));
         }
         Ok(Stmt { kind: StmtKind::Try { body: try_body, catch, finally_body }, line })
+    }
+
+    pub(super) fn parse_assign_or_expr(&mut self, line: usize) -> Result<Stmt, ParseError> {
+        if matches!(self.peek_kind(), TokenKind::Ident(_)) {
+            let save = self.pos;
+            let mut targets: Vec<Target> = Vec::new();
+            let mut ok = true;
+            loop {
+                let Some(name) = (match self.peek_kind() {
+                    TokenKind::Ident(s) => Some(Sym::new(s)),
+                    _ => None,
+                }) else {
+                    ok = false;
+                    break;
+                };
+                self.bump();
+                let ty = if self.eat(&TokenKind::Colon) {
+                    match self.parse_type() {
+                        Ok(t) => Some(t),
+                        Err(e) => return Err(e),
+                    }
+                } else {
+                    None
+                };
+                targets.push(Target::Name { name, ty });
+                if self.eat(&TokenKind::Comma) {
+                    self.skip_newlines();
+                    continue;
+                }
+                break;
+            }
+            if ok {
+                if let Some(op) = self.parse_assign_op() {
+                    let has_types = targets.iter().any(|t| matches!(t, Target::Name { ty: Some(_), .. }));
+                    if has_types && op != AssignOp::Set {
+                        return Err(self.err_here("typed declarations cannot use compound assignment"));
+                    }
+                    if op != AssignOp::Set && targets.len() != 1 {
+                        return Err(self.err_here("compound assignment needs exactly one target"));
+                    }
+                    self.bump();
+                    let rhs = self.parse_rhs(op == AssignOp::Set)?;
+                    if op != AssignOp::Set && matches!(rhs, Rhs::List(_)) {
+                        return Err(self.err_at(line, "compound assignment takes a single value"));
+                    }
+                    return Ok(Stmt { kind: StmtKind::Assign { targets, op, rhs }, line });
+                }
+            }
+            self.pos = save;
+        }
+
+        let first = self.parse_expr()?;
+        if let Some(op) = self.consume_assign_op() {
+            let first_line = first.line;
+            let target = expr_into_target(first)?;
+            if op != AssignOp::Set && matches!(target, Target::Name { ty: Some(_), .. }) {
+                return Err(self.err_at(line, "typed declarations cannot use compound assignment"));
+            }
+            let rhs = self.parse_rhs(false)?;
+            Ok(Stmt { kind: StmtKind::Assign { targets: vec![target], op, rhs }, line: first_line })
+        } else {
+            Ok(Stmt { kind: StmtKind::Expr(first), line })
+        }
     }
 
 }

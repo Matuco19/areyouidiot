@@ -605,7 +605,9 @@ impl Lexer {
                     out.push(Token { kind: TokenKind::Newline, line, col, glued: false });
                     self.last_end = usize::MAX;
                 }
-                '#' => {
+                '!' if self.peek_at(1) == Some('#') => {
+                    self.advance();
+                    self.advance();
                     while let Some(ch) = self.peek() {
                         if ch == '\n' {
                             break;

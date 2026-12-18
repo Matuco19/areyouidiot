@@ -1,6 +1,7 @@
 use std::rc::Rc;
 use crate::bigint::BigInt;
 use std::cell::RefCell;
+use super::dict::Dict;
 
 
 #[derive(Clone)]
@@ -13,4 +14,5 @@ pub enum Value {
     Str(Rc<str>),
     Array(Rc<RefCell<Vec<Value>>>),
     BoundNative { receiver: Box<Value>, name: Rc<str> },
+    Dict(Rc<RefCell<Dict>>),
 }
