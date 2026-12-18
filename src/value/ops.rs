@@ -1,1 +1,5 @@
-todo!("ops; value equality, num comparision, etc etc")
+use super::model::Value;
+
+fn is_number(v: &Value) -> bool {
+    matches!(v, Value::Int(_) | Value::Float(_) | Value::Big(_))
+}

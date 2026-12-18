@@ -81,4 +81,41 @@ impl Dict {
     pub fn values(&self) -> Vec<Value> {
         self.entries.iter().map(|(_, v)| v.clone()).collect()
     }
+
+    pub fn keys(&self) -> Vec<Value> {
+        self.entries.iter().map(|(k, _)| key_to_value(k)).collect()
+    }
+}
+
+pub fn key_to_value(k: &Key) -> Value {
+    match k {
+        Key::Null => Value::Null,
+        Key::Bool(b) => Value::Bool(*b),
+        Key::Int(i) => Value::Int(*i),
+        Key::Float(bits) => Value::Float(f64::from_bits(*bits)),
+        Key::Big(b) => Value::Big(Rc::new(b.clone())),
+        Key::Str(s) => Value::Str(s.clone()),
+    }
+}
+
+pub fn key_from_value(v: &Value) -> Result<Key, String> {
+    match v {
+        Value::Null => Ok(Key::Null),
+        Value::Bool(b) => Ok(Key::Bool(*b)),
+        Value::Int(i) => Ok(Key::Int(*i)),
+        Value::Float(f) => {
+            let t = f.trunc();
+            if f.is_finite() && t == *f && t >= -9223372036854775808.0 && t < 9223372036854775808.0 {
+                Ok(Key::Int(t as i64))
+            } else {
+                Ok(Key::Float(if *f == 0.0 { 0.0f64.to_bits() } else { f.to_bits() }))
+            }
+        }
+        Value::Big(b) => match b.to_i64() {
+            Some(i) => Ok(Key::Int(i)),
+            None => Ok(Key::Big((**b).clone())),
+        },
+        Value::Str(s) => Ok(Key::Str(s.clone())),
+        other => Err(format!("unhashable type '{}': dictionary keys must be str, int, float, bool, bigint or null", other.type_name())),
+    }
 }
