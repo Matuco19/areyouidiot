@@ -229,10 +229,10 @@ impl Parser {
             TokenKind::Import => self.parse_import(line),
             TokenKind::Fn if matches!(self.peek_kind_at(1), TokenKind::Colon) => self.parse_fn_decl(line),
             TokenKind::Class => self.parse_class(line),
-            TokenKind::If => todo!("parse if"),
-            TokenKind::For => todo!("parse for"),
-            TokenKind::While => todo!("parse while"),
-            TokenKind::Try => todo!("parse try"),
+            TokenKind::If => self.parse_if_stmt(line),
+            TokenKind::For => self.parse_for(line),
+            TokenKind::While => self.parse_while(line),
+            TokenKind::Try => self.parse_try(line),
             TokenKind::Throw => {
                 self.bump();
                 let e = self.parse_expr()?;
@@ -369,6 +369,116 @@ impl Parser {
         self.skip_newlines();
         let body = self.parse_block()?;
         Ok(Stmt { kind: StmtKind::ClassDecl { name, parent, body }, line })
+    }
+
+    pub(super) fn parse_if_stmt(&mut self, line: usize) -> Result<Stmt, ParseError> {
+        self.bump();
+        let mut branches = Vec::new();
+        loop {
+            let cond = self.parse_cond_bracket()?;
+            let body = self.parse_block()?;
+            branches.push((cond, body));
+            let save = self.pos;
+            self.skip_clause_junk();
+            match self.peek_kind() {
+                TokenKind::Elif => {
+                    self.bump();
+                    continue;
+                }
+                TokenKind::Else => {
+                    self.bump();
+                    self.skip_newlines();
+                    if self.eat(&TokenKind::If) {
+                        continue;
+                    }
+                    let else_body = self.parse_block()?;
+                    return Ok(Stmt {
+                        kind: StmtKind::If { branches, else_body: Some(else_body) },
+                        line,
+                    });
+                }
+                _ => {
+                    self.pos = save;
+                    break;
+                }
+            }
+        }
+        Ok(Stmt { kind: StmtKind::If { branches, else_body: None }, line })
+    }
+
+    pub(super) fn parse_for(&mut self, line: usize) -> Result<Stmt, ParseError> {
+        self.bump();
+        let mut targets = Vec::new();
+        loop {
+            let name = Sym::new(&self.expect_ident("loop variable name")?);
+            let ty = if self.eat(&TokenKind::Colon) {
+                Some(self.parse_type()?)
+            } else {
+                None
+            };
+            targets.push(Target::Name { name, ty });
+            if !self.eat(&TokenKind::Comma) {
+                break;
+            }
+            self.skip_newlines();
+        }
+        self.expect(&TokenKind::In, "'in' after loop variables")?;
+        let iter = self.parse_expr()?;
+        let body = self.parse_block()?;
+        Ok(Stmt { kind: StmtKind::For { targets, iter, body }, line })
+    }
+
+    pub(super) fn parse_while(&mut self, line: usize) -> Result<Stmt, ParseError> {
+        self.bump();
+        let cond = if matches!(self.peek_kind(), TokenKind::LBracket) {
+            self.parse_cond_bracket()?
+        } else {
+            self.parse_expr()?
+        };
+        let body = self.parse_block()?;
+        Ok(Stmt { kind: StmtKind::While { cond, body }, line })
+    }
+
+    pub(super) fn parse_try(&mut self, line: usize) -> Result<Stmt, ParseError> {
+        self.bump();
+        let try_body = self.parse_block()?;
+        let mut catch = None;
+        let mut finally_body = None;
+
+        let save = self.pos;
+        self.skip_clause_junk();
+        if matches!(self.peek_kind(), TokenKind::Catch) {
+            self.bump();
+            let mut name = None;
+            if self.eat(&TokenKind::LParen) {
+                if !matches!(self.peek_kind(), TokenKind::RParen) {
+                    name = Some(self.expect_ident("error variable name")?);
+                }
+                self.expect(&TokenKind::RParen, "')' after catch variable")?;
+            } else if matches!(self.peek_kind(), TokenKind::Ident(_)) {
+                name = Some(self.expect_ident("error variable name")?);
+            }
+            self.skip_newlines();
+            let body = self.parse_block()?;
+            catch = Some((name, body));
+        } else {
+            self.pos = save;
+        }
+
+        let save2 = self.pos;
+        self.skip_clause_junk();
+        if matches!(self.peek_kind(), TokenKind::Finally) {
+            self.bump();
+            self.skip_newlines();
+            finally_body = Some(self.parse_block()?);
+        } else {
+            self.pos = save2;
+        }
+
+        if catch.is_none() && finally_body.is_none() {
+            return Err(self.err_at(line, "'try' needs a 'catch' or 'finally' block"));
+        }
+        Ok(Stmt { kind: StmtKind::Try { body: try_body, catch, finally_body }, line })
     }
 
 }
