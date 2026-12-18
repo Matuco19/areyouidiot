@@ -308,3 +308,23 @@ fn fuse(ops: Vec<Ins>) -> Vec<Ins> {
     }
     out
 }
+
+pub fn compile_function(def: &FunctionDef) -> Option<FastCode> {
+    if def.params.len() > 4 {
+        return None;
+    }
+    let mut c = Compiler {
+        ops: Vec::with_capacity(def.body.len() * 6 + 2),
+        params: def.params.len(),
+        param_syms: def.params.iter().map(|p| p.name).collect(),
+    };
+    for stmt in &def.body {
+        c.stmt(stmt)?;
+    }
+    let end_line = c.ops.last().map(|i| i.line).unwrap_or(0);
+    c.emit(Op::Const(Value::Null), end_line);
+    c.emit(Op::Return, end_line);
+    let param_types: Vec<Option<TypeAnn>> = def.params.iter().map(|p| p.ty.clone()).collect();
+    let simple_params = def.params.iter().all(|p| p.ty.is_none() && p.default.is_none());
+    Some(FastCode { ops: fuse(c.ops), param_types, simple_params })
+}

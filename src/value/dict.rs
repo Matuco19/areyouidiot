@@ -30,4 +30,55 @@ impl Dict {
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
     }
+
+    pub fn contains_key(&self, key: &Key) -> bool {
+        self.index.contains_key(key)
+    }
+
+    pub fn get(&self, key: &Key) -> Option<&Value> {
+        self.index.get(key).map(|&i| &self.entries[i].1)
+    }
+
+    pub fn clear(&mut self) {
+        self.entries.clear();
+        self.index.clear();
+    }
+
+    pub fn insert(&mut self, key: Key, value: Value) {
+        if let Some(&i) = self.index.get(&key) {
+            self.entries[i].1 = value;
+        } else {
+            let i = self.entries.len();
+            self.index.insert(key.clone(), i);
+            self.entries.push((key, value));
+        }
+    }
+
+    pub fn get_str(&self, key: &str) -> Option<Value> {
+        self.index
+            .get(&Key::Str(Rc::from(key)))
+            .map(|&i| self.entries[i].1.clone())
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = (&Key, &Value)> {
+        self.entries.iter().map(|(k, v)| (k, v))
+    }
+
+    pub fn remove(&mut self, key: &Key) -> Option<Value> {
+        let i = self.index.remove(key)?;
+        let (_, v) = self.entries.remove(i);
+        // rebuild indexes after middle removal
+        for (j, (k, _)) in self.entries.iter().enumerate().skip(i) {
+            self.index.insert(k.clone(), j);
+        }
+        Some(v)
+    }
+
+    pub fn copy_dict(&self) -> Dict {
+        Dict { entries: self.entries.clone(), index: self.index.clone() }
+    }
+
+    pub fn values(&self) -> Vec<Value> {
+        self.entries.iter().map(|(_, v)| v.clone()).collect()
+    }
 }
