@@ -5,6 +5,9 @@ use super::dict::Dict;
 use super::env::Env;
 use crate::ast::FunctionDef;
 use std::collections::HashMap;
+use crate::runtime::{Runtime, Signal};
+
+pub type NativeImpl = fn(&mut Runtime, Vec<Value>) -> Result<Value, Signal>;
 
 #[derive(Clone)]
 pub enum Value {
@@ -23,6 +26,7 @@ pub enum Value {
     Instance(Rc<RefCell<Instance>>),
     Module(Rc<Module>),
     Native(Rc<NativeObject>),
+    NativeFn { name: &'static str, func: NativeImpl },
 }
 
 

@@ -1,0 +1,97 @@
+use crate::ast::{BinOp, Stmt, StmtKind};
+use crate::value::{Env, Module, Value};
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::env;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+pub enum Signal {
+    Error(Value),
+    Return(Value),
+    Break,
+    Continue,
+}
+
+pub type ExecResult<T> = Result<T, Signal>;
+
+pub struct SourceInfo {
+    pub name: String,
+    pub lines: Vec<String>,
+}
+
+#[derive(Clone)]
+pub struct ErrorLocation {
+    pub file: String,
+    pub line: usize,
+    pub col: usize,
+    pub source_line: String,
+}
+
+pub fn source_lines(src: &str) -> Vec<String> {
+    src.split('\n').map(|l| l.strip_suffix('\r').unwrap_or(l).to_string()).collect()
+}
+
+pub struct Runtime {
+    pub builtins: Env,
+    pub globals: Env,
+    pub module_cache: HashMap<String, Rc<Module>>,
+    pub dir_stack: Vec<PathBuf>,
+    pub script_args: Vec<String>,
+    pub call_depth: usize,
+    pub max_call_depth: usize,
+    pub loop_depth: usize,
+    pub fn_depth: usize,
+    call_lines: Vec<usize>,
+    scope_pool: Vec<Env>,
+    vm_stack: Vec<Value>,
+    source_stack: Vec<Rc<SourceInfo>>,
+    last_error: RefCell<Option<ErrorLocation>>,
+}
+
+impl Runtime {
+    pub fn set_source(&mut self, name: &str, src: &str) {
+        self.source_stack.clear();
+        self.source_stack.push(Rc::new(SourceInfo { name: name.to_string(), lines: source_lines(src) }));
+        self.last_error.replace(None);
+    }
+
+    pub fn push_source(&mut self, name: &str, src: &str) {
+        self.source_stack.push(Rc::new(SourceInfo { name: name.to_string(), lines: source_lines(src) }));
+    }
+
+    pub fn pop_source(&mut self) {
+        self.source_stack.pop();
+    }
+
+    pub fn last_error(&self) -> Option<ErrorLocation> {
+        self.last_error.borrow().clone()
+    }
+
+    pub fn current_line(&self) -> usize {
+        self.call_lines.last().copied().unwrap_or(0)
+    }
+
+    pub fn fail_at(&self, line: usize, msg: impl AsRef<str>) -> Signal {
+        if let Some(src) = self.source_stack.last() {
+            let text = if line > 0 {
+                src.lines.get(line - 1).cloned().unwrap_or_default()
+            } else {
+                String::new()
+            };
+            let col = text.chars().take_while(|c| c.is_whitespace()).count() + 1;
+            *self.last_error.borrow_mut() = Some(ErrorLocation {
+                file: src.name.clone(),
+                line,
+                col,
+                source_line: text,
+            });
+        }
+        let prefix = if line > 0 { format!("line {}: ", line) } else { String::new() };
+        Signal::Error(Value::str(format!("{}{}", prefix, msg.as_ref())))
+    }
+
+    pub fn fail(&self, msg: impl AsRef<str>) -> Signal {
+        self.fail_at(self.current_line(), msg)
+    }
+}

@@ -3,5 +3,7 @@ mod dict;
 mod env;
 mod ops;
 mod format;
+mod types;
 
 pub use model::*;
+pub use env::*;

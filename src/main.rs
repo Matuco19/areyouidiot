@@ -6,6 +6,7 @@ mod lexer;
 mod parser;
 mod value;
 mod fastvm;
+mod runtime;
 
 use std::env;
 use std::io::{self, Write};

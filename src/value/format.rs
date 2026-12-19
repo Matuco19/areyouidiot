@@ -1,7 +1,7 @@
-use super::dict::Dict;
+use super::dict::{key_to_value, Dict};
 use super::model::Value;
 use std::cell::RefCell;
-
+use std::fmt::Write as _;
 use std::rc::Rc;
 
 impl Value {
@@ -34,6 +34,7 @@ impl Value {
             Value::Instance(_) => "object",
             Value::Module(_) => "module",
             Value::Native(n) => n.type_name(),
+            Value::NativeFn { .. } | Value::BoundNative { .. } => "fn",
         }
     }
 
@@ -65,5 +66,163 @@ impl Value {
             Value::Str(s) => Some(s),
             _ => None,
         }
+    }
+
+    pub fn is_callable(&self) -> bool {
+        matches!(
+            self,
+            Value::Function(_)
+                | Value::NativeFn { .. }
+                | Value::BoundMethod { .. }
+                | Value::BoundNative { .. }
+                | Value::Class(_)
+        )
+    }
+
+    fn write_repr(&self, out: &mut String, depth: usize) {
+        if depth > 64 {
+            out.push_str("...");
+            return;
+        }
+        match self {
+            Value::Str(s) => write_quoted(s, out),
+            Value::Array(a) => {
+                out.push('[');
+                for (i, item) in a.borrow().iter().enumerate() {
+                    if i > 0 {
+                        out.push_str(", ");
+                    }
+                    item.write_repr(out, depth + 1);
+                }
+                out.push(']');
+            }
+            Value::Dict(d) => {
+                out.push('{');
+                for (i, (k, v)) in d.borrow().iter().enumerate() {
+                    if i > 0 {
+                        out.push_str(", ");
+                    }
+                    key_to_value(k).write_repr(out, depth + 1);
+                    out.push_str(": ");
+                    v.write_repr(out, depth + 1);
+                }
+                out.push('}');
+            }
+            _ => self.write_display(out, depth),
+        }
+    }
+
+    fn write_display(&self, out: &mut String, depth: usize) {
+        if depth > 64 {
+            out.push_str("...");
+            return;
+        }
+        match self {
+            Value::Null => out.push_str("null"),
+            Value::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
+            Value::Int(i) => {
+                let _ = write!(out, "{}", i);
+            }
+            Value::Float(f) => out.push_str(&format_float(*f)),
+            Value::Big(b) => {
+                let _ = write!(out, "{}", b);
+            }
+            Value::Str(s) => out.push_str(s),
+            Value::Array(a) => {
+                out.push('[');
+                for (i, item) in a.borrow().iter().enumerate() {
+                    if i > 0 {
+                        out.push_str(", ");
+                    }
+                    item.write_repr(out, depth + 1);
+                }
+                out.push(']');
+            }
+            Value::Dict(d) => {
+                out.push('{');
+                for (i, (k, v)) in d.borrow().iter().enumerate() {
+                    if i > 0 {
+                        out.push_str(", ");
+                    }
+                    key_to_value(k).write_repr(out, depth + 1);
+                    out.push_str(": ");
+                    v.write_repr(out, depth + 1);
+                }
+                out.push('}');
+            }
+            Value::Function(f) => {
+                let _ = write!(out, "<fn {}>", f.def.name);
+            }
+            Value::NativeFn { name, .. } => {
+                let _ = write!(out, "<native fn {}>", name);
+            }
+            Value::BoundMethod { function, .. } => {
+                let _ = write!(out, "<bound method {}>", function.def.name);
+            }
+            Value::BoundNative { name, .. } => {
+                let _ = write!(out, "<bound method {}>", name);
+            }
+            Value::Class(c) => {
+                let _ = write!(out, "<class {}>", c.name);
+            }
+            Value::Instance(i) => {
+                let _ = write!(out, "<{} object>", i.borrow().class.name);
+            }
+            Value::Module(m) => {
+                let _ = write!(out, "<module {}>", m.name);
+            }
+            Value::Native(n) => {
+                let _ = write!(out, "<native {}>", n.type_name());
+            }
+        }
+    }
+
+    pub fn display(&self) -> String {
+        let mut out = String::new();
+        self.write_display(&mut out, 0);
+        out
+    }
+
+    pub fn repr(&self) -> String {
+        let mut out = String::new();
+        self.write_repr(&mut out, 0);
+        out
+    }
+}
+
+fn write_quoted(s: &str, out: &mut String) {
+    out.push('"');
+    for c in s.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '"' => out.push_str("\\\""),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\0' => out.push_str("\\0"),
+            c if c.is_control() => {
+                let _ = write!(out, "\\u{{{:x}}}", c as u32);
+            }
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+}
+
+pub fn format_float(f: f64) -> String {
+    if f.is_nan() {
+        return "nan".to_string();
+    }
+    if f.is_infinite() {
+        return if f.is_sign_negative() { "-inf".to_string() } else { "inf".to_string() };
+    }
+    if f == 0.0 {
+        return if f.is_sign_negative() { "-0.0".to_string() } else { "0.0".to_string() };
+    }
+    let s = format!("{}", f);
+    if !s.contains('.') && !s.contains('e') && !s.contains('E') {
+        format!("{}.0", s)
+    } else {
+        s
     }
 }
