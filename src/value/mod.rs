@@ -7,3 +7,4 @@ mod types;
 
 pub use model::*;
 pub use env::*;
+pub use types::*;

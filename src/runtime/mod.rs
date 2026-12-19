@@ -6,6 +6,9 @@ use std::env;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+mod object;
+mod call;
+
 pub enum Signal {
     Error(Value),
     Return(Value),
@@ -94,4 +97,35 @@ impl Runtime {
     pub fn fail(&self, msg: impl AsRef<str>) -> Signal {
         self.fail_at(self.current_line(), msg)
     }
+
+    pub fn new(script_args: Vec<String>, script_path: Option<&Path>) -> Runtime {
+        let builtins = Env::new_root();
+        todo!("builtin installs");
+        let globals = builtins.child();
+        let cwd = env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+        let base_dir = match script_path {
+            Some(p) => {
+                let abs = if p.is_absolute() { p.to_path_buf() } else { cwd.join(p) };
+                abs.parent().map(|x| x.to_path_buf()).unwrap_or_else(|| cwd.clone())
+            }
+            None => cwd,
+        };
+        Runtime {
+            builtins,
+            globals,
+            module_cache: HashMap::new(),
+            dir_stack: vec![base_dir],
+            script_args,
+            call_depth: 0,
+            max_call_depth: 256,
+            loop_depth: 0,
+            fn_depth: 0,
+            call_lines: Vec::new(),
+            scope_pool: Vec::new(),
+            vm_stack: Vec::with_capacity(256),
+            source_stack: Vec::new(),
+            last_error: RefCell::new(None),
+        }
+    }
+    
 }
