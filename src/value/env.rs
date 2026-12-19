@@ -1,9 +1,10 @@
 use super::model::Value;
-use crate::ast::TypeAnn;
+use crate::ast::{BinOp, TypeAnn};
 use crate::sym::Sym;
 use crate::fast_hash::FxHashMap;
 use std::cell::RefCell;
 use std::rc::Rc;
+use super::types::coerce_value;
 
 #[derive(Clone)]
 pub struct Binding {
@@ -219,6 +220,96 @@ impl Env {
         });
         out
     }
+
+    #[inline]
+    pub fn define(&self, name: Sym, value: Value, ty: Option<TypeAnn>) -> Result<(), String> {
+        let value = match &ty {
+            Some(t) => coerce_value(value, t).map_err(|e| format!("{} for variable '{}'", e, name))?,
+            None => value,
+        };
+        self.0.borrow_mut().vars.insert(name, Binding { value, ty });
+        Ok(())
+    }
+
+    #[inline]
+    pub fn try_compound_int(&self, name: Sym, op: BinOp, rhs: i64) -> Option<()> {
+        fn apply(op: BinOp, a: i64, b: i64) -> Option<i64> {
+            match op {
+                BinOp::Add => a.checked_add(b),
+                BinOp::Sub => a.checked_sub(b),
+                BinOp::Mul => a.checked_mul(b),
+                _ => None,
+            }
+        }
+        {
+            let mut s = self.0.borrow_mut();
+            if !s.frozen {
+                if let Some(b) = s.vars.get_mut(name) {
+                    if b.ty.is_none() {
+                        if let Value::Int(a) = b.value {
+                            if let Some(v) = apply(op, a, rhs) {
+                                b.value = Value::Int(v);
+                                return Some(());
+                            }
+                        }
+                    }
+                    return None;
+                }
+            }
+        }
+        let mut cur = self.0.borrow().parent.clone();
+        while let Some(env) = cur {
+            let next;
+            {
+                let mut s = env.0.borrow_mut();
+                if !s.frozen {
+                    if let Some(b) = s.vars.get_mut(name) {
+                        if b.ty.is_none() {
+                            if let Value::Int(a) = b.value {
+                                if let Some(v) = apply(op, a, rhs) {
+                                    b.value = Value::Int(v);
+                                    return Some(());
+                                }
+                            }
+                        }
+                        return None;
+                    }
+                }
+                next = s.parent.clone();
+            }
+            cur = next;
+        }
+        None
+    }
+
+    pub fn assign(&self, name: Sym, value: Value, ty_override: Option<&TypeAnn>) -> Result<(), String> {
+        {
+            let mut s = self.0.borrow_mut();
+            if !s.frozen {
+                if let Some(b) = s.vars.get_mut(name) {
+                    return assign_binding(b, name, value, ty_override);
+                }
+            }
+        }
+        let mut cur = self.0.borrow().parent.clone();
+        while let Some(env) = cur {
+            let next;
+            {
+                let mut s = env.0.borrow_mut();
+                if !s.frozen {
+                    if let Some(b) = s.vars.get_mut(name) {
+                        return assign_binding(b, name, value, ty_override);
+                    }
+                }
+                next = s.parent.clone();
+            }
+            cur = next;
+        }
+        match ty_override {
+            Some(t) => self.define(name, value, Some(t.clone())),
+            None => self.define(name, value, None),
+        }
+    }
 }
 
 impl Vars {
@@ -288,4 +379,26 @@ impl Vars {
             Vars::Map(m) => m.clear(),
         }
     }
+}
+
+fn assign_binding(
+    binding: &mut Binding,
+    name: Sym,
+    value: Value,
+    ty_override: Option<&TypeAnn>,
+) -> Result<(), String> {
+    if let Some(t) = ty_override {
+        let new_value = coerce_value(value, t).map_err(|e| format!("{} for variable '{}'", e, name))?;
+        binding.ty = Some(t.clone());
+        binding.value = new_value;
+        return Ok(());
+    }
+    match &binding.ty {
+        Some(t) => {
+            let new_value = coerce_value(value, t).map_err(|e| format!("{} for variable '{}'", e, name))?;
+            binding.value = new_value;
+        }
+        None => binding.value = value,
+    }
+    Ok(())
 }
