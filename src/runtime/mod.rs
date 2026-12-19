@@ -8,6 +8,7 @@ use std::rc::Rc;
 
 mod object;
 mod call;
+mod fast;
 
 pub enum Signal {
     Error(Value),

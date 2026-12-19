@@ -39,4 +39,15 @@ impl Runtime {
             ),
         ))
     }
+
+    #[inline]
+    pub(super) fn take_scope(&mut self, parent: &Env) -> Env {
+        match self.scope_pool.pop() {
+            Some(env) => {
+                env.reset_as_child(parent);
+                env
+            }
+            None => parent.child(),
+        }
+    }
 }
