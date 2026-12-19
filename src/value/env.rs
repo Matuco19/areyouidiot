@@ -152,6 +152,73 @@ impl Env {
             frozen: false,
         })))
     }
+
+    #[inline]
+    pub fn get_param_slot(&self, index: usize, name: Sym) -> Option<Value> {
+        let s = self.0.borrow();
+        if let Vars::Inline(v) = &s.vars {
+            if index < v.len {
+                if let Some((k, b)) = &v.inline[index] {
+                    if *k == name {
+                        return Some(b.value.clone());
+                    }
+                }
+            }
+        }
+        None
+    }
+
+    pub fn is_unique(&self) -> bool {
+        Rc::strong_count(&self.0) == 1
+    }
+
+    pub fn reset_as_child(&self, parent: &Env) {
+        let mut s = self.0.borrow_mut();
+        s.vars.clear();
+        s.parent = Some(parent.clone());
+        s.frozen = false;
+    }
+
+    #[inline]
+    pub fn get(&self, name: Sym) -> Option<Value> {
+        let s = self.0.borrow();
+        if let Some(b) = s.vars.get(name) {
+            return Some(b.value.clone());
+        }
+        match s.parent.as_ref() {
+            Some(parent) => parent.get(name),
+            None => None,
+        }
+    }
+
+    #[inline]
+    pub fn define_untyped(&self, name: Sym, value: Value) {
+        self.0.borrow_mut().vars.insert(name, Binding { value, ty: None });
+    }
+
+    pub fn define_raw(&self, name: Sym, binding: Binding) {
+        self.0.borrow_mut().vars.insert(name, binding);
+    }
+
+    pub fn take_binding(&self, name: Sym) -> Option<Binding> {
+        self.0.borrow_mut().vars.remove(name)
+    }
+
+    pub fn snapshot(&self) -> Vec<(String, Value)> {
+        let mut out = Vec::new();
+        self.0.borrow().vars.for_each(|k, b| {
+            out.push((k.as_str().to_string(), b.value.clone()));
+        });
+        out
+    }
+
+    pub fn names(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        self.0.borrow().vars.for_each(|k, _| {
+            out.push(k.as_str().to_string());
+        });
+        out
+    }
 }
 
 impl Vars {
@@ -172,6 +239,53 @@ impl Vars {
         match self {
             Vars::Inline(v) => v.get_mut(name),
             Vars::Map(m) => m.get_mut(&name),
+        }
+    }
+
+    fn insert(&mut self, name: Sym, binding: Binding) {
+        match self {
+            Vars::Inline(v) => {
+                v.insert(name, binding);
+                let promote = v.extra.len() > INLINE_EXTRA_LIMIT;
+                if promote {
+                    let old = std::mem::replace(self, Vars::Map(FxHashMap::default()));
+                    if let Vars::Map(map) = self {
+                        if let Vars::Inline(old) = old {
+                            old.for_each(|k, b| {
+                                map.insert(k, b.clone());
+                            });
+                        }
+                    }
+                }
+            }
+            Vars::Map(m) => {
+                m.insert(name, binding);
+            }
+        }
+    }
+
+    fn remove(&mut self, name: Sym) -> Option<Binding> {
+        match self {
+            Vars::Inline(v) => v.remove(name),
+            Vars::Map(m) => m.remove(&name),
+        }
+    }
+
+    fn for_each(&self, mut f: impl FnMut(Sym, &Binding)) {
+        match self {
+            Vars::Inline(v) => v.for_each(f),
+            Vars::Map(m) => {
+                for (k, b) in m {
+                    f(*k, b);
+                }
+            }
+        }
+    }
+
+    fn clear(&mut self) {
+        match self {
+            Vars::Inline(v) => v.clear(),
+            Vars::Map(m) => m.clear(),
         }
     }
 }
