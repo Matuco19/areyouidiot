@@ -50,4 +50,81 @@ impl Runtime {
             None => parent.child(),
         }
     }
+
+    pub(super) fn call_fast_function(
+        &mut self,
+        f: &Rc<Function>,
+        fast: &Rc<FastCode>,
+        bound_self: Option<Rc<RefCell<Instance>>>,
+        args: &[Value],
+        line: usize,
+    ) -> ExecResult<Value> {
+        if self.call_depth >= self.max_call_depth {
+            return Err(self.fail_at(line, format!("maximum recursion depth ({}) exceeded", self.max_call_depth)));
+        }
+        let def = &f.def;
+        let offset = usize::from(bound_self.is_some());
+        let total = args.len() + offset;
+        if total > def.params.len() {
+            return Err(self.fail_at(
+                line,
+                format!(
+                    "function '{}' takes at most {} argument(s), got {}",
+                    def.name,
+                    def.params.len(),
+                    total
+                ),
+            ));
+        }
+        let mut locals: [Value; 4] = [Value::Null, Value::Null, Value::Null, Value::Null];
+        let count = def.params.len();
+        if fast.simple_params && bound_self.is_none() && args.len() == count {
+            for (i, arg) in args.iter().enumerate() {
+                locals[i] = arg.clone();
+            }
+        } else {
+            for (i, param) in def.params.iter().enumerate() {
+                let mut value = if i == 0 && offset == 1 {
+                    Value::Instance(bound_self.as_ref().unwrap().clone())
+                } else if i >= offset && i - offset < args.len() {
+                    args[i - offset].clone()
+                } else if let Some(default) = &param.default {
+                    self.eval_expr(default, &f.closure)?
+                } else {
+                    return Err(self.fail_at(
+                        line,
+                        format!("function '{}' missing argument '{}'", def.name, param.name),
+                    ));
+                };
+                if let Some(ty) = &param.ty {
+                    let already_ok = matches!((ty, &value), (TypeAnn::I64, Value::Int(_)));
+                    if !already_ok {
+                        value = coerce_value(value, ty)
+                            .map_err(|e| self.fail_at(line, format!("in call to '{}': {}", def.name, e)))?;
+                    }
+                }
+                locals[i] = value;
+            }
+        }
+        self.call_depth += 1;
+        let body = self.exec_fast(f, fast, &mut locals[..count]);
+        self.call_depth -= 1;
+        match body {
+            Ok(value) => self.check_return_value(def, value, line),
+            Err(e) => Err(e),
+        }
+    }
+
+    pub fn call_value(&mut self, callee: Value, args: Vec<Value>, line: usize) -> ExecResult<Value> {
+        todo!("calling value...");
+    }
+
+    pub(super) fn dispatch_call(&mut self, callee: Value, args: &[Value], line: usize) -> ExecResult<Value> {
+        todo!("dispatch call")
+    }
+
+    #[inline]
+    pub(super) fn call_function(&mut self, f: &Rc<Function>, bound_self: Option<Rc<RefCell<Instance>>>, args: Vec<Value>, line: usize) -> ExecResult<Value> {
+        todo!("call function")
+    }
 }

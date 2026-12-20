@@ -10,6 +10,7 @@ mod object;
 mod call;
 mod fast;
 mod ops;
+mod expr;
 
 pub enum Signal {
     Error(Value),

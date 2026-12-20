@@ -222,6 +222,161 @@ impl Runtime {
             _ => unreachable!(),
         }
     }
+
+    pub(super) fn slice_indices(&self, len: usize, start: Option<i64>, stop: Option<i64>, step: i64, line: usize) -> ExecResult<Vec<usize>> {
+        if step == 0 {
+            return Err(self.fail_at(line, "slice step cannot be zero"));
+        }
+        let n = len as i64;
+
+        let mut s = start.unwrap_or(if step > 0 { 0 } else { n - 1 });
+        let mut e = stop.unwrap_or(if step > 0 { n } else { -1 });
+        if start.is_some() && s < 0 {
+            s += n;
+        }
+        if stop.is_some() && e < 0 {
+            e += n;
+        }
+        let mut out = Vec::new();
+        if step > 0 {
+            s = s.clamp(0, n);
+            e = e.clamp(0, n);
+            let mut i = s;
+            while i < e {
+                out.push(i as usize);
+                i += step;
+            }
+        } else {
+            s = s.clamp(-1, n - 1);
+            e = e.clamp(-1, n - 1);
+            let mut i = s;
+            while i > e {
+                out.push(i as usize);
+                i += step;
+            }
+        }
+        Ok(out)
+    }
+
+    pub(super) fn slice_value(&self, obj: &Value, start: Option<Value>, stop: Option<Value>, step: Option<Value>, line: usize) -> ExecResult<Value> {
+        let to_opt_i64 = |v: &Option<Value>| -> ExecResult<Option<i64>> {
+            match v {
+                None | Some(Value::Null) => Ok(None),
+                Some(Value::Int(i)) => Ok(Some(*i)),
+                Some(Value::Big(b)) => b.to_i64().map(Some).ok_or_else(|| self.fail_at(line, "slice index is too large")),
+                Some(other) => Err(self.fail_at(line, format!("slice indices must be integers or null, got '{}'", other.type_name()))),
+            }
+        };
+        let s = to_opt_i64(&start)?;
+        let e = to_opt_i64(&stop)?;
+        let st = to_opt_i64(&step)?.unwrap_or(1);
+        match obj {
+            Value::Array(a) => {
+                let base = a.borrow();
+                let idxs = self.slice_indices(base.len(), s, e, st, line)?;
+                let out: Vec<Value> = idxs.into_iter().map(|i| base[i].clone()).collect();
+                Ok(Value::array(out))
+            }
+            Value::Str(text) => {
+                let chars: Vec<char> = text.chars().collect();
+                let idxs = self.slice_indices(chars.len(), s, e, st, line)?;
+                let out: String = idxs.into_iter().map(|i| chars[i]).collect();
+                Ok(Value::str(out))
+            }
+            other => Err(self.fail_at(line, format!("'{}' object does not support slicing", other.type_name()))),
+        }
+    }
+
+    pub(super) fn apply_bitop(&self, op: BinOp, l: Value, r: Value, line: usize) -> ExecResult<Value> {
+        let (a, b) = match (&l, &r) {
+            (Value::Int(a), Value::Int(b)) => (*a, *b),
+            _ => {
+                return Err(self.fail_at(
+                    line,
+                    format!(
+                        "bitwise operators need two int operands, got '{}' and '{}'",
+                        l.type_name(),
+                        r.type_name()
+                    ),
+                ))
+            }
+        };
+        let out = match op {
+            BinOp::BitAnd => a & b,
+            BinOp::BitOr => a | b,
+            BinOp::BitXor => a ^ b,
+            BinOp::Shl | BinOp::Shr => {
+                if !(0..64).contains(&b) {
+                    return Err(self.fail_at(line, format!("shift count {} is out of range (expected 0..63)", b)));
+                }
+                if op == BinOp::Shl {
+                    a.wrapping_shl(b as u32)
+                } else {
+                    a.wrapping_shr(b as u32)
+                }
+            }
+            _ => unreachable!(),
+        };
+        Ok(Value::Int(out))
+    }
+
+    pub(super) fn apply_binop(&mut self, op: BinOp, l: Value, r: Value, line: usize) -> ExecResult<Value> {
+        if let (Value::Int(a), Value::Int(b)) = (&l, &r) {
+            match op {
+                BinOp::Add => {
+                    if let Some(v) = a.checked_add(*b) {
+                        return Ok(Value::Int(v));
+                    }
+                }
+                BinOp::Sub => {
+                    if let Some(v) = a.checked_sub(*b) {
+                        return Ok(Value::Int(v));
+                    }
+                }
+                BinOp::Mul => {
+                    if let Some(v) = a.checked_mul(*b) {
+                        return Ok(Value::Int(v));
+                    }
+                }
+                _ => {}
+            }
+        }
+        match (op, &l, &r) {
+            (BinOp::Add, Value::Str(a), Value::Str(b)) => {
+                let mut out = String::with_capacity(a.len() + b.len());
+                out.push_str(a);
+                out.push_str(b);
+                return Ok(Value::str(out));
+            }
+            (BinOp::Add, Value::Array(a), Value::Array(b)) => {
+                let left = a.borrow();
+                let right = b.borrow();
+                let mut out = Vec::with_capacity(left.len() + right.len());
+                out.extend(left.iter().cloned());
+                out.extend(right.iter().cloned());
+                return Ok(Value::array(out));
+            }
+            (BinOp::Mul, Value::Str(s), n) if Self::int_repeat_count(n).is_some() => {
+                return self.repeat_string(s, Self::int_repeat_count(n).unwrap_or(0), line);
+            }
+            (BinOp::Mul, n, Value::Str(s)) if Self::int_repeat_count(n).is_some() => {
+                return self.repeat_string(s, Self::int_repeat_count(n).unwrap_or(0), line);
+            }
+            (BinOp::Mul, Value::Array(a), n) if Self::int_repeat_count(n).is_some() => {
+                let count = Self::int_repeat_count(n).unwrap_or(0);
+                return self.repeat_array(a, count, line);
+            }
+            (BinOp::Mul, n, Value::Array(a)) if Self::int_repeat_count(n).is_some() => {
+                let count = Self::int_repeat_count(n).unwrap_or(0);
+                return self.repeat_array(a, count, line);
+            }
+            (BinOp::BitAnd | BinOp::BitOr | BinOp::BitXor | BinOp::Shl | BinOp::Shr, _, _) => {
+                return self.apply_bitop(op, l, r, line);
+            }
+            _ => {}
+        }
+        self.numeric_binop(op, l, r, line)
+    }
 }
 
 fn float_mod(a: f64, b: f64) -> f64 {

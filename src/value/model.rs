@@ -6,6 +6,7 @@ use super::env::Env;
 use crate::ast::FunctionDef;
 use std::collections::HashMap;
 use crate::runtime::{Runtime, Signal};
+use crate::sym::Sym;
 
 pub type NativeImpl = fn(&mut Runtime, Vec<Value>) -> Result<Value, Signal>;
 
@@ -80,3 +81,41 @@ impl Class {
     }
 }
 
+impl Module {
+    pub fn new(name: impl Into<String>) -> Rc<Module> {
+        Rc::new(Module { name: name.into(), fields: RefCell::new(HashMap::new()), live_env: RefCell::new(None) })
+    }
+
+    pub fn set(&self, name: &str, value: Value) {
+        self.fields.borrow_mut().insert(name.to_string(), value);
+    }
+
+    pub fn attach_env(&self, env: Env) {
+        *self.live_env.borrow_mut() = Some(env);
+    }
+
+    pub fn get(&self, name: &str) -> Option<Value> {
+        if let Some(env) = self.live_env.borrow().as_ref() {
+            if let Some(v) = env.get(Sym::new(name)) {
+                return Some(v);
+            }
+        }
+        self.fields.borrow().get(name).cloned()
+    }
+
+    pub fn names(&self) -> Vec<String> {
+        let mut out: Vec<String> = self.fields.borrow().keys().cloned().collect();
+        if let Some(env) = self.live_env.borrow().as_ref() {
+            for k in env.names() {
+                if !out.contains(&k) {
+                    out.push(k);
+                }
+            }
+        }
+        out
+    }
+
+    pub fn len(&self) -> usize {
+        self.names().len()
+    }
+}
