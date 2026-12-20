@@ -161,5 +161,15 @@ impl Runtime {
             )),
         }
     }
+
+    pub fn iter_values(&self, value: &Value, line: usize) -> ExecResult<Vec<Value>> {
+        match value {
+            Value::Array(a) => Ok(a.borrow().clone()),
+            Value::Str(s) => Ok(s.chars().map(|c| Value::str(c.to_string())).collect()),
+            Value::Dict(d) => Ok(d.borrow().keys()),
+            Value::Module(m) => Ok(m.names().into_iter().map(Value::str).collect()),
+            other => Err(self.fail_at(line, format!("'{}' object is not iterable", other.type_name()))),
+        }
+    }
     
 }

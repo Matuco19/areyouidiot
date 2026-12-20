@@ -127,4 +127,37 @@ impl Runtime {
     pub(super) fn call_function(&mut self, f: &Rc<Function>, bound_self: Option<Rc<RefCell<Instance>>>, args: Vec<Value>, line: usize) -> ExecResult<Value> {
         todo!("call function")
     }
+
+    #[inline]
+    pub(super) fn compare_op(&self, op: CmpOp, lv: &Value, rv: &Value, line: usize) -> ExecResult<bool> {
+        if let (Value::Int(a), Value::Int(b)) = (lv, rv) {
+            match op {
+                CmpOp::Eq => return Ok(a == b),
+                CmpOp::Ne => return Ok(a != b),
+                CmpOp::Lt => return Ok(a < b),
+                CmpOp::Le => return Ok(a <= b),
+                CmpOp::Gt => return Ok(a > b),
+                CmpOp::Ge => return Ok(a >= b),
+                _ => {}
+            }
+        }
+        match op {
+            CmpOp::Eq => Ok(values_equal(lv, rv)),
+            CmpOp::Ne => Ok(!values_equal(lv, rv)),
+            CmpOp::Lt | CmpOp::Le | CmpOp::Gt | CmpOp::Ge => {
+                let ord = compare_values(lv, rv).map_err(|e| self.fail_at(line, e))?;
+                Ok(match op {
+                    CmpOp::Lt => ord == Ordering::Less,
+                    CmpOp::Le => ord != Ordering::Greater,
+                    CmpOp::Gt => ord == Ordering::Greater,
+                    CmpOp::Ge => ord != Ordering::Less,
+                    _ => unreachable!(),
+                })
+            }
+            CmpOp::In => contains_value(rv, lv).map_err(|e| self.fail_at(line, e)),
+            CmpOp::NotIn => contains_value(rv, lv)
+                .map(|v| !v)
+                .map_err(|e| self.fail_at(line, e)),
+        }
+    }
 }
