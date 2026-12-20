@@ -196,7 +196,161 @@ impl Runtime {
     }
 
     pub(super) fn exec_stmt(&mut self, stmt: &Stmt, env: &Env) -> ExecResult<()> {
-        todo!("exec stmt");
+        let line = stmt.line;
+        match &stmt.kind {
+            StmtKind::Import { path, member, alias } => {
+                let value = self.import(path, line)?;
+                let name = alias
+                    .clone()
+                    .or_else(|| member.clone())
+                    .or_else(|| path.last().cloned())
+                    .unwrap_or_else(|| "module".to_string());
+                env.assign(Sym::new(&name), value, None).map_err(|e| self.fail_at(line, e))?;
+                Ok(())
+            }
+            StmtKind::Assign { targets, op, rhs } => self.exec_assign(targets, *op, rhs, env, line),
+            StmtKind::Expr(e) => {
+                self.eval_expr(e, env)?;
+                Ok(())
+            }
+            StmtKind::If { branches, else_body } => {
+                for (cond, body) in branches {
+                    if self.eval_expr(cond, env)?.truthy() {
+                        return self.exec_stmts(body, env);
+                    }
+                }
+                if let Some(body) = else_body {
+                    self.exec_stmts(body, env)?;
+                }
+                Ok(())
+            }
+            StmtKind::For { targets, iter, body } => {
+                if targets.len() == 1 {
+                    if let Target::Name { name, ty: None } = &targets[0] {
+                        if let ExprKind::Call { callee, args } = &iter.kind {
+                            if let ExprKind::Ident { name: callee_name, slot: NO_PARAM_SLOT } = &callee.kind {
+                                if let Some(callee_val) = env.get(*callee_name) {
+                                    todo!("maybe builtin range")
+                                }
+                            }
+                        }
+                    }
+                }
+                let iterable = self.eval_expr(iter, env)?;
+                let items = self.iter_values(&iterable, line)?;
+                self.loop_depth += 1;
+                let mut result = Ok(());
+                'outer: for item in items {
+                    if let Err(e) = self.assign_unpacked(targets, item, env, line) {
+                        result = Err(e);
+                        break 'outer;
+                    }
+                    match self.exec_stmts(body, env) {
+                        Ok(()) => {}
+                        Err(Signal::Break) => break 'outer,
+                        Err(Signal::Continue) => continue,
+                        Err(e) => {
+                            result = Err(e);
+                            break 'outer;
+                        }
+                    }
+                }
+                self.loop_depth -= 1;
+                result
+            }
+            StmtKind::While { cond, body } => {
+                self.loop_depth += 1;
+                let mut result = Ok(());
+                loop {
+                    match self.eval_expr(cond, env) {
+                        Ok(v) if v.truthy() => {}
+                        Ok(_) => break,
+                        Err(e) => {
+                            result = Err(e);
+                            break;
+                        }
+                    }
+                    match self.exec_stmts(body, env) {
+                        Ok(()) => {}
+                        Err(Signal::Break) => break,
+                        Err(Signal::Continue) => continue,
+                        Err(e) => {
+                            result = Err(e);
+                            break;
+                        }
+                    }
+                }
+                self.loop_depth -= 1;
+                result
+            }
+            StmtKind::FnDecl(def) => {
+                let func = Value::Function(Rc::new(Function {
+                    def: def.clone(),
+                    closure: env.clone(),
+                    fast: fastvm::compile_function(def).map(Rc::new),
+                }));
+                env.assign(Sym::new(&def.name), func, None).map_err(|e| self.fail_at(line, e))?;
+                Ok(())
+            }
+            StmtKind::ClassDecl { name, parent, body } => self.exec_class(name, parent.as_ref(), body, env, line),
+            StmtKind::Try { body, catch, finally_body } => {
+                let mut result = self.exec_stmts(body, env);
+                if let Some((var_name, catch_body)) = catch {
+                    if matches!(result, Err(Signal::Error(_))) {
+                        let err_value = match result {
+                            Err(Signal::Error(v)) => v,
+                            _ => unreachable!(),
+                        };
+                        result = if let Some(var_name) = var_name {
+                            let var_sym = Sym::new(var_name);
+                            let saved = env.take_binding(var_sym);
+                            env.define_raw(var_sym, Binding { value: err_value, ty: None });
+                            let r = self.exec_stmts(catch_body, env);
+                            env.take_binding(var_sym);
+                            if let Some(prev) = saved {
+                                env.define_raw(var_sym, prev);
+                            }
+                            r
+                        } else {
+                            self.exec_stmts(catch_body, env)
+                        };
+                    }
+                }
+                if let Some(fin) = finally_body {
+                    if let Err(sig) = self.exec_stmts(fin, env) {
+                        result = Err(sig);
+                    }
+                }
+                result
+            }
+            StmtKind::Throw(e) => {
+                let v = self.eval_expr(e, env)?;
+                self.last_error.replace(None);
+                Err(Signal::Error(v))
+            }
+            StmtKind::Return(e, line) => {
+                if self.fn_depth == 0 {
+                    return Err(self.fail_at(*line, "'return' outside function"));
+                }
+                let v = match e {
+                    Some(e) => self.eval_expr(e, env)?,
+                    None => Value::Null,
+                };
+                Err(Signal::Return(v))
+            }
+            StmtKind::Break(line) => {
+                if self.loop_depth == 0 {
+                    return Err(self.fail_at(*line, "'break' outside loop"));
+                }
+                Err(Signal::Break)
+            }
+            StmtKind::Continue(line) => {
+                if self.loop_depth == 0 {
+                    return Err(self.fail_at(*line, "'continue' outside loop"));
+                }
+                Err(Signal::Continue)
+            }
+        }
     }
 
     pub(super) fn exec_class(&mut self, name: &str, parent_expr: Option<&Expr>, body: &[Stmt], env: &Env, line: usize) -> ExecResult<()> {

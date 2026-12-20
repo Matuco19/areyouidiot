@@ -12,6 +12,7 @@ mod fast;
 mod ops;
 mod expr;
 mod stmt;
+mod imports;
 
 pub enum Signal {
     Error(Value),
