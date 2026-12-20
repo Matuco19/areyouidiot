@@ -116,7 +116,19 @@ impl Runtime {
     }
 
     pub fn call_value(&mut self, callee: Value, args: Vec<Value>, line: usize) -> ExecResult<Value> {
-        todo!("calling value...");
+        match callee {
+            Value::Function(f) => self.call_function_slice(&f, None, &args, line),
+            Value::BoundMethod { function, instance } => self.call_function_slice(&function, Some(instance), &args, line),
+            Value::NativeFn { func, .. } => {
+                self.call_lines.push(line);
+                let r = func(self, args);
+                self.call_lines.pop();
+                r
+            }
+            Value::BoundNative { receiver, name } => self.call_method_value(&receiver, &name, args, line),
+            Value::Class(c) => self.instantiate(&c, args, line),
+            other => Err(self.fail_at(line, format!("'{}' object is not callable", other.type_name()))),
+        }
     }
 
     pub(super) fn dispatch_call(&mut self, callee: Value, args: &[Value], line: usize) -> ExecResult<Value> {
@@ -125,7 +137,7 @@ impl Runtime {
 
     #[inline]
     pub(super) fn call_function(&mut self, f: &Rc<Function>, bound_self: Option<Rc<RefCell<Instance>>>, args: Vec<Value>, line: usize) -> ExecResult<Value> {
-        todo!("call function")
+        self.call_function_slice(f, bound_self, &args, line)
     }
 
     #[inline]
@@ -159,5 +171,88 @@ impl Runtime {
                 .map(|v| !v)
                 .map_err(|e| self.fail_at(line, e)),
         }
+    }
+
+    pub(super) fn call_function_body(
+        &mut self,
+        f: &Rc<Function>,
+        bound_self: Option<Rc<RefCell<Instance>>>,
+        args: &[Value],
+        offset: usize,
+        call_env: &Env,
+        line: usize,
+    ) -> ExecResult<Value> {
+        let def = &f.def;
+        for (i, param) in def.params.iter().enumerate() {
+            let value = if i == 0 && offset == 1 {
+                Value::Instance(bound_self.as_ref().unwrap().clone())
+            } else if i >= offset && i - offset < args.len() {
+                args[i - offset].clone()
+            } else if let Some(default) = &param.default {
+                self.eval_expr(default, &f.closure)?
+            } else {
+                return Err(self.fail_at(
+                    line,
+                    format!("function '{}' missing argument '{}'", def.name, param.name),
+                ));
+            };
+            match &param.ty {
+                Some(ty) => call_env
+                    .define(param.name, value, Some(ty.clone()))
+                    .map_err(|e| self.fail_at(line, format!("in call to '{}': {}", def.name, e)))?,
+                None => call_env.define_untyped(param.name, value),
+            }
+        }
+
+        let body_result = self.exec_stmts(&def.body, call_env);
+        let value = match body_result {
+            Ok(()) => Value::Null,
+            Err(Signal::Return(v)) => v,
+            Err(Signal::Break) => return Err(self.fail_at(line, "'break' outside loop")),
+            Err(Signal::Continue) => return Err(self.fail_at(line, "'continue' outside loop")),
+            Err(e) => return Err(e),
+        };
+        self.check_return_value(def, value, line)
+    }
+
+    pub(super) fn call_function_inner(&mut self, f: &Rc<Function>, bound_self: Option<Rc<RefCell<Instance>>>, args: &[Value], line: usize) -> ExecResult<Value> {
+        let def = &f.def;
+        let offset = usize::from(bound_self.is_some());
+        let total = args.len() + offset;
+        if total > def.params.len() {
+            return Err(self.fail_at(
+                line,
+                format!(
+                    "function '{}' takes at most {} argument(s), got {}",
+                    def.name,
+                    def.params.len(),
+                    total
+                ),
+            ));
+        }
+        let call_env = self.take_scope(&f.closure);
+        let result = self.call_function_body(f, bound_self, args, offset, &call_env, line);
+        if call_env.is_unique() {
+            self.scope_pool.push(call_env);
+        }
+        result
+    }
+
+    #[inline]
+    pub(super) fn call_function_slice(&mut self, f: &Rc<Function>, bound_self: Option<Rc<RefCell<Instance>>>, args: &[Value], line: usize) -> ExecResult<Value> {
+        if let Some(fast) = &f.fast {
+            return self.call_fast_function(f, fast, bound_self, args, line);
+        }
+        if self.call_depth >= self.max_call_depth {
+            return Err(self.fail_at(line, format!("maximum recursion depth ({}) exceeded", self.max_call_depth)));
+        }
+        self.call_depth += 1;
+        let saved_loop = std::mem::replace(&mut self.loop_depth, 0);
+        self.fn_depth += 1;
+        let result = self.call_function_inner(f, bound_self, args, line);
+        self.fn_depth -= 1;
+        self.loop_depth = saved_loop;
+        self.call_depth -= 1;
+        result
     }
 }

@@ -171,5 +171,9 @@ impl Runtime {
             other => Err(self.fail_at(line, format!("'{}' object is not iterable", other.type_name()))),
         }
     }
+
+    pub(super) fn call_method_value(&mut self, receiver: &Value, name: &str, args: Vec<Value>, line: usize) -> ExecResult<Value> {
+        todo!("builtin call methods here")
+    }
     
 }
