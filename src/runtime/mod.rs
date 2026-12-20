@@ -11,6 +11,7 @@ mod call;
 mod fast;
 mod ops;
 mod expr;
+mod stmt;
 
 pub enum Signal {
     Error(Value),
@@ -129,6 +130,23 @@ impl Runtime {
             source_stack: Vec::new(),
             last_error: RefCell::new(None),
         }
+    }
+
+    pub fn exec_stmts(&mut self, stmts: &[Stmt], env: &Env) -> ExecResult<()> {
+        for stmt in stmts {
+            self.exec_stmt(stmt, env)?;
+        }
+        Ok(())
+    }
+
+    pub fn add_values(&mut self, a: Value, b: Value) -> ExecResult<Value> {
+        let line = self.current_line();
+        self.apply_binop(BinOp::Add, a, b, line)
+    }
+
+    pub fn exec_program(&mut self, stmts: &[Stmt]) -> ExecResult<()> {
+        let env = self.globals.clone();
+        self.exec_stmts(stmts, &env)
     }
     
 }
