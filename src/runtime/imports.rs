@@ -4,6 +4,7 @@ use crate::value::{Module, Value};
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
+use crate::builtin;
 
 fn format_import_syntax_error(display_name: &str, errs: &[ParseError]) -> String {
     let first = &errs[0];
@@ -131,6 +132,12 @@ impl Runtime {
         if let Some(m) = self.module_cache.get(&key) {
             return Ok(Some(Value::Module(m.clone())));
         }
-        todo!("builtin make module");
+        match builtin::make_module(self, name) {
+            Some(module) => {
+                self.module_cache.insert(key, module.clone());
+                Ok(Some(Value::Module(module)))
+            }
+            None => Ok(None),
+        }
     }
 }

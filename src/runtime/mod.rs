@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::env;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use crate::builtin;
 
 mod object;
 mod call;
@@ -105,7 +106,7 @@ impl Runtime {
 
     pub fn new(script_args: Vec<String>, script_path: Option<&Path>) -> Runtime {
         let builtins = Env::new_root();
-        todo!("builtin installs");
+        builtin::install(&builtins);
         let globals = builtins.child();
         let cwd = env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
         let base_dir = match script_path {
@@ -148,6 +149,11 @@ impl Runtime {
     pub fn exec_program(&mut self, stmts: &[Stmt]) -> ExecResult<()> {
         let env = self.globals.clone();
         self.exec_stmts(stmts, &env)
+    }
+
+    pub fn call_from_builtin(&mut self, callee: Value, args: Vec<Value>) -> ExecResult<Value> {
+        let line = self.current_line();
+        self.call_value(callee, args, line)
     }
     
 }
