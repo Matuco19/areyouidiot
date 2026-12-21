@@ -1,0 +1,18 @@
+name: Discussion
+description: Start a conversation about an idea, question, or topic that does not fit another issue form
+labels: [discussion]
+body:
+  - type: textarea
+    id: topic
+    attributes:
+      label: What would you like to discuss?
+      description: Share the question, idea, or topic and any useful context
+    validations:
+      required: true
+  - type: textarea
+    id: thoughts
+    attributes:
+      label: What are your thoughts?
+      description: Add any approaches, examples, or questions you would like feedback on
+    validations:
+      required: false

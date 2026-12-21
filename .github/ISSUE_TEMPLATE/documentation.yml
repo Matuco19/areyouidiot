@@ -1,0 +1,29 @@
+name: Documentation
+description: Report a documentation problem or suggest a documentation improvement
+labels: [documentation]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of documentation issue is this?
+      options:
+        - Incorrect or outdated information
+        - Missing documentation
+        - Typo or unclear wording
+        - Documentation suggestion
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Explain what should be corrected, added, or clarified
+    validations:
+      required: true
+  - type: input
+    id: location
+    attributes:
+      label: Page or file
+      description: Link to the page or name the file, if known
+    validations:
+      required: false
