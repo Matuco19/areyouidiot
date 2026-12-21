@@ -609,6 +609,30 @@ impl Lexer {
                         self.advance();
                     }
                 }
+                '<' if self.peek_at(1) == Some('#') => {
+                    self.advance();
+                    self.advance();
+                    loop {
+                        match self.peek() {
+                            None => {
+                                return Err(LexError {
+                                    msg: "unterminated multiline comment (missing '#>')".into(),
+                                    line,
+                                    col,
+                                    incomplete: true,
+                                });
+                            }
+                            Some('#') if self.peek_at(1) == Some('>') => {
+                                self.advance();
+                                self.advance();
+                                break;
+                            }
+                            _ => {
+                                self.advance();
+                            }
+                        }
+                    }
+                }
                 '"' | '\'' => {
                     let kind = self.lex_string(c, line)?;
                     out.push(Token { kind, line, col, glued });
