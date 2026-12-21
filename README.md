@@ -10,39 +10,7 @@ Note that an official CLI, binaries or others still doesnt exist yet, so be awar
 
 ## Todo
 
-- [x] Implement a good parser
-- [x] Implement good and detailed exceptions
-- [x] Implement loops and conditionals
-- [ ] Do all of this as dependency-free
-- [x] Implement a good AST
-  - [x] Define operators (unary operators, binary operators, etc)
-  - [x] Define expressions
-  - [x] Define statements
-  - [x] Define types
-- [x] Implement BigInt support
-- [x] Implement lexer
-- [x] Implement the code interpreter itself
-- [x] Implement error handling & reporting
-- [x] bytecode vm (fast path)
-- [ ] maybe unsafe asm support (idk yet)
-- [x] Make a funny logo for the lang
-- [ ] Implement good core libraries
-  - [ ] OS lib
-  - [ ] json lib
-  - [ ] network lib
-  - [ ] math lib
-  - [ ] subprocess lib
-  - [ ] threads lib
-  - [ ] time lib
-  - [ ] winapi lib
-  - [ ] regex lib
-  - [ ] std lib (builtin functions)
-  - [x] local imports system
-- [x] Implement a good REPL
-- [ ] Make docs about it
-- [ ] Make an IDE extension primarily as a syntax highlighter (for now im thinking about making it for zed and vscode)
-- [x] Make github shenanigans like issue templates, PR templates, etc
-- [ ] And more that i will think of later
+See [ROADMAP](ROADMAP.md)
 
 ## License
 

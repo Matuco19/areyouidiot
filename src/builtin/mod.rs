@@ -7,6 +7,7 @@ use crate::runtime::Runtime;
 use crate::value::{Env, Module};
 use ::std::rc::Rc;
 
+pub(crate) use std::{is_range_builtin, range_spec};
 
 fn registry() -> registry::Registry {
     let mut registry = registry::Registry::new();

@@ -1,8 +1,11 @@
 use crate::value::*;
 use crate::sym::Sym;
-
+use crate::runtime::{ExecResult, Runtime};
 
 pub(super) type NativeEntry = (&'static str, NativeImpl);
+
+pub(super) const MAX_COLLECTION: usize = 100_000_000; // i will see another approach to dont insert hardcoded opinionated limit
+
 
 pub(super) fn nf(name: &'static str, func: NativeImpl) -> Value {
     Value::NativeFn { name, func }
@@ -17,5 +20,26 @@ pub(super) fn set_functions(module: &Module, items: &[NativeEntry]) {
 pub(super) fn define_functions(env: &Env, items: &[NativeEntry]) {
     for (name, func) in items {
         let _ = env.define(Sym::new(name), nf(name, *func), None);
+    }
+}
+
+pub(super) fn want_int(rt: &Runtime, v: &Value, what: &str) -> ExecResult<i64> {
+    match v {
+        Value::Int(i) => Ok(*i),
+        Value::Big(b) => b.to_i64().ok_or_else(|| rt.fail(format!("{} is too large for an int", what))),
+        other => Err(rt.fail(format!("{} must be an integer, got '{}'", what, other.type_name()))),
+    }
+}
+
+pub(super) fn arity(rt: &Runtime, name: &str, args: &[Value], min: usize, max: usize) -> ExecResult<()> {
+    if args.len() < min || args.len() > max {
+        let expect = if min == max {
+            format!("{}", min)
+        } else {
+            format!("{} to {}", min, max)
+        };
+        Err(rt.fail(format!("{}() takes {} argument(s), got {}", name, expect, args.len())))
+    } else {
+        Ok(())
     }
 }

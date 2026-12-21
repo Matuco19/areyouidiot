@@ -5,6 +5,7 @@ use crate::value::*;
 use std::collections::HashMap;
 use std::rc::Rc;
 use crate::fastvm;
+use crate::builtin;
 
 impl Runtime {
     pub(super) fn exec_range_for(
@@ -229,7 +230,17 @@ impl Runtime {
                         if let ExprKind::Call { callee, args } = &iter.kind {
                             if let ExprKind::Ident { name: callee_name, slot: NO_PARAM_SLOT } = &callee.kind {
                                 if let Some(callee_val) = env.get(*callee_name) {
-                                    todo!("maybe builtin range")
+                                    if builtin::is_range_builtin(&callee_val) {
+                                        let mut arg_vals = Vec::with_capacity(args.len());
+                                        for a in args {
+                                            arg_vals.push(self.eval_expr(a, env)?);
+                                        }
+                                        self.call_lines.push(iter.line);
+                                        let spec = builtin::range_spec(self, &arg_vals);
+                                        self.call_lines.pop();
+                                        let (start, step, count) = spec?;
+                                        return self.exec_range_for(*name, start, step, count, body, env, line);
+                                    }
                                 }
                             }
                         }
