@@ -7,6 +7,7 @@ mod parser;
 mod value;
 mod fastvm;
 mod runtime;
+mod builtin;
 
 use std::env;
 use std::io::{self, Write};
