@@ -10,7 +10,7 @@ mod runtime;
 mod builtin;
 
 use std::env;
-use std::io::{self, Read, Write};
+use std::io::{self, Read, IsTerminal, Write};
 use std::process;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -174,6 +174,77 @@ fn repl_command(rt: &mut Runtime, line: &str) -> bool {
     false
 }
 
+fn run_repl(rt: &mut Runtime) -> i32 {
+    let interactive = io::stdin().is_terminal();
+    if interactive {
+        println!("areyouidiot {} - type :help for commands, :quit to exit", VERSION);
+    }
+    let mut buffer = String::new();
+    let stdin = io::stdin();
+    loop {
+        if interactive {
+            let prompt = if buffer.is_empty() { ">>> " } else { "... " };
+            print!("{}", prompt);
+            let _ = io::stdout().flush();
+        }
+        let mut line = String::new();
+        match stdin.read_line(&mut line) {
+            Ok(0) => {
+                if !buffer.trim().is_empty() {
+                    match parse_program_all(&buffer, 1) {
+                        Ok(stmts) => {
+                            rt.set_source("<repl>", &buffer);
+                            if let Err(sig) = rt.exec_repl(&stmts) {
+                                report_runtime_error(rt, sig);
+                            }
+                        }
+                        Err(errors) => {
+                            eprint!("{}", format_syntax_errors("<repl>", &buffer, &errors));
+                        }
+                    }
+                }
+                break;
+            }
+            Ok(_) => {}
+            Err(e) => {
+                eprintln!("error reading input: {}", e);
+                return 1;
+            }
+        }
+        if buffer.is_empty() {
+            let trimmed = line.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            if trimmed.starts_with(':') {
+                if repl_command(rt, trimmed) {
+                    break;
+                }
+                continue;
+            }
+        }
+        buffer.push_str(&line);
+        match parse_program_all(&buffer, 1) {
+            Ok(stmts) => {
+                let src = std::mem::take(&mut buffer);
+                rt.set_source("<repl>", &src);
+                if let Err(sig) = rt.exec_repl(&stmts) {
+                    report_runtime_error(rt, sig);
+                }
+            }
+            Err(errors) if errors[0].incomplete => {
+            }
+            Err(errors) => {
+                eprint!("{}", format_syntax_errors("<repl>", &buffer, &errors));
+                buffer.clear();
+            }
+        }
+    }
+    let _ = io::stdout().flush();
+    0
+}
+
+
 fn real_main() -> i32 {
     let args: Vec<String> = env::args().skip(1).collect();
     let i = 0usize;
@@ -205,7 +276,22 @@ fn real_main() -> i32 {
     
     match file {
         None => {
-            todo!("repl here");
+            let stdin_is_tty = io::stdin().is_terminal();
+            if stdin_is_tty {
+                let mut rt = Runtime::new(Vec::new(), None);
+                run_repl(&mut rt)
+            } else {
+                let mut src = String::new();
+                if let Err(e) = io::stdin().read_to_string(&mut src) {
+                    eprintln!("error: cannot read stdin: {}", e);
+                    return 1;
+                }
+                let mut rt = Runtime::new(Vec::new(), None);
+                match run_source(&mut rt, &src, "<stdin>") {
+                    Ok(()) => 0,
+                    Err(code) => code,
+                }
+            }
         }
         Some(f) if f == "-" => {
             let mut src = String::new();

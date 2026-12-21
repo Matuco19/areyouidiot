@@ -155,5 +155,20 @@ impl Runtime {
         let line = self.current_line();
         self.call_value(callee, args, line)
     }
+
+    pub fn exec_repl(&mut self, stmts: &[Stmt]) -> ExecResult<()> {
+        let env = self.globals.clone();
+        for stmt in stmts {
+            if let StmtKind::Expr(e) = &stmt.kind {
+                let v = self.eval_expr(e, &env)?;
+                if !matches!(v, Value::Null) {
+                    println!("{}", v.repr());
+                }
+            } else {
+                self.exec_stmt(stmt, &env)?;
+            }
+        }
+        Ok(())
+    }
     
 }
