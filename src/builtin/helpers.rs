@@ -43,3 +43,11 @@ pub(super) fn arity(rt: &Runtime, name: &str, args: &[Value], min: usize, max: u
         Ok(())
     }
 }
+
+pub(super) fn exact(rt: &Runtime, name: &str, args: &[Value], n: usize) -> ExecResult<()> {
+    if args.len() != n {
+        Err(rt.fail(format!("{}() takes exactly {} argument(s), got {}", name, n, args.len())))
+    } else {
+        Ok(())
+    }
+}

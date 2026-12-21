@@ -22,3 +22,4 @@
 - [ ] Add "unless" keyword
 - [ ] Add builtin decorators
 - [ ] Improve function and class args adding ...args, ...kwargs, etc
+- [ ] Add "del" keyword

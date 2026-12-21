@@ -1,13 +1,20 @@
 use super::helpers::{
-    arity, NativeEntry, want_int, MAX_COLLECTION,
+    arity, NativeEntry, want_int, MAX_COLLECTION, exact
 };
 use crate::runtime::{ExecResult, Runtime};
 use crate::value::*;
 use std::io::Write;
+use std::rc::Rc;
+use crate::bigint::BigInt;
 
 pub(super) const FUNCTIONS: &[NativeEntry] = &[
     ("print", builtin_print),
     ("range", builtin_range),
+    ("len", builtin_len),
+    ("str", builtin_str),
+    ("type", builtin_type),
+    ("abs", builtin_abs),
+    ("input", builtin_input),
 ];
 
 fn builtin_print(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
@@ -73,4 +80,59 @@ fn builtin_range(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         v += st;
     }
     Ok(Value::array(out))
+}
+
+fn builtin_len(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "len", &args, 1)?;
+    let n = match &args[0] {
+        Value::Str(s) => s.chars().count(),
+        Value::Array(a) => a.borrow().len(),
+        Value::Dict(d) => d.borrow().len(),
+        Value::Module(m) => m.len(),
+        other => return Err(rt.fail(format!("len() does not support '{}'", other.type_name()))),
+    };
+    Ok(Value::Int(n as i64))
+}
+
+fn builtin_str(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "str", &args, 0, 1)?;
+    Ok(Value::str(args.first().map(|v| v.display()).unwrap_or_default()))
+}
+
+fn builtin_type(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "type", &args, 1)?;
+    Ok(Value::str(args[0].type_name()))
+}
+
+fn builtin_abs(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "abs", &args, 1)?;
+    match &args[0] {
+        Value::Int(i) => match i.checked_abs() {
+            Some(v) => Ok(Value::Int(v)),
+            None => Ok(Value::Big(Rc::new(BigInt::from_i64(*i).abs()))),
+        },
+        Value::Float(f) => Ok(Value::Float(f.abs())),
+        Value::Big(b) => Ok(Value::Big(Rc::new(b.abs()))),
+        other => Err(rt.fail(format!("abs() does not support '{}'", other.type_name()))),
+    }
+}
+
+fn builtin_input(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "input", &args, 0, 1)?;
+    if let Some(prompt) = args.first() {
+        let prompt = prompt.display();
+        let stdout = std::io::stdout();
+        let mut lock = stdout.lock();
+        lock.write_all(prompt.as_bytes()).map_err(|e| rt.fail(format!("cannot write prompt: {}", e)))?;
+        lock.flush().map_err(|e| rt.fail(format!("cannot flush prompt: {}", e)))?;
+    }
+    let mut line = String::new();
+    let n = std::io::stdin().read_line(&mut line).map_err(|e| rt.fail(format!("cannot read stdin: {}", e)))?;
+    if n == 0 {
+        return Ok(Value::Null);
+    }
+    while line.ends_with('\n') || line.ends_with('\r') {
+        line.pop();
+    }
+    Ok(Value::str(line))
 }

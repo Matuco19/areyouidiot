@@ -633,7 +633,7 @@ impl Lexer {
                         }
                     }
                 }
-                '"' | '\'' => {
+                '"' | '\'' | '`' => {
                     let kind = self.lex_string(c, line)?;
                     out.push(Token { kind, line, col, glued });
                     self.last_end = self.pos;
