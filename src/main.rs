@@ -13,7 +13,7 @@ use std::env;
 use std::io::{self, Read, Write};
 use std::process;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use parser::{parse_program_all, ParseError};
 use runtime::{Runtime, Signal};
@@ -30,6 +30,13 @@ fn help_text() -> String {
         OPTIONS:\n\
         -h, --help           show this help\n\
         -v, --version        show the version\n\
+        \n\
+        REPL COMMANDS:\n\
+        :help                show REPL help\n\
+        :load <file.ayi>     run a file in the current session\n\
+        :vars                list global variables\n\
+        :reset               clear all variables and functions\n\
+        :quit                exit the REPL\n\
         \n\
         "
     )
@@ -99,6 +106,72 @@ fn run_source(rt: &mut Runtime, src: &str, src_name: &str) -> Result<(), i32> {
         Ok(()) => Ok(()),
         Err(sig) => Err(report_runtime_error(rt, sig)),
     }
+}
+
+fn load_into_repl(rt: &mut Runtime, path: &str) {
+    let p = PathBuf::from(path);
+    let src = match fs::read_to_string(&p) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("error: cannot read '{}': {}", path, e);
+            return;
+        }
+    };
+    let stmts = match parse_program_all(&src, 1) {
+        Ok(s) => s,
+        Err(errors) => {
+            eprint!("{}", format_syntax_errors(path, &src, &errors));
+            return;
+        }
+    };
+    rt.set_source(path, &src);
+    let base = if p.is_absolute() { p.parent().map(|x| x.to_path_buf()) } else { env::current_dir().ok().map(|cwd| cwd.join(&p).parent().map(|x| x.to_path_buf()).unwrap_or(cwd)) };
+    let saved_len = rt.dir_stack.len();
+    if let Some(base) = base {
+        rt.dir_stack.push(base);
+    }
+    let result = rt.exec_program(&stmts);
+    rt.dir_stack.truncate(saved_len);
+    if let Err(sig) = result {
+        report_runtime_error(rt, sig);
+    }
+}
+
+fn repl_command(rt: &mut Runtime, line: &str) -> bool {
+    let mut parts = line.splitn(2, char::is_whitespace);
+    let cmd = parts.next().unwrap_or("");
+    let rest = parts.next().unwrap_or("").trim();
+    match cmd {
+        ":quit" | ":exit" | ":q" => return true,
+        ":help" | ":h" => {
+            println!(
+                "REPL commands:\n  :help             show this help\n  :load <file.ayi>  run a file in this session\n  :vars             list global variables\n  :reset            clear all variables and functions\n  :quit             exit"
+            );
+        }
+        ":reset" => {
+            *rt = Runtime::new(Vec::new(), None);
+            println!("session reset");
+        }
+        ":vars" => {
+            let mut vars = rt.globals.snapshot();
+            vars.sort_by(|a, b| a.0.cmp(&b.0));
+            if vars.is_empty() {
+                println!("(no variables)");
+            }
+            for (k, v) in vars {
+                println!("{} = {}", k, v.repr());
+            }
+        }
+        ":load" => {
+            if rest.is_empty() {
+                eprintln!("usage: :load <file.ayi>");
+            } else {
+                load_into_repl(rt, rest);
+            }
+        }
+        _ => eprintln!("unknown REPL command '{}'; type :help", cmd),
+    }
+    false
 }
 
 fn real_main() -> i32 {
