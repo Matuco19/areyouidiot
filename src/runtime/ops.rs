@@ -10,10 +10,12 @@ impl Runtime {
         match op {
             UnOp::Not => Ok(Value::Bool(!v.truthy())),
             UnOp::Pos => match v {
+                Value::Bool(b) => Ok(Value::Int(b as i64)),
                 Value::Int(_) | Value::Float(_) | Value::Big(_) => Ok(v),
                 other => Err(self.fail_at(line, format!("bad operand type for unary '+': '{}'", other.type_name()))),
             },
             UnOp::Neg => match v {
+                Value::Bool(b) => Ok(Value::Int(-(b as i64))),
                 Value::Int(i) => match i.checked_neg() {
                     Some(n) => Ok(Value::Int(n)),
                     None => Ok(Value::Big(Rc::new(BigInt::from_i64(i).negated()))),
@@ -23,6 +25,7 @@ impl Runtime {
                 other => Err(self.fail_at(line, format!("bad operand type for unary '-': '{}'", other.type_name()))),
             },
             UnOp::BitNot => match v {
+                Value::Bool(b) => Ok(Value::Int(!(b as i64))),
                 Value::Int(i) => Ok(Value::Int(!i)),
                 other => Err(self.fail_at(line, format!("bad operand type for '~': '{}'", other.type_name()))),
             },
@@ -64,6 +67,14 @@ impl Runtime {
     }
 
     pub(super) fn numeric_binop(&self, op: BinOp, l: Value, r: Value, line: usize) -> ExecResult<Value> {
+        let l = match l {
+            Value::Bool(b) => Value::Int(b as i64),
+            other => other,
+        };
+        let r = match r {
+            Value::Bool(b) => Value::Int(b as i64),
+            other => other,
+        };
         let bad = |a: &Value, b: &Value, symbol: &str| {
             self.fail_at(
                 line,
@@ -288,6 +299,14 @@ impl Runtime {
     }
 
     pub(super) fn apply_bitop(&self, op: BinOp, l: Value, r: Value, line: usize) -> ExecResult<Value> {
+        let l = match l {
+            Value::Bool(b) => Value::Int(b as i64),
+            other => other,
+        };
+        let r = match r {
+            Value::Bool(b) => Value::Int(b as i64),
+            other => other,
+        };
         let (a, b) = match (&l, &r) {
             (Value::Int(a), Value::Int(b)) => (*a, *b),
             _ => {
@@ -345,6 +364,17 @@ impl Runtime {
             (BinOp::Add, Value::Str(a), Value::Str(b)) => {
                 let mut out = String::with_capacity(a.len() + b.len());
                 out.push_str(a);
+                out.push_str(b);
+                return Ok(Value::str(out));
+            }
+            (BinOp::Add, Value::Str(a), b) => {
+                let mut out = String::with_capacity(a.len() + 8);
+                out.push_str(a);
+                out.push_str(&b.display());
+                return Ok(Value::str(out));
+            }
+            (BinOp::Add, a, Value::Str(b)) => {
+                let mut out = a.display();
                 out.push_str(b);
                 return Ok(Value::str(out));
             }

@@ -113,7 +113,7 @@ impl Parser {
                         self.bump();
                     }
                 }
-                TokenKind::Newline | TokenKind::Semi if depth == 0 => {
+                TokenKind::Newline if depth == 0 => {
                     self.bump();
                     return;
                 }
@@ -132,29 +132,11 @@ impl Parser {
             path.push(self.expect_ident("module name after '.'")?);
         }
 
-        let mut member = None;
-        if matches!(self.peek_kind(), TokenKind::Semi) {
-            let ident = match self.peek_kind_at(1) {
-                TokenKind::Ident(name) => Some(name.clone()),
-                _ => None,
-            };
-            if let Some(name) = ident {
-                let after = self.peek_kind_at(2);
-                if matches!(
-                    after,
-                    TokenKind::Newline | TokenKind::Semi | TokenKind::Eof | TokenKind::RBracket | TokenKind::As
-                ) {
-                    self.bump(); // ;
-                    self.bump(); // member name
-                    member = Some(name);
-                }
-            }
-        }
         let mut alias = None;
         if self.eat(&TokenKind::As) {
             alias = Some(self.expect_ident("alias after 'as'")?);
         }
-        Ok(Stmt { kind: StmtKind::Import { path, member, alias }, line })
+        Ok(Stmt { kind: StmtKind::Import { path, alias }, line })
     }
     
     pub(super) fn parse_cond_bracket(&mut self) -> Result<Expr, ParseError> {
@@ -171,7 +153,7 @@ impl Parser {
     pub(super) fn skip_clause_junk(&mut self) {
         while matches!(
             self.peek_kind(),
-            TokenKind::Newline | TokenKind::Semi | TokenKind::Comma
+            TokenKind::Newline | TokenKind::Comma
         ) {
             self.bump();
         }
@@ -243,7 +225,7 @@ impl Parser {
                 self.bump();
                 let value = if matches!(
                     self.peek_kind(),
-                    TokenKind::Newline | TokenKind::Semi | TokenKind::RBracket | TokenKind::Eof
+                    TokenKind::Newline | TokenKind::RBracket | TokenKind::Eof
                 ) {
                     None
                 } else {
@@ -293,9 +275,9 @@ impl Parser {
                     if self.at_end() {
                         continue;
                     }
-                    if !matches!(self.peek_kind(), TokenKind::Newline | TokenKind::Semi) {
+                    if !matches!(self.peek_kind(), TokenKind::Newline) {
                         let e = self.err_here(format!(
-                            "expected newline, ';' or ']', found {}",
+                            "expected newline or ']', found {}",
                             self.describe_here()
                         ));
                         self.errors.push(e);
@@ -355,6 +337,7 @@ impl Parser {
 
     pub(super) fn parse_class(&mut self, line: usize) -> Result<Stmt, ParseError> {
         self.bump();
+        self.expect(&TokenKind::Colon, "':' after 'class'")?;
         let name = self.expect_ident("class name")?;
         let parent = if self.eat(&TokenKind::LParen) {
             self.group_depth += 1;
@@ -409,6 +392,9 @@ impl Parser {
 
     pub(super) fn parse_for(&mut self, line: usize) -> Result<Stmt, ParseError> {
         self.bump();
+        self.expect(&TokenKind::LBracket, "'[' after 'for'")?;
+        self.group_depth += 1;
+        self.skip_newlines();
         let mut targets = Vec::new();
         loop {
             let name = Sym::new(&self.expect_ident("loop variable name")?);
@@ -425,6 +411,9 @@ impl Parser {
         }
         self.expect(&TokenKind::In, "'in' after loop variables")?;
         let iter = self.parse_expr()?;
+        self.skip_newlines();
+        self.expect(&TokenKind::RBracket, "']' to close for header")?;
+        self.group_depth -= 1;
         let body = self.parse_block()?;
         Ok(Stmt { kind: StmtKind::For { targets, iter, body }, line })
     }
@@ -557,9 +546,9 @@ impl Parser {
                     if self.at_end() {
                         break;
                     }
-                    if !matches!(self.peek_kind(), TokenKind::Newline | TokenKind::Semi) {
+                    if !matches!(self.peek_kind(), TokenKind::Newline) {
                         let e = self.err_here(format!(
-                            "expected newline or ';' between statements, found {}",
+                            "expected newline between statements, found {}",
                             self.describe_here()
                         ));
                         self.errors.push(e);

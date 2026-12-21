@@ -102,7 +102,7 @@ impl Parser {
     }
 
     fn skip_seps(&mut self) {
-        while matches!(self.peek_kind(), TokenKind::Newline | TokenKind::Semi) {
+        while matches!(self.peek_kind(), TokenKind::Newline) {
             self.bump();
         }
     }

@@ -215,7 +215,6 @@ pub struct Stmt {
 pub enum StmtKind {
     Import {
         path: Vec<String>,
-        member: Option<String>,
         alias: Option<String>,
     },
     Assign {

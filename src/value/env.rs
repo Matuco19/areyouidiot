@@ -298,7 +298,10 @@ impl Env {
                 let mut s = env.0.borrow_mut();
                 if !s.frozen {
                     if let Some(b) = s.vars.get_mut(name) {
-                        return assign_binding(b, name, value, ty_override);
+                        match assign_binding(b, name, value.clone(), ty_override) {
+                            Ok(()) => return Ok(()),
+                            Err(_) => break,
+                        }
                     }
                 }
                 next = s.parent.clone();

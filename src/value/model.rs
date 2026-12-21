@@ -26,19 +26,7 @@ pub enum Value {
     Class(Rc<Class>),
     Instance(Rc<RefCell<Instance>>),
     Module(Rc<Module>),
-    Native(Rc<NativeObject>),
     NativeFn { name: &'static str, func: NativeImpl },
-}
-
-
-pub enum NativeObject {
-
-}
-
-impl NativeObject {
-    pub fn type_name(&self) -> &'static str {
-        todo!("native objs type name")
-    }
 }
 
 pub struct Function {

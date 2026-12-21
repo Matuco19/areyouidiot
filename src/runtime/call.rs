@@ -132,7 +132,23 @@ impl Runtime {
     }
 
     pub(super) fn dispatch_call(&mut self, callee: Value, args: &[Value], line: usize) -> ExecResult<Value> {
-        todo!("dispatch call")
+        match callee {
+            Value::Function(func) => self.call_function_slice(&func, None, args, line),
+            Value::BoundMethod { function, instance } => {
+                self.call_function_slice(&function, Some(instance), args, line)
+            }
+            Value::NativeFn { func, .. } => {
+                self.call_lines.push(line);
+                let r = func(self, args.to_vec());
+                self.call_lines.pop();
+                r
+            }
+            Value::BoundNative { receiver, name } => {
+                self.call_method_value(&receiver, &name, args.to_vec(), line)
+            }
+            Value::Class(c) => self.instantiate(&c, args.to_vec(), line),
+            other => Err(self.fail_at(line, format!("'{}' object is not callable", other.type_name()))),
+        }
     }
 
     #[inline]

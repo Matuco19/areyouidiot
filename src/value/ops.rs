@@ -5,7 +5,7 @@ use std::rc::Rc;
 use super::dict::key_from_value;
 
 fn is_number(v: &Value) -> bool {
-    matches!(v, Value::Int(_) | Value::Float(_) | Value::Big(_))
+    matches!(v, Value::Bool(_) | Value::Int(_) | Value::Float(_) | Value::Big(_))
 }
 
 fn big_float_cmp(big: &BigInt, f: f64) -> Option<Ordering> {
@@ -37,6 +37,9 @@ fn big_float_cmp(big: &BigInt, f: f64) -> Option<Ordering> {
 
 fn numeric_cmp(a: &Value, b: &Value) -> Option<Ordering> {
     match (a, b) {
+        (Value::Bool(x), Value::Bool(y)) => Some((*x as i64).cmp(&(*y as i64))),
+        (Value::Bool(x), other) => numeric_cmp(&Value::Int(*x as i64), other),
+        (other, Value::Bool(y)) => numeric_cmp(other, &Value::Int(*y as i64)),
         (Value::Int(x), Value::Int(y)) => Some(x.cmp(y)),
         (Value::Big(x), Value::Big(y)) => Some(BigInt::cmp(x, y)),
         (Value::Int(x), Value::Big(y)) => Some(BigInt::cmp(&BigInt::from_i64(*x), y)),
@@ -61,6 +64,8 @@ fn eq_depth(a: &Value, b: &Value, depth: usize) -> bool {
     match (a, b) {
         (Value::Null, Value::Null) => true,
         (Value::Bool(x), Value::Bool(y)) => x == y,
+        (Value::Bool(x), Value::Int(_) | Value::Float(_) | Value::Big(_)) => { numeric_cmp(&Value::Int(*x as i64), b) == Some(Ordering::Equal) }
+        (Value::Int(_) | Value::Float(_) | Value::Big(_), Value::Bool(y)) => { numeric_cmp(a, &Value::Int(*y as i64)) == Some(Ordering::Equal) }
         (Value::Int(_), Value::Int(_))
         | (Value::Float(_), Value::Float(_))
         | (Value::Big(_), Value::Big(_))
@@ -95,7 +100,6 @@ fn eq_depth(a: &Value, b: &Value, depth: usize) -> bool {
         (Value::Class(x), Value::Class(y)) => Rc::ptr_eq(x, y),
         (Value::Function(x), Value::Function(y)) => Rc::ptr_eq(x, y),
         (Value::Module(x), Value::Module(y)) => Rc::ptr_eq(x, y),
-        (Value::Native(x), Value::Native(y)) => Rc::ptr_eq(x, y),
         _ => false,
     }
 }
@@ -110,7 +114,6 @@ pub fn compare_values(a: &Value, b: &Value) -> Result<Ordering, String> {
     }
     match (a, b) {
         (Value::Str(x), Value::Str(y)) => Ok(x.cmp(y)),
-        (Value::Bool(x), Value::Bool(y)) => Ok(x.cmp(y)),
         (Value::Null, Value::Null) => Ok(Ordering::Equal),
         (Value::Array(x), Value::Array(y)) => {
             let xb = x.borrow();

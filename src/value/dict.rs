@@ -6,7 +6,6 @@ use super::model::Value;
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Key {
     Null,
-    Bool(bool),
     Int(i64),
     Float(u64),
     Big(BigInt),
@@ -90,7 +89,6 @@ impl Dict {
 pub fn key_to_value(k: &Key) -> Value {
     match k {
         Key::Null => Value::Null,
-        Key::Bool(b) => Value::Bool(*b),
         Key::Int(i) => Value::Int(*i),
         Key::Float(bits) => Value::Float(f64::from_bits(*bits)),
         Key::Big(b) => Value::Big(Rc::new(b.clone())),
@@ -101,7 +99,7 @@ pub fn key_to_value(k: &Key) -> Value {
 pub fn key_from_value(v: &Value) -> Result<Key, String> {
     match v {
         Value::Null => Ok(Key::Null),
-        Value::Bool(b) => Ok(Key::Bool(*b)),
+        Value::Bool(b) => Ok(Key::Int(*b as i64)),
         Value::Int(i) => Ok(Key::Int(*i)),
         Value::Float(f) => {
             let t = f.trunc();

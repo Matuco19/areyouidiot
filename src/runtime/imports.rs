@@ -70,7 +70,10 @@ impl Runtime {
 
         if path[0] != "local" {
             if path.len() == 1 {
-                todo!("load builtin modules");
+                let name = &path[0];
+                if let Some(module) = self.load_builtin_module(name, line)? {
+                    return Ok(module);
+                }
             }
             let wanted = path.join(".");
             return Err(self.fail_at(
@@ -121,5 +124,13 @@ impl Runtime {
             return Err(self.fail_at(line, format!("cannot find module '{}'{}", display, hint)));
         };
         self.load_file_module(&file, &display, line)
+    }
+
+    pub(super) fn load_builtin_module(&mut self, name: &str, _line: usize) -> ExecResult<Option<Value>> {
+        let key = format!("builtin:{}", name);
+        if let Some(m) = self.module_cache.get(&key) {
+            return Ok(Some(Value::Module(m.clone())));
+        }
+        todo!("builtin make module");
     }
 }

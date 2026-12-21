@@ -22,7 +22,6 @@ pub enum TokenKind {
     RBrace,
     Comma,
     Colon,
-    Semi,
     Dot,
 
     Eq,
@@ -153,7 +152,6 @@ impl Lexer {
             '}' => TokenKind::RBrace,
             ',' => TokenKind::Comma,
             ':' => TokenKind::Colon,
-            ';' => TokenKind::Semi,
             '.' => TokenKind::Dot,
             '~' => TokenKind::Tilde,
             '?' => return Err(self.err("unexpected character '?'")),
@@ -255,6 +253,34 @@ impl Lexer {
             _ => return Err(self.err(format!("unexpected character '{}'", c))),
         };
         Ok(kind)
+    }
+
+    fn lex_digits(&mut self, radix: u32, out: &mut String, line: usize) -> Result<(), LexError> {
+        let mut prev_digit = false;
+        loop {
+            match self.peek() {
+                Some(ch) if ch.is_digit(radix) => {
+                    out.push(ch);
+                    self.advance();
+                    prev_digit = true;
+                }
+                Some('_') => {
+                    let next_ok = matches!(self.peek_at(1), Some(n) if n.is_digit(radix));
+                    if !prev_digit || !next_ok {
+                        return Err(LexError {
+                            msg: "invalid underscore in number literal (use a single '_' between digits)".into(),
+                            line,
+                            col: self.col,
+                            incomplete: false,
+                        });
+                    }
+                    self.advance();
+                    prev_digit = false;
+                }
+                _ => break,
+            }
+        }
+        Ok(())
     }
 
     fn push_escaped(&mut self, out: &mut String, line: usize) -> Result<(), LexError> {
@@ -442,16 +468,7 @@ impl Lexer {
                     self.advance();
                     self.advance();
                     let mut digits = String::new();
-                    while let Some(ch) = self.peek() {
-                        if ch == '_' {
-                            self.advance();
-                        } else if ch.is_digit(radix) {
-                            digits.push(ch);
-                            self.advance();
-                        } else {
-                            break;
-                        }
-                    }
+                    self.lex_digits(radix, &mut digits, line)?;
                     if digits.is_empty() {
                         return Err(LexError {
                             msg: format!("invalid base-{} integer literal", radix),
@@ -488,38 +505,24 @@ impl Lexer {
         }
 
         let mut digits = String::new();
-        while let Some(ch) = self.peek() {
-            if ch.is_ascii_digit() {
-                digits.push(ch);
-                self.advance();
-            } else if ch == '_' {
-                self.advance();
-            } else {
-                break;
-            }
-        }
+        self.lex_digits(10, &mut digits, line)?;
 
         let mut is_float = false;
         if self.peek() == Some('.') && matches!(self.peek_at(1), Some(c) if c.is_ascii_digit()) {
             is_float = true;
             digits.push('.');
             self.advance();
-            while let Some(ch) = self.peek() {
-                if ch.is_ascii_digit() {
-                    digits.push(ch);
-                    self.advance();
-                } else if ch == '_' {
-                    self.advance();
-                } else {
-                    break;
-                }
-            }
+            self.lex_digits(10, &mut digits, line)?;
         }
         if matches!(self.peek(), Some('e') | Some('E')) {
             let next = self.peek_at(1);
             let exp_ok = matches!(next, Some(c) if c.is_ascii_digit())
+                || (matches!(next, Some('_'))
+                    && matches!(self.peek_at(2), Some(c) if c.is_ascii_digit()))
                 || (matches!(next, Some('+') | Some('-'))
-                    && matches!(self.peek_at(2), Some(c) if c.is_ascii_digit()));
+                    && (matches!(self.peek_at(2), Some(c) if c.is_ascii_digit())
+                        || (self.peek_at(2) == Some('_')
+                            && matches!(self.peek_at(3), Some(c) if c.is_ascii_digit()))));
             if exp_ok {
                 is_float = true;
                 digits.push('e');
@@ -527,16 +530,7 @@ impl Lexer {
                 if matches!(self.peek(), Some('+') | Some('-')) {
                     digits.push(self.advance().unwrap());
                 }
-                while let Some(ch) = self.peek() {
-                    if ch.is_ascii_digit() {
-                        digits.push(ch);
-                        self.advance();
-                    } else if ch == '_' {
-                        self.advance();
-                    } else {
-                        break;
-                    }
-                }
+                self.lex_digits(10, &mut digits, line)?;
             }
         }
 

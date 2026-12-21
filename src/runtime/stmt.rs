@@ -198,11 +198,10 @@ impl Runtime {
     pub(super) fn exec_stmt(&mut self, stmt: &Stmt, env: &Env) -> ExecResult<()> {
         let line = stmt.line;
         match &stmt.kind {
-            StmtKind::Import { path, member, alias } => {
+            StmtKind::Import { path, alias } => {
                 let value = self.import(path, line)?;
                 let name = alias
                     .clone()
-                    .or_else(|| member.clone())
                     .or_else(|| path.last().cloned())
                     .unwrap_or_else(|| "module".to_string());
                 env.assign(Sym::new(&name), value, None).map_err(|e| self.fail_at(line, e))?;

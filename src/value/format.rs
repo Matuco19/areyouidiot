@@ -33,7 +33,6 @@ impl Value {
             Value::Class(_) => "class",
             Value::Instance(_) => "object",
             Value::Module(_) => "module",
-            Value::Native(n) => n.type_name(),
             Value::NativeFn { .. } | Value::BoundNative { .. } => "fn",
         }
     }
@@ -170,9 +169,6 @@ impl Value {
             }
             Value::Module(m) => {
                 let _ = write!(out, "<module {}>", m.name);
-            }
-            Value::Native(n) => {
-                let _ = write!(out, "<native {}>", n.type_name());
             }
         }
     }

@@ -149,12 +149,6 @@ impl Runtime {
 
                 Err(self.fail_at(line, format!("'{}' object has no method '{}'", obj.type_name(), name)))
             }
-            Value::Native(n) => {
-                todo!("builtin native objs");
-
-                todo!("builtin has methods conditional");
-                Err(self.fail_at(line, format!("'{}' object has no attribute '{}'", obj.type_name(), name)))
-            }
             other => Err(self.fail_at(
                 line,
                 format!("'{}' object has no attribute '{}'", other.type_name(), name),
