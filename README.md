@@ -4,7 +4,7 @@
 
 A toy programming language that im making for fun. Maybe it will be production-ready one day, but hey, its just for fun for now. 
 
-If you want to contribute, feel free to do so, just make sure to follow the coding style and conventions used in the project (i will make a detailed guide soon). Then i will be happy to review your PR and merge it if it is good enough.
+If you want to contribute, feel free to do so. But please, read [CONTRIBUTING.md](CONTRIBUTING.md) first, then open a pull request, and i will be happy to review it.
 
 Note that an official CLI, binaries or others still doesnt exist yet, so be aware of that.
 
@@ -41,7 +41,7 @@ Note that an official CLI, binaries or others still doesnt exist yet, so be awar
 - [ ] Implement a good REPL
 - [ ] Make docs about it
 - [ ] Make an IDE extension primarily as a syntax highlighter (for now im thinking about making it for zed and vscode)
-- [ ] Make github shenanigans like issue templates, PR templates, etc
+- [x] Make github shenanigans like issue templates, PR templates, etc
 - [ ] And more that i will think of later
 
 ## License
