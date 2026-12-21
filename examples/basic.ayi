@@ -1,5 +1,5 @@
 
-fn:hello(name:str) [
+fn:hello(name:str) [str] [
     return "are you an idiot, ${name}?"
 ]
 
@@ -9,4 +9,10 @@ a = 100
 b = -90
 c:int = a + b
 
-print(c)
+print(c) !# oneline comment
+
+<#
+multi
+line
+comment
+#>

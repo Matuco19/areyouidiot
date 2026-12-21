@@ -10,8 +10,13 @@ mod runtime;
 mod builtin;
 
 use std::env;
-use std::io::{self, Write};
+use std::io::{self, Read, Write};
 use std::process;
+use std::fs;
+use std::path::Path;
+
+use parser::{parse_program_all, ParseError};
+use runtime::{Runtime, Signal};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -20,7 +25,7 @@ fn help_text() -> String {
         "areyouidiot {VERSION} - the .ayi toy programming language\n\
         \n\
         USAGE:\n\
-        Nothing for now.\n\
+        areyouidiot [options] [file.ayi] [script args...]\n\
         \n\
         OPTIONS:\n\
         -h, --help           show this help\n\
@@ -30,9 +35,77 @@ fn help_text() -> String {
     )
 }
 
+fn report_runtime_error(rt: &Runtime, err: Signal) -> i32 {
+    match err {
+        Signal::Error(v) => {
+            eprintln!("error: {}", v.display());
+            if let Some(loc) = rt.last_error() {
+                if loc.line > 0 {
+                    let num = loc.line.to_string();
+                    let pad = " ".repeat(num.len());
+                    eprintln!("  --> {}:{}:{}", loc.file, loc.line, loc.col);
+                    eprintln!("{} |", pad);
+                    eprintln!("{} | {}", num, loc.source_line);
+                    eprintln!("{} | {}^", pad, " ".repeat(loc.col.saturating_sub(1)));
+                }
+            }
+        }
+        Signal::Return(_) => eprintln!("error: 'return' outside function"),
+        Signal::Break => eprintln!("error: 'break' outside loop"),
+        Signal::Continue => eprintln!("error: 'continue' outside loop"),
+    }
+    let _ = io::stdout().flush();
+    1
+}
+
+fn source_line_text<'a>(src: &'a str, line: usize) -> Option<&'a str> {
+    if line == 0 {
+        return None;
+    }
+    src.split('\n').map(|l| l.strip_suffix('\r').unwrap_or(l)).nth(line - 1)
+}
+
+fn format_syntax_errors(src_name: &str, src: &str, errors: &[ParseError]) -> String {
+    let mut out = String::new();
+    for e in errors {
+        out.push_str(&format!("{}:{}:{}: syntax error: {}\n", src_name, e.line, e.col, e.msg));
+        if let Some(text) = source_line_text(src, e.line) {
+            let num = e.line.to_string();
+            let pad = " ".repeat(num.len());
+            out.push_str(&format!("{} |\n", pad));
+            out.push_str(&format!("{} | {}\n", num, text));
+            out.push_str(&format!("{} | {}^\n", pad, " ".repeat(e.col.saturating_sub(1))));
+        }
+    }
+    let n = errors.len();
+    if n == 1 {
+        out.push_str("error: 1 syntax error found\n");
+    } else {
+        out.push_str(&format!("error: {} syntax errors found\n", n));
+    }
+    out
+}
+
+fn run_source(rt: &mut Runtime, src: &str, src_name: &str) -> Result<(), i32> {
+    let stmts = match parse_program_all(src, 1) {
+        Ok(s) => s,
+        Err(errors) => {
+            eprint!("{}", format_syntax_errors(src_name, src, &errors));
+            return Err(1);
+        }
+    };
+    rt.set_source(src_name, src);
+    match rt.exec_program(&stmts) {
+        Ok(()) => Ok(()),
+        Err(sig) => Err(report_runtime_error(rt, sig)),
+    }
+}
+
 fn real_main() -> i32 {
     let args: Vec<String> = env::args().skip(1).collect();
     let i = 0usize;
+    let mut file: Option<String> = None;
+    let mut script_args: Vec<String> = Vec::new();
 
     while i < args.len() {
         let a = &args[i];
@@ -50,13 +123,46 @@ fn real_main() -> i32 {
                 return 2;
             }
             _ => {
+                file = Some(a.clone());
+                script_args = args[i..].to_vec();
                 break;
             }
         }
     }
-    // todo: implement eval code sys
+    
+    match file {
+        None => {
+            todo!("repl here");
+        }
+        Some(f) if f == "-" => {
+            let mut src = String::new();
+            if let Err(e) = io::stdin().read_to_string(&mut src) {
+                eprintln!("error: cannot read stdin: {}", e);
+                return 1;
+            }
+            let mut rt = Runtime::new(script_args, None);
+            match run_source(&mut rt, &src, "<stdin>") {
+                Ok(()) => 0,
+                Err(code) => code,
+            }
+        }
+        Some(path) => {
+            let p = Path::new(&path);
+            let src = match fs::read_to_string(p) {
+                Ok(s) => s,
+                Err(e) => {
+                    eprintln!("error: cannot read '{}': {}", path, e);
+                    return 1;
+                }
+            };
+            let mut rt = Runtime::new(script_args, Some(p));
+            match run_source(&mut rt, &src, &path) {
+                Ok(()) => 0,
+                Err(code) => code,
+            }
+        }
+    }
 
-    return 0;
 }
 
 fn main() {
