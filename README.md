@@ -2,7 +2,7 @@
 
 # areyou(an)idiot (?)
 
-A toy programming language that im making for fun. Maybe this could be production-ready one day, but hey, its just for fun for now. 
+A toy programming language that im making for fun. Maybe it will be production-ready one day, but hey, its just for fun for now. 
 
 If you want to contribute, feel free to do so, just make sure to follow the coding style and conventions used in the project (i will make a detailed guide soon). Then i will be happy to review your PR and merge it if it is good enough.
 
@@ -11,8 +11,8 @@ Note that an official CLI, binaries or others still doesnt exist yet, so be awar
 ## Todo
 
 - [x] Implement a good parser
-- [ ] Implement good and detailed exceptions
-- [ ] Implement loops and conditionals
+- [x] Implement good and detailed exceptions
+- [x] Implement loops and conditionals
 - [ ] Do all of this as dependency-free
 - [x] Implement a good AST
   - [x] Define operators (unary operators, binary operators, etc)
@@ -22,8 +22,8 @@ Note that an official CLI, binaries or others still doesnt exist yet, so be awar
 - [x] Implement BigInt support
 - [x] Implement lexer
 - [ ] Implement the code interpreter itself
-- [ ] Implement error handling & reporting
-- [ ] bytecode vm (fast path)
+- [x] Implement error handling & reporting
+- [x] bytecode vm (fast path)
 - [ ] maybe unsafe asm support (idk yet)
 - [x] Make a funny logo for the lang
 - [ ] Implement good core libraries
@@ -36,8 +36,8 @@ Note that an official CLI, binaries or others still doesnt exist yet, so be awar
   - [ ] time lib
   - [ ] winapi lib
   - [ ] regex lib
-  - [ ] builtin functions
-  - [ ] local imports system
+  - [ ] std lib (builtin functions)
+  - [x] local imports system
 - [ ] Implement a good REPL
 - [ ] Make docs about it
 - [ ] Make an IDE extension primarily as a syntax highlighter (for now im thinking about making it for zed and vscode)
