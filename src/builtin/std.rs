@@ -1,11 +1,12 @@
 use super::helpers::{
-    arity, NativeEntry, want_int, MAX_COLLECTION, exact
+    arity, NativeEntry, want_int, MAX_COLLECTION, exact, collect_iterable
 };
 use crate::runtime::{ExecResult, Runtime};
 use crate::value::*;
 use std::io::Write;
 use std::rc::Rc;
 use crate::bigint::BigInt;
+use std::cmp::Ordering;
 
 pub(super) const FUNCTIONS: &[NativeEntry] = &[
     ("print", builtin_print),
@@ -15,6 +16,9 @@ pub(super) const FUNCTIONS: &[NativeEntry] = &[
     ("type", builtin_type),
     ("abs", builtin_abs),
     ("input", builtin_input),
+    ("bool", builtin_bool),
+    ("min", builtin_min),
+    ("max", builtin_max),
 ];
 
 fn builtin_print(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
@@ -135,4 +139,35 @@ fn builtin_input(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         line.pop();
     }
     Ok(Value::str(line))
+}
+
+fn builtin_bool(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "bool", &args, 0, 1)?;
+    Ok(Value::Bool(args.first().map(|v| v.truthy()).unwrap_or(false)))
+}
+
+fn minmax(rt: &mut Runtime, args: Vec<Value>, is_min: bool) -> ExecResult<Value> {
+    let name = if is_min { "min" } else { "max" };
+    arity(rt, name, &args, 1, usize::MAX)?;
+    let items: Vec<Value> = if args.len() == 1 {
+        collect_iterable(rt, &args[0])?
+    } else {
+        args
+    };
+    let mut best = items.first().ok_or_else(|| rt.fail(format!("{}() argument is empty", name)))?;
+    for v in items.iter().skip(1) {
+        let ord = compare_values(v, best).map_err(|e| rt.fail(e))?;
+        if (is_min && ord == Ordering::Less) || (!is_min && ord == Ordering::Greater) {
+            best = v;
+        }
+    }
+    Ok(best.clone())
+}
+
+fn builtin_min(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    minmax(rt, args, true)
+}
+
+fn builtin_max(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    minmax(rt, args, false)
 }
