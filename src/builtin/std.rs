@@ -22,6 +22,8 @@ pub(super) const FUNCTIONS: &[NativeEntry] = &[
     ("sum", builtin_sum),
     ("zip", builtin_zip),
     ("int", builtin_int),
+    ("map", builtin_map),
+    ("filter", builtin_filter),
 ];
 
 fn builtin_print(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
@@ -283,4 +285,34 @@ fn builtin_int(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         }
         other => Err(rt.fail(format!("int() cannot convert '{}'", other.type_name()))),
     }
+}
+
+fn builtin_map(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "map", &args, 2)?;
+    let f = args[0].clone();
+    if !f.is_callable() {
+        return Err(rt.fail("map() first argument must be callable"));
+    }
+    let items = collect_iterable(rt, &args[1])?;
+    let mut out = Vec::with_capacity(items.len());
+    for v in items {
+        out.push(rt.call_from_builtin(f.clone(), vec![v])?);
+    }
+    Ok(Value::array(out))
+}
+
+fn builtin_filter(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "filter", &args, 2)?;
+    let f = args[0].clone();
+    if !f.is_callable() {
+        return Err(rt.fail("filter() first argument must be callable"));
+    }
+    let items = collect_iterable(rt, &args[1])?;
+    let mut out = Vec::new();
+    for v in items {
+        if rt.call_from_builtin(f.clone(), vec![v.clone()])?.truthy() {
+            out.push(v);
+        }
+    }
+    Ok(Value::array(out))
 }
