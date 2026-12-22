@@ -17,3 +17,11 @@ See [ROADMAP](ROADMAP.md)
 ![MATCO-OSS 2.0 LICENSE](https://img.shields.io/badge/LICENSE-MATCO_OSS_2.0-blue.svg)
 
 This project is open-source and available under the [MATCO-OSS 2.0 LICENSE](https://matuco19.com/licenses/matco-2.0-oss). See the `LICENSE` file for details.
+
+## Developer Information
+
+areyou(an)idiot(?) is developed and maintained by **Matuco19**.
+
+- Matuco19 Website: [matuco19.com](https://matuco19.com)  
+- GitHub: [github.com/Matuco19](https://github.com/Matuco19)
+- Discord Server: [discord.gg/Matuco19Server0](https://discord.gg/hp7yCxHJBw)

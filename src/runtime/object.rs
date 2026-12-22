@@ -3,6 +3,7 @@ use crate::value::*;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
+use crate::builtin;
 
 impl Runtime {
     pub(super) fn instantiate(&mut self, class: &Rc<Class>, args: Vec<Value>, line: usize) -> ExecResult<Value> {
@@ -135,18 +136,19 @@ impl Runtime {
             Value::Module(m) => m
                 .get(name)
                 .ok_or_else(|| self.fail_at(line, format!("module '{}' has no attribute '{}'", m.name, name))),
-            Value::Dict(d) => {
-
-                todo!("builtin has methods conditional");
-
+             Value::Dict(d) => {
+                if builtin::has_method(obj, name) {
+                    return Ok(Value::BoundNative { receiver: Box::new(obj.clone()), name: Rc::from(name) });
+                }
                 if let Some(v) = d.borrow().get_str(name) {
                     return Ok(v);
                 }
                 Err(self.fail_at(line, format!("dict has no key or method '{}'", name)))
             }
             Value::Array(_) | Value::Str(_) => {
-                todo!("builtin has methods conditional");
-
+                if builtin::has_method(obj, name) {
+                    return Ok(Value::BoundNative { receiver: Box::new(obj.clone()), name: Rc::from(name) });
+                }
                 Err(self.fail_at(line, format!("'{}' object has no method '{}'", obj.type_name(), name)))
             }
             other => Err(self.fail_at(
@@ -167,7 +169,16 @@ impl Runtime {
     }
 
     pub(super) fn call_method_value(&mut self, receiver: &Value, name: &str, args: Vec<Value>, line: usize) -> ExecResult<Value> {
-        todo!("builtin call methods here")
+        self.call_lines.push(line);
+        let result = match builtin::call_method(self, receiver, name, args) {
+            Some(r) => r,
+            None => Err(self.fail_at(
+                line,
+                format!("'{}' object has no method '{}'", receiver.type_name(), name),
+            )),
+        };
+        self.call_lines.pop();
+        result
     }
     
 }

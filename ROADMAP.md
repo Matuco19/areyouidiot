@@ -18,6 +18,8 @@
   - [ ] Add subprocess
   - [ ] Add winapi
 - [ ] Add list comprehensions
+- [ ] partial function application
+- [ ] private contents
 - [ ] Add decorators and annotations
 - [ ] Add "unless" keyword
 - [ ] Add builtin decorators
