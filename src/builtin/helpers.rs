@@ -69,3 +69,15 @@ pub(super) fn collect_iterable(rt: &Runtime, v: &Value) -> ExecResult<Vec<Value>
         other => Err(rt.fail(format!("'{}' object is not iterable", other.type_name()))),
     }
 }
+
+pub(super) fn float_to_i64(f: f64) -> Option<i64> {
+    if !f.is_finite() {
+        return None;
+    }
+    let t = f.trunc();
+    if t >= -9223372036854775808.0 && t < 9223372036854775808.0 {
+        Some(t as i64)
+    } else {
+        None
+    }
+}

@@ -217,7 +217,16 @@ pub(super) fn parse_bigint_text(text: &str, base: Option<u32>) -> Result<BigInt,
             (b, body)
         }
         None => {
-            todo!()
+            let lower = body.to_ascii_lowercase();
+            if lower.starts_with("0x") {
+                (16, &body[2..])
+            } else if lower.starts_with("0b") {
+                (2, &body[2..])
+            } else if lower.starts_with("0o") {
+                (8, &body[2..])
+            } else {
+                (10, body)
+            }
         }
     };
     let mut signed = String::new();
