@@ -198,3 +198,32 @@ fn builtin_zip(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     }
     Ok(Value::array(out))
 }
+
+pub(super) fn parse_bigint_text(text: &str, base: Option<u32>) -> Result<BigInt, String> {
+    let raw = text.trim();
+    if raw.is_empty() {
+        return Err("empty string is not a valid bigint".into());
+    }
+    let (neg, body) = match raw.as_bytes()[0] {
+        b'-' => (true, &raw[1..]),
+        b'+' => (false, &raw[1..]),
+        _ => (false, raw),
+    };
+    let (radix, digits) = match base {
+        Some(b) => {
+            if !(2..=36).contains(&b) {
+                return Err("base must be between 2 and 36".into());
+            }
+            (b, body)
+        }
+        None => {
+            todo!()
+        }
+    };
+    let mut signed = String::new();
+    if neg {
+        signed.push('-');
+    }
+    signed.push_str(digits);
+    BigInt::parse_digits(&signed, radix).ok_or_else(|| format!("'{}' is not a valid base-{} integer", text.trim(), radix))
+}

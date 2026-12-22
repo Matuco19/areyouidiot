@@ -24,6 +24,7 @@
 - [ ] Add "unless" keyword
 - [ ] Add builtin decorators
 - [ ] Optimize BigInt implementation
+- [ ] Add iterators & generators
 - [ ] Rework builtin `range()` implementation
 - [ ] Improve function and class args adding ...args, ...kwargs, etc
 - [ ] Add "del" keyword
