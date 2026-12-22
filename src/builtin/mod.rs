@@ -2,9 +2,10 @@ mod registry;
 mod helpers;
 mod modules;
 mod std;
+mod methods;
 
-use crate::runtime::Runtime;
-use crate::value::{Env, Module};
+use crate::runtime::{Runtime, ExecResult};
+use crate::value::{Env, Module, Value};
 use ::std::rc::Rc;
 
 pub(crate) use std::{is_range_builtin, range_spec};
@@ -22,4 +23,12 @@ pub fn make_module(rt: &Runtime, name: &str) -> Option<Rc<Module>> {
 
 pub fn install(env: &Env) {
     registry().install(env);
+}
+
+pub fn has_method(obj: &Value, name: &str) -> bool {
+    methods::has_method(obj, name)
+}
+
+pub fn call_method(rt: &mut Runtime, receiver: &Value, name: &str, args: Vec<Value>) -> Option<ExecResult<Value>> {
+    methods::call_method(rt, receiver, name, args)
 }

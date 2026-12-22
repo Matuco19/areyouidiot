@@ -1,6 +1,7 @@
 use crate::value::*;
 use crate::sym::Sym;
 use crate::runtime::{ExecResult, Runtime};
+use std::rc::Rc;
 
 pub(super) type NativeEntry = (&'static str, NativeImpl);
 
@@ -49,5 +50,22 @@ pub(super) fn exact(rt: &Runtime, name: &str, args: &[Value], n: usize) -> ExecR
         Err(rt.fail(format!("{}() takes exactly {} argument(s), got {}", name, n, args.len())))
     } else {
         Ok(())
+    }
+}
+
+pub(super) fn want_str(rt: &Runtime, v: &Value, what: &str) -> ExecResult<Rc<str>> {
+    match v {
+        Value::Str(s) => Ok(s.clone()),
+        other => Err(rt.fail(format!("{} must be a string, got '{}'", what, other.type_name()))),
+    }
+}
+
+pub(super) fn collect_iterable(rt: &Runtime, v: &Value) -> ExecResult<Vec<Value>> {
+    match v {
+        Value::Array(a) => Ok(a.borrow().clone()),
+        Value::Str(s) => Ok(s.chars().map(|c| Value::str(c.to_string())).collect()),
+        Value::Dict(d) => Ok(d.borrow().keys()),
+        Value::Module(m) => Ok(m.names().into_iter().map(Value::str).collect()),
+        other => Err(rt.fail(format!("'{}' object is not iterable", other.type_name()))),
     }
 }
