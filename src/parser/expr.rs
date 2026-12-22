@@ -5,6 +5,7 @@ use crate::lexer::{StrSeg, TokenKind};
 use super::describe::describe;
 use crate::sym::Sym;
 use std::rc::Rc;
+use std::collections::HashMap;
 
 impl Parser {
     pub(super) fn bin(&self, op: BinOp, lhs: Expr, rhs: Expr, line: usize) -> Expr {
@@ -552,4 +553,20 @@ pub(super) fn expr_into_target(expr: Expr) -> Result<Target, ParseError> {
         ExprKind::Attr { object, name } => Ok(Target::Attr { object: *object, name }),
         _ => Err(ParseError { msg: "invalid assignment target".into(), line, col: 1, incomplete: false }),
     }
+}
+
+fn build_int_dispatch(arms: &[(Pattern, Expr)]) -> Option<HashMap<i64, usize>> {
+    if arms.len() < 8 {
+        return None;
+    }
+    let mut map = HashMap::with_capacity(arms.len());
+    for (i, (pat, _)) in arms.iter().enumerate() {
+        match pat {
+            Pattern::Literal(Literal::Int(v)) => {
+                map.entry(*v).or_insert(i);
+            }
+            _ => return None,
+        }
+    }
+    Some(map)
 }
