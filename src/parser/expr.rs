@@ -3,7 +3,6 @@ use super::{parse_embedded_expr, ParseError, Parser};
 use crate::lexer::{StrSeg, TokenKind};
 
 use super::describe::describe;
-use crate::ast::*;
 use crate::sym::Sym;
 use std::rc::Rc;
 
@@ -462,6 +461,85 @@ impl Parser {
             return Ok(self.bin(BinOp::Pow, base, exp, line));
         }
         Ok(base)
+    }
+
+    pub(super) fn parse_pattern(&mut self) -> Result<Pattern, ParseError> {
+        self.skip_group_nl();
+        match self.peek_kind() {
+            TokenKind::Ident(s) if s == "_" => {
+                self.bump();
+                Ok(Pattern::Wildcard)
+            }
+            TokenKind::Ident(_) | TokenKind::Fn => {
+                let ty = self.parse_type()?;
+                Ok(Pattern::Type(ty))
+            }
+            TokenKind::Int(v) => {
+                let v = *v;
+                self.bump();
+                Ok(Pattern::Literal(Literal::Int(v)))
+            }
+            TokenKind::Float(v) => {
+                let v = *v;
+                self.bump();
+                Ok(Pattern::Literal(Literal::Float(v)))
+            }
+            TokenKind::Big(v) => {
+                let v = v.clone();
+                self.bump();
+                Ok(Pattern::Literal(Literal::Big(Rc::new(v))))
+            }
+            TokenKind::True => {
+                self.bump();
+                Ok(Pattern::Literal(Literal::Bool(true)))
+            }
+            TokenKind::False => {
+                self.bump();
+                Ok(Pattern::Literal(Literal::Bool(false)))
+            }
+            TokenKind::Null => {
+                self.bump();
+                Ok(Pattern::Literal(Literal::Null))
+            }
+            TokenKind::Str(segs) => {
+                let segs = segs.clone();
+                let line = self.line();
+                self.bump();
+                let mut out = String::new();
+                for seg in segs {
+                    match seg {
+                        StrSeg::Lit(s) => out.push_str(&s),
+                        StrSeg::Expr(_) => {
+                            return Err(self.err_at(line, "string interpolation is not allowed in a match pattern"));
+                        }
+                    }
+                }
+                Ok(Pattern::Str(Rc::from(out.as_str())))
+            }
+            TokenKind::Minus => {
+                let line = self.line();
+                self.bump();
+                match self.peek_kind() {
+                    TokenKind::Int(v) => {
+                        let v = *v;
+                        self.bump();
+                        Ok(Pattern::Literal(Literal::Int(-v)))
+                    }
+                    TokenKind::Float(v) => {
+                        let v = *v;
+                        self.bump();
+                        Ok(Pattern::Literal(Literal::Float(-v)))
+                    }
+                    TokenKind::Big(v) => {
+                        let v = v.clone();
+                        self.bump();
+                        Ok(Pattern::Literal(Literal::Big(Rc::new(v.negated()))))
+                    }
+                    _ => Err(self.err_at(line, "expected a number after '-' in a match pattern")),
+                }
+            }
+            other => Err(self.err_here(format!("expected match pattern, found {}", describe(other)))),
+        }
     }
 
 }
