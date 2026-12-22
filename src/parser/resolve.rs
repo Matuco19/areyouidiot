@@ -59,6 +59,13 @@ fn resolve_expr(expr: &mut Expr, params: &[(Sym, u16)]) {
             }
         }
         ExprKind::Lambda(def) => resolve_function(Rc::make_mut(def), params),
+        ExprKind::MatchTest { subject, .. } => resolve_expr(subject, params),
+        ExprKind::Match { subject, arms, .. } => {
+            resolve_expr(subject, params);
+            for (_, body) in arms {
+                resolve_expr(body, params);
+            }
+        }
     }
 }
 

@@ -200,6 +200,27 @@ impl Runtime {
                 closure: env.clone(),
                 fast: fastvm::compile_function(def).map(Rc::new),
             }))),
+            ExprKind::MatchTest { subject, pattern } => {
+                let v = self.eval_expr(subject, env)?;
+                Ok(Value::Bool(pattern_matches(&v, pattern)))
+            }
+            ExprKind::Match { subject, arms, int_dispatch } => {
+                let v = self.eval_expr(subject, env)?;
+                if let Some(map) = int_dispatch {
+                    if let Value::Int(i) = &v {
+                        if let Some(&idx) = map.get(i) {
+                            return self.eval_expr(&arms[idx].1, env);
+                        }
+                    }
+                    return Ok(Value::Null);
+                }
+                for (pattern, body) in arms {
+                    if pattern_matches(&v, pattern) {
+                        return self.eval_expr(body, env);
+                    }
+                }
+                Ok(Value::Null)
+            }
         }
     }
 }

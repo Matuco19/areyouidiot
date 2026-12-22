@@ -175,6 +175,11 @@ impl Runtime {
                     self.vm_stack.truncate(base);
                     return Ok(v);
                 }
+                Op::MatchTest(pattern) => {
+                    let v = self.vm_stack.pop().unwrap();
+                    let result = pattern_matches(&v, pattern);
+                    self.vm_stack.push(Value::Bool(result));
+                }
             }
         }
     }
