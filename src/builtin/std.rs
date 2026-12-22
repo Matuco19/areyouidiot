@@ -19,6 +19,8 @@ pub(super) const FUNCTIONS: &[NativeEntry] = &[
     ("bool", builtin_bool),
     ("min", builtin_min),
     ("max", builtin_max),
+    ("sum", builtin_sum),
+    ("zip", builtin_zip),
 ];
 
 fn builtin_print(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
@@ -170,4 +172,29 @@ fn builtin_min(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
 
 fn builtin_max(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     minmax(rt, args, false)
+}
+
+fn builtin_sum(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "sum", &args, 1, 2)?;
+    let items = collect_iterable(rt, &args[0])?;
+    let mut acc = args.get(1).cloned().unwrap_or(Value::Int(0));
+    for v in items {
+        acc = rt.add_values(acc, v)?;
+    }
+    Ok(acc)
+}
+
+fn builtin_zip(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "zip", &args, 1, usize::MAX)?;
+    let mut lists = Vec::with_capacity(args.len());
+    for a in &args {
+        lists.push(collect_iterable(rt, a)?);
+    }
+    let n = lists.iter().map(|l| l.len()).min().unwrap_or(0);
+    let mut out = Vec::with_capacity(n);
+    for i in 0..n {
+        let row = lists.iter().map(|l| l[i].clone()).collect();
+        out.push(Value::array(row));
+    }
+    Ok(Value::array(out))
 }
