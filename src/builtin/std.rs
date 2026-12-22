@@ -1,5 +1,5 @@
 use super::helpers::{
-    arity, NativeEntry, want_int, MAX_COLLECTION, exact, collect_iterable
+    arity, NativeEntry, want_int, MAX_COLLECTION, exact, collect_iterable, want_str, float_to_i64
 };
 use crate::runtime::{ExecResult, Runtime};
 use crate::value::*;
@@ -21,6 +21,7 @@ pub(super) const FUNCTIONS: &[NativeEntry] = &[
     ("max", builtin_max),
     ("sum", builtin_sum),
     ("zip", builtin_zip),
+    ("int", builtin_int),
 ];
 
 fn builtin_print(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
@@ -235,4 +236,51 @@ pub(super) fn parse_bigint_text(text: &str, base: Option<u32>) -> Result<BigInt,
     }
     signed.push_str(digits);
     BigInt::parse_digits(&signed, radix).ok_or_else(|| format!("'{}' is not a valid base-{} integer", text.trim(), radix))
+}
+
+fn builtin_int(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "int", &args, 0, 2)?;
+    if args.is_empty() {
+        return Ok(Value::Int(0));
+    }
+    if args.len() == 2 {
+        let s = want_str(rt, &args[0], "first argument to int()")?;
+        let base = want_int(rt, &args[1], "base")?;
+        if !(2..=36).contains(&base) {
+            return Err(rt.fail("int() base must be between 2 and 36"));
+        }
+        let b = parse_bigint_text(&s, Some(base as u32)).map_err(|e| rt.fail(e))?;
+        return b
+            .to_i64()
+            .map(Value::Int)
+            .ok_or_else(|| rt.fail("integer is too large for int; use bigint()"));
+    }
+    match &args[0] {
+        Value::Int(i) => Ok(Value::Int(*i)),
+        Value::Big(b) => b
+            .to_i64()
+            .map(Value::Int)
+            .ok_or_else(|| rt.fail("bigint is too large for int; use bigint()")),
+        Value::Float(f) => float_to_i64(*f)
+            .map(Value::Int)
+            .ok_or_else(|| rt.fail("cannot convert float to int (non-finite or out of range)")),
+        Value::Bool(b) => Ok(Value::Int(if *b { 1 } else { 0 })),
+        Value::Str(s) => {
+            let text: String = s.trim().chars().filter(|&c| c != '_').collect();
+            if text.is_empty() {
+                return Err(rt.fail("int() cannot parse an empty string"));
+            }
+            if let Ok(i) = text.parse::<i64>() {
+                return Ok(Value::Int(i));
+            }
+            match BigInt::parse_dec(&text) {
+                Some(b) => b
+                    .to_i64()
+                    .map(Value::Int)
+                    .ok_or_else(|| rt.fail("integer literal is too large for int; use bigint()")),
+                None => Err(rt.fail(format!("int() cannot parse '{}'", s))),
+            }
+        }
+        other => Err(rt.fail(format!("int() cannot convert '{}'", other.type_name()))),
+    }
 }
