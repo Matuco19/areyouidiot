@@ -24,6 +24,7 @@ pub(super) const FUNCTIONS: &[NativeEntry] = &[
     ("int", builtin_int),
     ("map", builtin_map),
     ("filter", builtin_filter),
+    ("bigint", builtin_bigint),
 ];
 
 fn builtin_print(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
@@ -315,4 +316,35 @@ fn builtin_filter(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         }
     }
     Ok(Value::array(out))
+}
+
+fn builtin_bigint(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "bigint", &args, 0, 2)?;
+    if args.is_empty() {
+        return Ok(Value::Big(Rc::new(BigInt::zero())));
+    }
+    let base = if args.len() == 2 {
+        let b = want_int(rt, &args[1], "base")?;
+        if !(2..=36).contains(&b) {
+            return Err(rt.fail("bigint() base must be between 2 and 36"));
+        }
+        Some(b as u32)
+    } else {
+        None
+    };
+    let out = match &args[0] {
+        Value::Big(b) => (**b).clone(),
+        Value::Int(i) => BigInt::from_i64(*i),
+        Value::Bool(b) => BigInt::from_i64(if *b { 1 } else { 0 }),
+        Value::Float(f) => {
+            if !f.is_finite() {
+                return Err(rt.fail("cannot convert a non-finite float to bigint"));
+            }
+            let text = format!("{:.0}", f.trunc());
+            BigInt::parse_dec(&text).ok_or_else(|| rt.fail("cannot convert float to bigint"))?
+        }
+        Value::Str(s) => parse_bigint_text(&s, base).map_err(|e| rt.fail(e))?,
+        other => return Err(rt.fail(format!("bigint() cannot convert '{}'", other.type_name()))),
+    };
+    Ok(Value::Big(Rc::new(out)))
 }
