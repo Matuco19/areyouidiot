@@ -71,5 +71,6 @@ pub(super) fn describe(kind: &TokenKind) -> String {
         TokenKind::And => "'and'".into(),
         TokenKind::Or => "'or'".into(),
         TokenKind::Not => "'not'".into(),
+        TokenKind::Match => "'match'".into(),
     }
 }

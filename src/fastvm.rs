@@ -1,4 +1,3 @@
-//! extreme wip here
 use crate::ast::*;
 use crate::sym::Sym;
 use crate::value::Value;
@@ -24,6 +23,7 @@ pub enum Op {
     Call(u16),
     CallGlobal { name: Sym, argc: u16 },
     Return,
+    MatchTest(Pattern),
 }
 
 #[derive(Clone)]
@@ -102,6 +102,10 @@ impl Compiler {
                     LogOp::Or => Op::JumpIfTrueKeep(end),
                 };
                 self.patch(jump, next);
+            }
+            ExprKind::MatchTest { subject, pattern } => {
+                self.expr(subject)?;
+                self.emit(Op::MatchTest(pattern.clone()), line);
             }
             ExprKind::Call { callee, args } => {
                 if args.len() > u16::MAX as usize {

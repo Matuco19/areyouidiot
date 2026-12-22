@@ -82,6 +82,7 @@ pub enum TokenKind {
     And,
     Or,
     Not,
+    Match,
 }
 
 #[derive(Clone, Debug)]
@@ -694,6 +695,7 @@ fn keyword_or_ident(s: String) -> TokenKind {
         "and" => TokenKind::And,
         "or" => TokenKind::Or,
         "not" => TokenKind::Not,
+        "match" => TokenKind::Match,
         _ => TokenKind::Ident(s),
     }
 }
