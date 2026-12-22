@@ -2,7 +2,7 @@
 use crate::bigint::BigInt;
 use std::rc::Rc;
 use crate::sym::Sym;
-
+use std::collections::HashMap;
 
 pub const NO_PARAM_SLOT: u16 = u16::MAX;
 
@@ -143,6 +143,14 @@ pub enum Literal {
     Big(Rc<BigInt>),
 }
 
+#[derive(Clone, Debug)]
+pub enum Pattern {
+    Wildcard,
+    Type(TypeAnn),
+    Literal(Literal),
+    Str(Rc<str>),
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AssignOp {
     Set,
@@ -190,6 +198,12 @@ pub enum ExprKind {
     Index { object: Box<Expr>, index: Box<Expr> },
     Slice { object: Box<Expr>, start: Option<Box<Expr>>, stop: Option<Box<Expr>>, step: Option<Box<Expr>> },
     Lambda(Rc<FunctionDef>),
+    MatchTest { subject: Box<Expr>, pattern: Pattern },
+    Match {
+        subject: Box<Expr>,
+        arms: Vec<(Pattern, Expr)>,
+        int_dispatch: Option<HashMap<i64, usize>>,
+    },
 }
 
 #[derive(Clone, Debug)]

@@ -1,7 +1,8 @@
 use super::model::{Class, Value};
-use crate::ast::TypeAnn;
+use crate::ast::{TypeAnn, Literal, Pattern};
 use crate::bigint::BigInt;
 use std::rc::Rc;
+use super::ops::values_equal;
 
 fn class_matches(class: &Class, wanted: &str) -> bool {
     if class.name == wanted {
@@ -275,6 +276,42 @@ pub fn value_matches_type(value: &Value, ty: &TypeAnn) -> bool {
         TypeAnn::Array => matches!(value, Value::Array(_)),
         TypeAnn::Dict => matches!(value, Value::Dict(_)),
         TypeAnn::Fn => value.is_callable(),
-        TypeAnn::Named(_) => coerce_value(value.clone(), ty).is_ok(),
+        TypeAnn::Named(name) => match value {
+            Value::Instance(inst) => {
+                let wanted = name.rsplit('.').next().unwrap_or(name);
+                class_matches(&inst.borrow().class, wanted)
+            }
+            _ => false,
+        },
+    }
+}
+
+#[inline]
+pub fn pattern_matches(value: &Value, pattern: &Pattern) -> bool {
+    match pattern {
+        Pattern::Wildcard => true,
+        Pattern::Type(ty) => value_matches_type(value, ty),
+        Pattern::Str(s) => matches!(value, Value::Str(v) if v == s),
+        Pattern::Literal(lit) => match (lit, value) {
+            (Literal::Null, Value::Null) => true,
+            (Literal::Bool(a), Value::Bool(b)) => a == b,
+            (Literal::Int(a), Value::Int(b)) => a == b,
+            (Literal::Float(a), Value::Float(b)) => a == b,
+            (Literal::Big(a), Value::Big(b)) => a == b,
+            (
+                Literal::Bool(_) | Literal::Int(_) | Literal::Float(_) | Literal::Big(_),
+                Value::Bool(_) | Value::Int(_) | Value::Float(_) | Value::Big(_),
+            ) => {
+                let lit = match lit {
+                    Literal::Bool(b) => Value::Bool(*b),
+                    Literal::Int(i) => Value::Int(*i),
+                    Literal::Float(f) => Value::Float(*f),
+                    Literal::Big(b) => Value::Big(b.clone()),
+                    _ => unreachable!(),
+                };
+                values_equal(&lit, value)
+            }
+            _ => false,
+        },
     }
 }
