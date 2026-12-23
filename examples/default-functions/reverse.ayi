@@ -1,4 +1,4 @@
-list = [1, 2, 3, 4, 5]
+numList = [1, 2, 3, 4, 5]
 
-print(reverse(list))
+print(reverse(numList))
 print(reverse("hello world"))
