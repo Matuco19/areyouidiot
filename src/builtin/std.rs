@@ -27,6 +27,9 @@ pub(super) const FUNCTIONS: &[NativeEntry] = &[
     ("bigint", builtin_bigint),
     ("sorted", builtin_sorted),
     ("reversed", builtin_reversed),
+    ("assert", builtin_assert),
+    ("ord", builtin_ord),
+    ("chr", builtin_chr),
 ];
 
 fn builtin_print(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
@@ -388,4 +391,30 @@ fn builtin_reversed(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
             Ok(Value::array(items))
         }
     }
+}
+
+fn builtin_assert(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "assert", &args, 1, 2)?;
+    if args[0].truthy() {
+        return Ok(Value::Null);
+    }
+    let msg = args.get(1).map(|v| v.display()).unwrap_or_else(|| "assertion failed".to_string());
+    Err(rt.fail(format!("assertion failed: {}", msg)))
+}
+
+fn builtin_ord(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "ord", &args, 1)?;
+    let s = want_str(rt, &args[0], "argument to ord()")?;
+    let mut chars = s.chars();
+    match (chars.next(), chars.next()) {
+        (Some(c), None) => Ok(Value::Int(c as i64)),
+        _ => Err(rt.fail("ord() expects a string of length 1")),
+    }
+}
+
+fn builtin_chr(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "chr", &args, 1)?;
+    let n = want_int(rt, &args[0], "argument to chr()")?;
+    let c = u32::try_from(n).ok().and_then(char::from_u32).ok_or_else(|| rt.fail("chr() argument is not a valid Unicode code point"))?;
+    Ok(Value::str(c.to_string()))
 }
