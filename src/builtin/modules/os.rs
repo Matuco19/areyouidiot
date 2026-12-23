@@ -4,7 +4,8 @@ use std::env;
 use std::rc::Rc;
 use super::super::helpers::{NativeEntry, set_functions, exact, arity, want_int, want_str};
 use std::io::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::fs;
 
 pub(super) fn build(rt: &Runtime) -> Rc<Module> {
     let m = Module::new("os");
@@ -19,6 +20,11 @@ pub(super) fn build(rt: &Runtime) -> Rc<Module> {
         ("exit", os_exit),
         ("exists", os_exists),
         ("chdir", os_chdir),
+        ("listdir", os_listdir),
+        ("mkdir", os_mkdir),
+        ("rmdir", os_rmdir),
+        ("remove", os_remove),
+        ("isdir", os_isdir),
     ];
     set_functions(&m, funcs);
     m
@@ -52,4 +58,47 @@ fn os_chdir(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     let p = want_str(rt, &args[0], "path")?;
     env::set_current_dir(&*p).map_err(|e| rt.fail(format!("os.chdir('{}'): {}", p, e)))?;
     Ok(Value::Null)
+}
+
+fn os_listdir(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "os.listdir", &args, 0, 1)?;
+    let dir = match args.first() {
+        Some(v) => PathBuf::from(&*want_str(rt, v, "path")?),
+        None => PathBuf::from("."),
+    };
+    let rd = fs::read_dir(&dir).map_err(|e| rt.fail(format!("os.listdir('{}'): {}", dir.display(), e)))?;
+    let mut names: Vec<String> = Vec::new();
+    for entry in rd {
+        let entry = entry.map_err(|e| rt.fail(format!("os.listdir: {}", e)))?;
+        names.push(entry.file_name().to_string_lossy().into_owned());
+    }
+    names.sort();
+    Ok(Value::array(names.into_iter().map(Value::str).collect()))
+}
+
+fn os_mkdir(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.mkdir", &args, 1)?;
+    let p = want_str(rt, &args[0], "path")?;
+    fs::create_dir(&*p).map_err(|e| rt.fail(format!("os.mkdir('{}'): {}", p, e)))?;
+    Ok(Value::Null)
+}
+
+fn os_rmdir(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.rmdir", &args, 1)?;
+    let p = want_str(rt, &args[0], "path")?;
+    fs::remove_dir(&*p).map_err(|e| rt.fail(format!("os.rmdir('{}'): {}", p, e)))?;
+    Ok(Value::Null)
+}
+
+fn os_remove(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.remove", &args, 1)?;
+    let p = want_str(rt, &args[0], "path")?;
+    fs::remove_file(&*p).map_err(|e| rt.fail(format!("os.remove('{}'): {}", p, e)))?;
+    Ok(Value::Null)
+}
+
+fn os_isdir(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.isdir", &args, 1)?;
+    let p = want_str(rt, &args[0], "path")?;
+    Ok(Value::Bool(Path::new(&*p).is_dir()))
 }
