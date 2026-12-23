@@ -11,7 +11,7 @@
 
 - [x] Add pattern matching support
 - [ ] Add builtin modules
-  - [ ] Add os
+  - [x] Add os
   - [ ] Add time
   - [ ] Add json
   - [ ] Add math

@@ -33,6 +33,9 @@ pub(super) fn build(rt: &Runtime) -> Rc<Module> {
         ("write", os_write),
         ("append", os_append),
         ("join", os_join),
+        ("basename", os_basename),
+        ("dirname", os_dirname),
+        ("abspath", os_abspath),
     ];
     set_functions(&m, funcs);
     m
@@ -177,4 +180,30 @@ fn os_join(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         p.push(&*want_str(rt, a, "path component")?);
     }
     Ok(Value::str(p.to_string_lossy().into_owned()))
+}
+
+fn os_basename(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.basename", &args, 1)?;
+    let p = want_str(rt, &args[0], "path")?;
+    let base = Path::new(&*p).file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    Ok(Value::str(base))
+}
+
+fn os_dirname(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.dirname", &args, 1)?;
+    let p = want_str(rt, &args[0], "path")?;
+    let dir = Path::new(&*p).parent().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    Ok(Value::str(dir))
+}
+
+fn os_abspath(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.abspath", &args, 1)?;
+    let p = want_str(rt, &args[0], "path")?;
+    let abs = if Path::new(&*p).is_absolute() {
+        PathBuf::from(&*p)
+    } else {
+        env::current_dir().map_err(|e| rt.fail(format!("os.abspath: {}", e)))?.join(&*p)
+    };
+    let cleaned = fs::canonicalize(&abs).unwrap_or(abs);
+    Ok(Value::str(cleaned.to_string_lossy().into_owned()))
 }
