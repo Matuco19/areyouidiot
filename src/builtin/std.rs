@@ -25,6 +25,8 @@ pub(super) const FUNCTIONS: &[NativeEntry] = &[
     ("map", builtin_map),
     ("filter", builtin_filter),
     ("bigint", builtin_bigint),
+    ("sorted", builtin_sorted),
+    ("reversed", builtin_reversed),
 ];
 
 fn builtin_print(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
@@ -347,4 +349,43 @@ fn builtin_bigint(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         other => return Err(rt.fail(format!("bigint() cannot convert '{}'", other.type_name()))),
     };
     Ok(Value::Big(Rc::new(out)))
+}
+
+fn builtin_sorted(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "sorted", &args, 1, 2)?;
+    let mut items = collect_iterable(rt, &args[0])?;
+    if let Some(rev) = args.get(1) {
+        if !matches!(rev, Value::Bool(_)) {
+            return Err(rt.fail("sorted() second argument must be a bool (reverse)"));
+        }
+    }
+    let mut error: Option<String> = None;
+    items.sort_by(|a, b| match compare_values(a, b) {
+        Ok(o) => o,
+        Err(e) => {
+            if error.is_none() {
+                error = Some(e);
+            }
+            Ordering::Equal
+        }
+    });
+    if let Some(e) = error {
+        return Err(rt.fail(e));
+    }
+    if matches!(args.get(1), Some(Value::Bool(true))) {
+        items.reverse();
+    }
+    Ok(Value::array(items))
+}
+
+fn builtin_reversed(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "reversed", &args, 1)?;
+    match &args[0] {
+        Value::Str(s) => Ok(Value::str(s.chars().rev().collect::<String>())),
+        _ => {
+            let mut items = collect_iterable(rt, &args[0])?;
+            items.reverse();
+            Ok(Value::array(items))
+        }
+    }
 }
