@@ -29,6 +29,10 @@ pub(super) fn build(rt: &Runtime) -> Rc<Module> {
         ("isfile", os_isfile),
         ("getenv", os_getenv),
         ("setenv", os_setenv),
+        ("read", os_read),
+        ("write", os_write),
+        ("append", os_append),
+        ("join", os_join),
     ];
     set_functions(&m, funcs);
     m
@@ -136,4 +140,41 @@ fn os_setenv(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     let v = want_str(rt, &args[1], "environment variable value")?;
     env::set_var(&*k, &*v);
     Ok(Value::Null)
+}
+
+fn os_read(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.read", &args, 1)?;
+    let p = want_str(rt, &args[0], "path")?;
+    let bytes = fs::read(&*p).map_err(|e| rt.fail(format!("os.read('{}'): {}", p, e)))?;
+    Ok(Value::str(String::from_utf8_lossy(&bytes).into_owned()))
+}
+
+fn os_write(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.write", &args, 2)?;
+    let p = want_str(rt, &args[0], "path")?;
+    let data = args[1].display();
+    fs::write(&*p, data.as_bytes()).map_err(|e| rt.fail(format!("os.write('{}'): {}", p, e)))?;
+    Ok(Value::Null)
+}
+
+fn os_append(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.append", &args, 2)?;
+    let p = want_str(rt, &args[0], "path")?;
+    let data = args[1].display();
+    let mut f = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&*p)
+        .map_err(|e| rt.fail(format!("os.append('{}'): {}", p, e)))?;
+    f.write_all(data.as_bytes()).map_err(|e| rt.fail(format!("os.append('{}'): {}", p, e)))?;
+    Ok(Value::Null)
+}
+
+fn os_join(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "os.join", &args, 1, usize::MAX)?;
+    let mut p = PathBuf::new();
+    for a in &args {
+        p.push(&*want_str(rt, a, "path component")?);
+    }
+    Ok(Value::str(p.to_string_lossy().into_owned()))
 }
