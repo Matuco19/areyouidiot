@@ -30,6 +30,9 @@ pub(super) const FUNCTIONS: &[NativeEntry] = &[
     ("assert", builtin_assert),
     ("ord", builtin_ord),
     ("chr", builtin_chr),
+    ("any", builtin_any),
+    ("all", builtin_all),
+    ("dict", builtin_dict),
 ];
 
 fn builtin_print(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
@@ -417,4 +420,43 @@ fn builtin_chr(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     let n = want_int(rt, &args[0], "argument to chr()")?;
     let c = u32::try_from(n).ok().and_then(char::from_u32).ok_or_else(|| rt.fail("chr() argument is not a valid Unicode code point"))?;
     Ok(Value::str(c.to_string()))
+}
+
+fn builtin_any(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "any", &args, 1)?;
+    Ok(Value::Bool(collect_iterable(rt, &args[0])?.iter().any(|v| v.truthy())))
+}
+
+fn builtin_all(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "all", &args, 1)?;
+    Ok(Value::Bool(collect_iterable(rt, &args[0])?.iter().all(|v| v.truthy())))
+}
+
+fn builtin_dict(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "dict", &args, 0, 1)?;
+    let mut d = Dict::new();
+    if let Some(arg) = args.first() {
+        match arg {
+            Value::Dict(src) => d = src.borrow().copy_dict(),
+            Value::Array(pairs) => {
+                for p in pairs.borrow().iter() {
+                    match p {
+                        Value::Array(kv) if kv.borrow().len() == 2 => {
+                            let kvb = kv.borrow();
+                            let key = key_from_value(&kvb[0]).map_err(|e| rt.fail(e))?;
+                            d.insert(key, kvb[1].clone());
+                        }
+                        other => {
+                            return Err(rt.fail(format!(
+                                "dict() expects an array of [key, value] pairs, got '{}'",
+                                other.type_name()
+                            )))
+                        }
+                    }
+                }
+            }
+            other => return Err(rt.fail(format!("dict() cannot build from '{}'", other.type_name()))),
+        }
+    }
+    Ok(Value::dict(d))
 }
