@@ -25,6 +25,10 @@ pub(super) fn build(rt: &Runtime) -> Rc<Module> {
         ("rmdir", os_rmdir),
         ("remove", os_remove),
         ("isdir", os_isdir),
+        ("rename", os_rename),
+        ("isfile", os_isfile),
+        ("getenv", os_getenv),
+        ("setenv", os_setenv),
     ];
     set_functions(&m, funcs);
     m
@@ -101,4 +105,35 @@ fn os_isdir(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     exact(rt, "os.isdir", &args, 1)?;
     let p = want_str(rt, &args[0], "path")?;
     Ok(Value::Bool(Path::new(&*p).is_dir()))
+}
+
+fn os_isfile(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.isfile", &args, 1)?;
+    let p = want_str(rt, &args[0], "path")?;
+    Ok(Value::Bool(Path::new(&*p).is_file()))
+}
+
+fn os_rename(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.rename", &args, 2)?;
+    let a = want_str(rt, &args[0], "old path")?;
+    let b = want_str(rt, &args[1], "new path")?;
+    fs::rename(&*a, &*b).map_err(|e| rt.fail(format!("os.rename('{}', '{}'): {}", a, b, e)))?;
+    Ok(Value::Null)
+}
+
+fn os_getenv(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "os.getenv", &args, 1, 2)?;
+    let k = want_str(rt, &args[0], "environment variable name")?;
+    match env::var(&*k) {
+        Ok(v) => Ok(Value::str(v)),
+        Err(_) => Ok(args.get(1).cloned().unwrap_or(Value::Null)),
+    }
+}
+
+fn os_setenv(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.setenv", &args, 2)?;
+    let k = want_str(rt, &args[0], "environment variable name")?;
+    let v = want_str(rt, &args[1], "environment variable value")?;
+    env::set_var(&*k, &*v);
+    Ok(Value::Null)
 }
