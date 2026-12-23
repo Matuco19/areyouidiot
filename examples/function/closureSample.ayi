@@ -1,0 +1,8 @@
+fn:createMultiplicator(n)[
+    fn:multiplicator(x)[
+        return x * n !# 'n' is the closure variable
+    ]
+    return multiplicator
+]
+mult3 = createMultiplicator(3)
+print("Closure (3 * 9): ${mult3(9)}")

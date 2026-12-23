@@ -1,0 +1,12 @@
+
+!# exponentiation
+x = 2 ** 3
+print(x)
+
+!# floor division
+x = 10 // 3
+print(x) 
+
+!# modulus
+x = 10 % 3
+print(x)

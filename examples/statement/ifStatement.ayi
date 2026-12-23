@@ -1,0 +1,22 @@
+if[2 == 1][
+    print("nonsense")
+],elif[1 == 1] [
+    print("1 is 1, its true")
+], else[
+    print("everything is false")
+]
+
+if[1][
+    print("1 is equal to 1")
+]
+
+if[!false][
+    print("false is negated to true")
+]
+
+a, b = 1, 2
+if[ !(a > b) ][
+  print("a is not greater than b")
+], else [
+  print("a is greater than b")
+]

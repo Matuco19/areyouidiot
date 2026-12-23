@@ -1,0 +1,5 @@
+varhere = fn()[
+    print("Hello, world!")
+]
+
+varhere()

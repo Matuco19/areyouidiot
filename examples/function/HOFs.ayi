@@ -1,0 +1,7 @@
+fn:applyTwice(func, value)[
+    return func(func(value))
+]
+fn:square(x)[
+    return x * x
+]
+print(applyTwice(square, 2))  !# (2^2)^2 = 16

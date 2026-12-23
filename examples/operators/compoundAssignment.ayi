@@ -1,0 +1,35 @@
+x = 1
+x += 2
+print(x)
+
+y = 21
+y -= 2
+print(y)
+
+z = 10
+z *= 2
+print(z)
+
+w = 30
+w //= 4
+
+print(w)
+
+j = 40
+j /= 4
+
+print(j)
+
+my_list = [1, 2, 3]
+my_list[1] += 5
+print(my_list)
+
+my_list[0] -= 1
+print(my_list)
+
+my_dict = {"a": 10, "b": 20}
+my_dict["a"] += 5
+print(my_dict)
+
+my_dict["b"] -= 10
+print(my_dict)
