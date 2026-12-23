@@ -1,0 +1,3 @@
+print(min(1, 2))
+
+print(min([-1, 21, 3]))

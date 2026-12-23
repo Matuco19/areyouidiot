@@ -26,7 +26,7 @@ pub(super) const FUNCTIONS: &[NativeEntry] = &[
     ("filter", builtin_filter),
     ("bigint", builtin_bigint),
     ("sorted", builtin_sorted),
-    ("reversed", builtin_reversed),
+    ("reverse", builtin_reverse),
     ("assert", builtin_assert),
     ("ord", builtin_ord),
     ("chr", builtin_chr),
@@ -384,8 +384,8 @@ fn builtin_sorted(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     Ok(Value::array(items))
 }
 
-fn builtin_reversed(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
-    exact(rt, "reversed", &args, 1)?;
+fn builtin_reverse(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "reverse", &args, 1)?;
     match &args[0] {
         Value::Str(s) => Ok(Value::str(s.chars().rev().collect::<String>())),
         _ => {

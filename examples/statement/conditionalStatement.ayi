@@ -1,0 +1,7 @@
+var1 = 0 || 1
+
+var2 = 12 == 1
+
+print(var1)
+
+print(var2)
