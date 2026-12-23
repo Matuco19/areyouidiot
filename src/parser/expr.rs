@@ -348,6 +348,7 @@ impl Parser {
                     line,
                 })
             }
+            TokenKind::Match => self.parse_match(),
             other => Err(self.err_here(format!("expected expression, found {}", describe(other)))),
         }
     }
@@ -541,6 +542,60 @@ impl Parser {
             }
             other => Err(self.err_here(format!("expected match pattern, found {}", describe(other)))),
         }
+    }
+
+    pub(super) fn parse_match(&mut self) -> Result<Expr, ParseError> {
+        let line = self.line();
+        self.bump();
+        self.expect(&TokenKind::LParen, "'(' after 'match'")?;
+        self.group_depth += 1;
+        self.skip_newlines();
+        let subject = self.parse_expr()?;
+        self.skip_newlines();
+        self.expect(&TokenKind::RParen, "')' after match value")?;
+        self.group_depth -= 1;
+        self.skip_newlines();
+        self.expect(&TokenKind::LBracket, "'[' to start match patterns")?;
+        self.group_depth += 1;
+        self.skip_newlines();
+        if matches!(self.peek_kind(), TokenKind::RBracket) {
+            return Err(self.err_here("match needs at least one pattern"));
+        }
+        let first = self.parse_pattern()?;
+        self.skip_newlines();
+        if !self.eat(&TokenKind::Eq) {
+            self.expect(&TokenKind::RBracket, "']' after match pattern")?;
+            self.group_depth -= 1;
+            return Ok(Expr {
+                kind: ExprKind::MatchTest { subject: Box::new(subject), pattern: first },
+                line,
+            });
+        }
+        self.skip_newlines();
+        let mut arms: Vec<(Pattern, Expr)> = Vec::new();
+        let first_body = self.parse_expr()?;
+        arms.push((first, first_body));
+        self.skip_newlines();
+        while self.eat(&TokenKind::Comma) {
+            self.skip_newlines();
+            if matches!(self.peek_kind(), TokenKind::RBracket) {
+                break;
+            }
+            let pat = self.parse_pattern()?;
+            self.skip_newlines();
+            self.expect(&TokenKind::Eq, "'=' after match pattern")?;
+            self.skip_newlines();
+            let body = self.parse_expr()?;
+            arms.push((pat, body));
+            self.skip_newlines();
+        }
+        self.expect(&TokenKind::RBracket, "']' to close match arms")?;
+        self.group_depth -= 1;
+        let int_dispatch = build_int_dispatch(&arms);
+        Ok(Expr {
+            kind: ExprKind::Match { subject: Box::new(subject), arms, int_dispatch },
+            line,
+        })
     }
 
 }

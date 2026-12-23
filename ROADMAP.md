@@ -9,7 +9,7 @@
 
 (aiming to reach 1:1 NeutronScript (v0.3.8) features parity before release v0.1)
 
-- [ ] Add pattern matching support
+- [x] Add pattern matching support
 - [ ] Add builtin modules
   - [ ] Add os
   - [ ] Add time

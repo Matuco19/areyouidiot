@@ -1,0 +1,45 @@
+fn:some_function()[
+    return 19
+]
+
+value:int = some_function()
+
+match(value)[
+    int = print("integer value: " + value),
+    str = print("string value: " + value),
+    _   = print("other type")
+]
+
+match(value)[
+    19 = print("integer value 19: " + value),
+    _  = print("other value")
+]
+
+x = 12
+
+if[match(x)[int]][
+    print("is an integer: " + x)
+], else[
+    print("is not an integer")
+]
+
+while[match(x)[int]][
+    print("still an integer: " + x)
+    x = "no longer an integer"
+]
+
+!# match arms return a value, so they work in expressions.
+fn:describe(v) [str] [
+    return match(v)[
+        int = "int",
+        float = "float",
+        str = "str",
+        bool = "bool",
+        array = "array",
+        dict = "dict",
+        null = "null",
+        _ = "other"
+    ]
+]
+
+print(describe(1), describe(2.5), describe("hi"), describe([1]), describe(null))
