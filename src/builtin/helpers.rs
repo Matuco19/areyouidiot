@@ -81,3 +81,12 @@ pub(super) fn float_to_i64(f: f64) -> Option<i64> {
         None
     }
 }
+
+pub(super) fn want_float(rt: &Runtime, v: &Value, what: &str) -> ExecResult<f64> {
+    match v {
+        Value::Float(f) => Ok(*f),
+        Value::Int(i) => Ok(*i as f64),
+        Value::Big(b) => Ok(b.to_f64()),
+        other => Err(rt.fail(format!("{} must be a number, got '{}'", what, other.type_name()))),
+    }
+}

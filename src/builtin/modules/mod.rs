@@ -5,4 +5,5 @@ mod time;
 
 pub(super) fn register(registry: &mut Registry) {
     registry.add_module("os", os::build);
+    registry.add_module("time", time::build);
 }
