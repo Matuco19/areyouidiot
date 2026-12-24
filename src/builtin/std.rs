@@ -1,5 +1,5 @@
 use super::helpers::{
-    arity, NativeEntry, want_int, MAX_COLLECTION, exact, collect_iterable, want_str, float_to_i64
+    arity, NativeEntry, want_int, MAX_COLLECTION, exact, collect_iterable, want_str, float_to_i64, want_float
 };
 use crate::runtime::{ExecResult, Runtime};
 use crate::value::*;
@@ -37,6 +37,7 @@ pub(super) const FUNCTIONS: &[NativeEntry] = &[
     ("enumerate", builtin_enumerate),
     ("repr", builtin_repr),
     ("reduce", builtin_reduce),
+    ("round", builtin_round),
 ];
 
 fn builtin_print(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
@@ -519,4 +520,19 @@ fn builtin_reduce(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         acc = rt.call_from_builtin(f.clone(), vec![acc, v])?;
     }
     Ok(acc)
+}
+
+fn builtin_round(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "round", &args, 1, 2)?;
+    let x = want_float(rt, &args[0], "round")?;
+    if args.len() == 2 {
+        let digits = want_int(rt, &args[1], "digits")?;
+        let factor = 10f64.powi(digits.clamp(-300, 300) as i32);
+        return Ok(Value::Float((x * factor).round() / factor));
+    }
+    let r = x.round();
+    Ok(match float_to_i64(r) {
+        Some(i) => Value::Int(i),
+        None => Value::Float(r),
+    })
 }

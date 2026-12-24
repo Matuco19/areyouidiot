@@ -26,6 +26,7 @@ pub(super) fn build(_rt: &Runtime) -> Rc<Module> {
         ("isnan", math_isnan),
         ("isinf", math_isinf),
         ("floor", math_floor),
+        ("ceil", math_ceil),
     ];
     set_functions(&m, funcs);
     m
@@ -101,6 +102,15 @@ fn math_isinf(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
 fn math_floor(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     exact(rt, "math.floor", &args, 1)?;
     let x = want_float(rt, &args[0], "math.floor")?.floor();
+    Ok(match float_to_i64(x) {
+        Some(i) => Value::Int(i),
+        None => Value::Float(x),
+    })
+}
+
+fn math_ceil(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "math.ceil", &args, 1)?;
+    let x = want_float(rt, &args[0], "math.ceil")?.ceil();
     Ok(match float_to_i64(x) {
         Some(i) => Value::Int(i),
         None => Value::Float(x),
