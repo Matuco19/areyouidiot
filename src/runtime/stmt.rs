@@ -227,7 +227,7 @@ impl Runtime {
             StmtKind::For { targets, iter, body } => {
                 if targets.len() == 1 {
                     if let Target::Name { name, ty: None } = &targets[0] {
-                        if let ExprKind::Call { callee, args } = &iter.kind {
+                        if let ExprKind::Call { callee, args, simple: true, .. } = &iter.kind {
                             if let ExprKind::Ident { name: callee_name, slot: NO_PARAM_SLOT } = &callee.kind {
                                 if let Some(callee_val) = env.get(*callee_name) {
                                     if builtin::is_range_builtin(&callee_val) {

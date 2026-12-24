@@ -5,6 +5,7 @@ use crate::value::*;
 use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::rc::Rc;
+use crate::sym::Sym;
 
 impl Runtime {
     pub(super) fn check_return_value(&self, def: &FunctionDef, value: Value, line: usize) -> ExecResult<Value> {
@@ -127,6 +128,50 @@ impl Runtime {
             }
             Value::BoundNative { receiver, name } => self.call_method_value(&receiver, &name, args, line),
             Value::Class(c) => self.instantiate(&c, args, line),
+            Value::Partial(p) => {
+                let slots = args.into_iter().map(PartialArg::Value).collect();
+                self.call_partial(&p, slots, Vec::new(), line)
+            }
+            other => Err(self.fail_at(line, format!("'{}' object is not callable", other.type_name()))),
+        }
+    }
+
+    pub(super) fn dispatch_call_kw(
+        &mut self,
+        callee: Value,
+        pos: &[Value],
+        kw: &[(Sym, Value)],
+        line: usize,
+    ) -> ExecResult<Value> {
+        if kw.is_empty() {
+            return self.dispatch_call(callee, pos, line);
+        }
+        match callee {
+            Value::Function(func) => self.call_function_kw(&func, None, pos, kw, line),
+            Value::BoundMethod { function, instance } => {
+                self.call_function_kw(&function, Some(instance), pos, kw, line)
+            }
+            Value::Class(c) => self.instantiate_kw(&c, pos, kw, line),
+            Value::Partial(p) => {
+                let slots = pos.iter().cloned().map(PartialArg::Value).collect();
+                let kws = kw
+                    .iter()
+                    .map(|(n, v)| (*n, PartialArg::Value(v.clone())))
+                    .collect();
+                self.call_partial(&p, slots, kws, line)
+            }
+            Value::NativeFn { name, .. } => Err(self.fail_at(
+                line,
+                format!("built-in function '{}' does not accept keyword arguments", name),
+            )),
+            Value::BoundNative { receiver, name } => Err(self.fail_at(
+                line,
+                format!(
+                    "'{}' object method '{}' does not accept keyword arguments",
+                    receiver.type_name(),
+                    name
+                ),
+            )),
             other => Err(self.fail_at(line, format!("'{}' object is not callable", other.type_name()))),
         }
     }
@@ -134,6 +179,10 @@ impl Runtime {
     pub(super) fn dispatch_call(&mut self, callee: Value, args: &[Value], line: usize) -> ExecResult<Value> {
         match callee {
             Value::Function(func) => self.call_function_slice(&func, None, args, line),
+            Value::Partial(p) => {
+                let slots = args.iter().cloned().map(PartialArg::Value).collect();
+                self.call_partial(&p, slots, Vec::new(), line)
+            }
             Value::BoundMethod { function, instance } => {
                 self.call_function_slice(&function, Some(instance), args, line)
             }
@@ -270,5 +319,43 @@ impl Runtime {
         self.loop_depth = saved_loop;
         self.call_depth -= 1;
         result
+    }
+
+    fn partial_callee_info(callee: &Value) -> Option<(Vec<Sym>, Option<usize>)> {
+        fn info_from_params(params: &[Param], skip: usize) -> (Vec<Sym>, Option<usize>) {
+            let names = params.iter().skip(skip).map(|p| p.name).collect();
+            let variadic = params
+                .iter()
+                .position(|p| p.variadic)
+                .and_then(|i| i.checked_sub(skip));
+            (names, variadic)
+        }
+        match callee {
+            Value::Function(f) => Some(info_from_params(&f.def.params, 0)),
+            Value::BoundMethod { function, .. } => Some(info_from_params(&function.def.params, 1)),
+            Value::Class(c) => match c.find_method("init") {
+                Some(init) => Some(info_from_params(&init.def.params, 1)),
+                None => Some((Vec::new(), None)),
+            },
+            _ => None,
+        }
+    }
+
+    fn callee_label(callee: &Value) -> String {
+        match callee {
+            Value::Function(f) => format!("function '{}'", f.def.name),
+            Value::BoundMethod { function, .. } => format!("method '{}'", function.def.name),
+            Value::Class(c) => format!("class '{}'", c.name),
+            Value::Partial(_) => "partial function".to_string(),
+            other => format!("'{}' object", other.type_name()),
+        }
+    }
+
+    fn call_partial(&mut self, p: &Partial, incoming_pos: Vec<PartialArg>, incoming_kw: Vec<(Sym, PartialArg)>, line: usize) -> ExecResult<Value> {
+        todo!()
+    }
+
+    pub(super) fn call_function_kw(&mut self, f: &Rc<Function>, bound_self: Option<Rc<RefCell<Instance>>>, pos: &[Value], kw: &[(Sym, Value)], line: usize) -> ExecResult<Value> {
+        todo!()
     }
 }
