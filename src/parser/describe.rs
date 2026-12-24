@@ -16,6 +16,7 @@ pub(super) fn describe(kind: &TokenKind) -> String {
         TokenKind::Comma => "','".into(),
         TokenKind::Colon => "':'".into(),
         TokenKind::Dot => "'.'".into(),
+        TokenKind::DotDotDot => "'...'".into(),
         TokenKind::Eq => "'='".into(),
         TokenKind::PlusEq => "'+='".into(),
         TokenKind::MinusEq => "'-='".into(),

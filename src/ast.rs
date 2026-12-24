@@ -174,6 +174,7 @@ pub struct Param {
     pub name: Sym,
     pub ty: Option<TypeAnn>,
     pub default: Option<Expr>,
+    pub variadic: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -193,7 +194,14 @@ pub enum ExprKind {
     Binary(BinOp, Box<Expr>, Box<Expr>),
     Logical(LogOp, Box<Expr>, Box<Expr>),
     Compare(CmpOp, Box<Expr>, Box<Expr>),
-    Call { callee: Box<Expr>, args: Vec<Expr> },
+    Call {
+        callee: Box<Expr>,
+        args: Vec<Expr>,
+        kwargs: Vec<(Sym, Expr)>,
+        simple: bool,
+    },
+    /// `_` placeholder in a call argument list
+    Placeholder,
     Attr { object: Box<Expr>, name: String },
     Index { object: Box<Expr>, index: Box<Expr> },
     Slice { object: Box<Expr>, start: Option<Box<Expr>>, stop: Option<Box<Expr>>, step: Option<Box<Expr>> },

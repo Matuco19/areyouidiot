@@ -259,8 +259,6 @@ impl Parser {
                         }
                         StrSeg::Expr(src) => {
                             let e = parse_embedded_expr(&src, line).map_err(|mut e| {
-                                // The string literal itself is complete, so an error inside ${...}
-                                // must be reported now instead of being treated as incomplete input.
                                 e.msg = format!("in string interpolation: {}", e.msg);
                                 e.incomplete = false;
                                 e
@@ -353,17 +351,54 @@ impl Parser {
         }
     }
 
-    pub(super) fn parse_args(&mut self) -> Result<Vec<Expr>, ParseError> {
+    pub(super) fn parse_args(&mut self) -> Result<(Vec<Expr>, Vec<(Sym, Expr)>, bool), ParseError> {
         self.expect(&TokenKind::LParen, "'(' before arguments")?;
         self.group_depth += 1;
         self.skip_newlines();
         let mut args = Vec::new();
+        let mut kwargs: Vec<(Sym, Expr)> = Vec::new();
+        let mut seen_keyword = false;
+        let mut has_placeholder = false;
         while !matches!(self.peek_kind(), TokenKind::RParen) {
             if self.at_end() {
                 return Err(self.err_here("expected ')' to close argument list"));
             }
-            args.push(self.parse_expr()?);
-            self.skip_newlines();
+            let is_keyword = matches!(self.peek_kind(), TokenKind::Ident(_))
+                && matches!(self.peek_kind_at(1), TokenKind::Eq);
+            if is_keyword {
+                let line = self.line();
+                let name = match self.peek_kind() {
+                    TokenKind::Ident(s) => s.clone(),
+                    _ => unreachable!(),
+                };
+                self.bump();
+                self.bump();
+                self.skip_newlines();
+                if kwargs.iter().any(|(n, _)| n.as_str() == name) {
+                    return Err(self.err_at(line, format!("keyword argument '{}' specified multiple times", name)));
+                }
+                let value = match self.try_parse_placeholder() {
+                    Some(e) => {
+                        has_placeholder = true;
+                        e
+                    }
+                    None => self.parse_expr()?,
+                };
+                kwargs.push((Sym::new(&name), value));
+                seen_keyword = true;
+            } else {
+                if seen_keyword {
+                    return Err(self.err_here("positional argument cannot follow keyword argument"));
+                }
+                let value = match self.try_parse_placeholder() {
+                    Some(e) => {
+                        has_placeholder = true;
+                        e
+                    }
+                    None => self.parse_expr()?,
+                };
+                args.push(value);
+            }
             if !self.eat(&TokenKind::Comma) {
                 break;
             }
@@ -371,7 +406,20 @@ impl Parser {
         }
         self.expect(&TokenKind::RParen, "')' to close argument list")?;
         self.group_depth -= 1;
-        Ok(args)
+        let simple = kwargs.is_empty() && !has_placeholder;
+        Ok((args, kwargs, simple))
+    }
+
+    fn try_parse_placeholder(&mut self) -> Option<Expr> {
+        if matches!(self.peek_kind(), TokenKind::Ident(s) if s == "_")
+            && matches!(self.peek_kind_at(1), TokenKind::Comma | TokenKind::RParen)
+        {
+            let line = self.line();
+            self.bump();
+            Some(Expr { kind: ExprKind::Placeholder, line })
+        } else {
+            None
+        }
     }
 
     pub(super) fn parse_postfix(&mut self) -> Result<Expr, ParseError> {
@@ -381,11 +429,13 @@ impl Parser {
             match self.peek_kind() {
                 TokenKind::LParen => {
                     let line = self.line();
-                    let args = self.parse_args()?;
-                    expr = Expr { kind: ExprKind::Call { callee: Box::new(expr), args }, line };
+                    let (args, kwargs, simple) = self.parse_args()?;
+                    expr = Expr {
+                        kind: ExprKind::Call { callee: Box::new(expr), args, kwargs, simple },
+                        line,
+                    };
                 }
                 TokenKind::LBracket if self.peek_token().glued => {
-                    // Indexing '[' must touch the value, so `for x in arr [` is a loop block.
                     let line = self.line();
                     self.bump();
                     self.group_depth += 1;

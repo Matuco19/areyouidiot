@@ -35,12 +35,16 @@ fn resolve_expr(expr: &mut Expr, params: &[(Sym, u16)]) {
             resolve_expr(l, params);
             resolve_expr(r, params);
         }
-        ExprKind::Call { callee, args } => {
+        ExprKind::Call { callee, args, kwargs, .. } => {
             resolve_expr(callee, params);
             for a in args {
                 resolve_expr(a, params);
             }
+            for (_, e) in kwargs {
+                resolve_expr(e, params);
+            }
         }
+        ExprKind::Placeholder => {}
         ExprKind::Attr { object, .. } => resolve_expr(object, params),
         ExprKind::Index { object, index } => {
             resolve_expr(object, params);

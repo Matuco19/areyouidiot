@@ -107,8 +107,8 @@ impl Compiler {
                 self.expr(subject)?;
                 self.emit(Op::MatchTest(pattern.clone()), line);
             }
-            ExprKind::Call { callee, args } => {
-                if args.len() > u16::MAX as usize {
+            ExprKind::Call { callee, args, kwargs, simple } => {
+                if !*simple || !kwargs.is_empty() || args.len() > u16::MAX as usize {
                     return None;
                 }
                 if let ExprKind::Ident { name, slot } = &callee.kind {
@@ -129,6 +129,7 @@ impl Compiler {
                 }
                 self.emit(Op::Call(args.len() as u16), line);
             }
+            ExprKind::Placeholder => return None,
             _ => return None,
         }
         Some(())
@@ -314,7 +315,7 @@ fn fuse(ops: Vec<Ins>) -> Vec<Ins> {
 }
 
 pub fn compile_function(def: &FunctionDef) -> Option<FastCode> {
-    if def.params.len() > 4 {
+    if def.params.len() > 4 || def.params.iter().any(|p| p.variadic) {
         return None;
     }
     let mut c = Compiler {

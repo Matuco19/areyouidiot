@@ -23,6 +23,7 @@ pub enum TokenKind {
     Comma,
     Colon,
     Dot,
+    DotDotDot,
 
     Eq,
     PlusEq,
@@ -153,7 +154,17 @@ impl Lexer {
             '}' => TokenKind::RBrace,
             ',' => TokenKind::Comma,
             ':' => TokenKind::Colon,
-            '.' => TokenKind::Dot,
+            '.' => {
+                if two(self, '.') {
+                    if two(self, '.') {
+                        TokenKind::DotDotDot
+                    } else {
+                        return Err(self.err("unexpected '..'"));
+                    }
+                } else {
+                    TokenKind::Dot
+                }
+            }
             '~' => TokenKind::Tilde,
             '?' => return Err(self.err("unexpected character '?'")),
             '@' => return Err(self.err("unexpected character '@'")),
