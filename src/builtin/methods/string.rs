@@ -1,11 +1,12 @@
-use super::super::helpers::{exact, arity, want_str};
+use super::super::helpers::{exact, arity, want_str, collect_iterable, want_int};
 use crate::runtime::{ExecResult, Runtime};
 use crate::value::*;
 use std::rc::Rc;
 
 pub(super) const METHODS: &[&str] = &[
     "upper", "lower", "trim", "strip", "split", "replace", 
-    "contains", "starts_with",
+    "contains", "starts_with", "join", "ends_with", 
+    "find", "slice", "chars",
 ];
 
 pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) -> Option<ExecResult<Value>> {
@@ -62,6 +63,65 @@ pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) 
             let sub = want_str(rt, &args[0], "prefix")?;
             Ok(Value::Bool(s.starts_with(&*sub)))
         }
-    _ => unreachable!(),
+        "join" => {
+            exact(rt, "str.join", &args, 1)?;
+            let items = collect_iterable(rt, &args[0])?;
+            let mut out = String::new();
+            for (i, v) in items.iter().enumerate() {
+                if i > 0 {
+                    out.push_str(s);
+                }
+                match v {
+                    Value::Str(piece) => out.push_str(&piece),
+                    other => {
+                        return Err(rt.fail(format!(
+                            "str.join expects string items, got '{}' at index {}",
+                            other.type_name(),
+                            i
+                        )))
+                    }
+                }
+            }
+            Ok(Value::str(out))
+        }
+        "ends_with" => {
+            exact(rt, "str.ends_with", &args, 1)?;
+            let sub = want_str(rt, &args[0], "suffix")?;
+            Ok(Value::Bool(s.ends_with(&*sub)))
+        }
+        "find" => {
+            exact(rt, "str.find", &args, 1)?;
+            let sub = want_str(rt, &args[0], "substring")?;
+            Ok(Value::Int(char_index_of(s, &sub)))
+        }
+        "slice" => {
+            let chars: Vec<char> = s.chars().collect();
+            str_slice(rt, &chars, &args, "str.slice")
+        }
+        "chars" => {
+            exact(rt, "str.chars", &args, 0)?;
+            Ok(Value::array(s.chars().map(|c| Value::str(c.to_string())).collect()))
+        }
+        _ => unreachable!(),
     })())
+}
+
+fn char_index_of(s: &str, sub: &str) -> i64 {
+    match s.find(sub) {
+        Some(byte_idx) => s[..byte_idx].chars().count() as i64,
+        None => -1,
+    }
+}
+
+fn str_slice(rt: &Runtime, chars: &[char], args: &[Value], name: &str) -> ExecResult<Value> {
+    arity(rt, name, args, 1, 2)?;
+    let n = chars.len() as i64;
+    let norm = |v: i64| -> usize {
+        let x = if v < 0 { v + n } else { v };
+        x.clamp(0, n) as usize
+    };
+    let s = norm(want_int(rt, &args[0], "slice start")?);
+    let e = if args.len() == 2 { norm(want_int(rt, &args[1], "slice end")?) } else { chars.len() };
+    let out: String = if s < e { chars[s..e].iter().collect() } else { String::new() };
+    Ok(Value::str(out))
 }
