@@ -33,6 +33,7 @@ pub(super) const FUNCTIONS: &[NativeEntry] = &[
     ("any", builtin_any),
     ("all", builtin_all),
     ("dict", builtin_dict),
+    ("float", builtin_float),
 ];
 
 fn builtin_print(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
@@ -459,4 +460,24 @@ fn builtin_dict(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         }
     }
     Ok(Value::dict(d))
+}
+
+fn builtin_float(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "float", &args, 0, 1)?;
+    if args.is_empty() {
+        return Ok(Value::Float(0.0));
+    }
+    match &args[0] {
+        Value::Float(f) => Ok(Value::Float(*f)),
+        Value::Int(i) => Ok(Value::Float(*i as f64)),
+        Value::Big(b) => Ok(Value::Float(b.to_f64())),
+        Value::Bool(b) => Ok(Value::Float(if *b { 1.0 } else { 0.0 })),
+        Value::Str(s) => {
+            let text: String = s.trim().chars().filter(|&c| c != '_').collect();
+            text.parse::<f64>()
+                .map(Value::Float)
+                .map_err(|_| rt.fail(format!("float() cannot parse '{}'", s)))
+        }
+        other => Err(rt.fail(format!("float() cannot convert '{}'", other.type_name()))),
+    }
 }
