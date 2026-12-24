@@ -248,9 +248,19 @@ impl Runtime {
         line: usize,
     ) -> ExecResult<Value> {
         let def = &f.def;
+        let has_var = def.params.last().map_or(false, |p| p.variadic);
+        let fixed_count = def.params.len() - usize::from(has_var);
+        let user_fixed = fixed_count.saturating_sub(offset);
         for (i, param) in def.params.iter().enumerate() {
             let value = if i == 0 && offset == 1 {
                 Value::Instance(bound_self.as_ref().unwrap().clone())
+            } else if param.variadic {
+                let extra: Vec<Value> = if args.len() > user_fixed {
+                    args[user_fixed..].to_vec()
+                } else {
+                    Vec::new()
+                };
+                Value::array(extra)
             } else if i >= offset && i - offset < args.len() {
                 args[i - offset].clone()
             } else if let Some(default) = &param.default {
@@ -284,7 +294,8 @@ impl Runtime {
         let def = &f.def;
         let offset = usize::from(bound_self.is_some());
         let total = args.len() + offset;
-        if total > def.params.len() {
+        let has_var = def.params.last().map_or(false, |p| p.variadic);
+        if !has_var && total > def.params.len() {
             return Err(self.fail_at(
                 line,
                 format!(
@@ -349,6 +360,122 @@ impl Runtime {
             Value::Partial(_) => "partial function".to_string(),
             other => format!("'{}' object", other.type_name()),
         }
+    }
+
+    fn merge_partial_keyword(
+        &self,
+        callee: &Value,
+        pos: &mut Vec<PartialArg>,
+        kw: &mut Vec<(Sym, PartialArg)>,
+        info: &Option<(Vec<Sym>, Option<usize>)>,
+        name: Sym,
+        slot: PartialArg,
+        line: usize,
+    ) -> ExecResult<()> {
+        if let Some(entry_idx) = kw.iter().position(|(n, _)| *n == name) {
+            let state = match &kw[entry_idx].1 {
+                PartialArg::Unset => 0u8,
+                PartialArg::Hole => 1,
+                PartialArg::Value(_) => 2,
+            };
+            match (state, slot) {
+                (0, s) => kw[entry_idx].1 = s,
+                (1, PartialArg::Value(v)) => kw[entry_idx].1 = PartialArg::Value(v),
+                (1, PartialArg::Hole) => {}
+                (2, PartialArg::Hole) => {}
+                (2, PartialArg::Value(_)) => {
+                    return Err(self.fail_at(
+                        line,
+                        format!("multiple values for keyword argument '{}'", name.as_str()),
+                    ));
+                }
+                _ => {}
+            }
+            return Ok(());
+        }
+        if let Some((names, variadic)) = info {
+            let Some(idx) = names.iter().position(|n| *n == name) else {
+                return Err(self.fail_at(
+                    line,
+                    format!(
+                        "{} got an unexpected keyword argument '{}'",
+                        Self::callee_label(callee),
+                        name.as_str()
+                    ),
+                ));
+            };
+            if *variadic == Some(idx) {
+                return Err(self.fail_at(
+                    line,
+                    format!(
+                        "{} variadic parameter '{}' cannot be given by keyword",
+                        Self::callee_label(callee),
+                        name.as_str()
+                    ),
+                ));
+            }
+            if pos.len() <= idx {
+                pos.resize(idx + 1, PartialArg::Unset);
+            }
+            let state = match &pos[idx] {
+                PartialArg::Unset => 0u8,
+                PartialArg::Hole => 1,
+                PartialArg::Value(_) => 2,
+            };
+            match (state, slot) {
+                (0, s) => pos[idx] = s,
+                (1, PartialArg::Value(v)) => pos[idx] = PartialArg::Value(v),
+                (1, PartialArg::Hole) => {}
+                (2, PartialArg::Hole) => {}
+                (2, PartialArg::Value(_)) => {
+                    return Err(self.fail_at(
+                        line,
+                        format!(
+                            "{} got multiple values for argument '{}'",
+                            Self::callee_label(callee),
+                            name.as_str()
+                        ),
+                    ));
+                }
+                _ => {}
+            }
+            return Ok(());
+        }
+        kw.push((name, slot));
+        Ok(())
+    }
+
+    pub(super) fn make_partial(
+        &mut self,
+        callee: Value,
+        pos: Vec<PartialArg>,
+        kw: Vec<(Sym, PartialArg)>,
+        line: usize,
+    ) -> ExecResult<Value> {
+        if let Value::Partial(p) = callee {
+            return self.call_partial(&p, pos, kw, line);
+        }
+        let info = Self::partial_callee_info(&callee);
+        let mut slots = pos;
+        let mut extra_kw: Vec<(Sym, PartialArg)> = Vec::new();
+        for (name, slot) in kw {
+            self.merge_partial_keyword(&callee, &mut slots, &mut extra_kw, &info, name, slot, line)?;
+        }
+        Ok(Value::Partial(Rc::new(Partial { callee, pos: slots, kw: extra_kw })))
+    }
+
+    #[inline]
+    fn run_function_body(&mut self, f: &Rc<Function>, call_env: &Env, line: usize) -> ExecResult<Value> {
+        let def = &f.def;
+        let body_result = self.exec_stmts(&def.body, call_env);
+        let value = match body_result {
+            Ok(()) => Value::Null,
+            Err(Signal::Return(v)) => v,
+            Err(Signal::Break) => return Err(self.fail_at(line, "'break' outside loop")),
+            Err(Signal::Continue) => return Err(self.fail_at(line, "'continue' outside loop")),
+            Err(e) => return Err(e),
+        };
+        self.check_return_value(def, value, line)
     }
 
     fn call_partial(&mut self, p: &Partial, incoming_pos: Vec<PartialArg>, incoming_kw: Vec<(Sym, PartialArg)>, line: usize) -> ExecResult<Value> {

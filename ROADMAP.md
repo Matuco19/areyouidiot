@@ -12,9 +12,9 @@
 - [x] Add pattern matching support
 - [ ] Add builtin modules
   - [x] Add os
-  - [ ] Add time
+  - [x] Add time
   - [ ] Add json
-  - [ ] Add math
+  - [x] Add math
   - [ ] Add subprocess
   - [ ] Add winapi
 - [ ] Add list comprehensions
@@ -26,5 +26,6 @@
 - [ ] Optimize BigInt implementation
 - [ ] Add iterators & generators
 - [ ] Rework builtin `range()` implementation
-- [ ] Improve function and class args adding ...args, ...kwargs, etc
+- [ ] Improve function args adding ...args, ...kwargs, etc
+- [ ] Improve classes byadding things
 - [ ] Add "del" keyword
