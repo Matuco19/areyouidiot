@@ -5,8 +5,8 @@ use std::rc::Rc;
 
 pub(super) const METHODS: &[&str] = &[
     "upper", "lower", "trim", "strip", "split", "replace", 
-    "contains", "starts_with", "join", "ends_with", 
-    "find", "slice", "chars",
+    "contains", "starts_with", "join", "ends_with", "find", 
+    "slice", "chars", "repeat", "is_digit", "is_alpha",
 ];
 
 pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) -> Option<ExecResult<Value>> {
@@ -101,6 +101,25 @@ pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) 
         "chars" => {
             exact(rt, "str.chars", &args, 0)?;
             Ok(Value::array(s.chars().map(|c| Value::str(c.to_string())).collect()))
+        }
+        "repeat" => {
+            exact(rt, "str.repeat", &args, 1)?;
+            let n = want_int(rt, &args[0], "repeat count")?;
+            if n <= 0 || s.is_empty() {
+                return Ok(Value::str(""));
+            }
+            if (s.len() as u128).saturating_mul(n as u128) > 64 * 1024 * 1024 {
+                return Err(rt.fail("string repetition is too large (limit 64 MiB)"));
+            }
+            Ok(Value::str(s.repeat(n as usize)))
+        }
+        "is_digit" => {
+            exact(rt, "str.is_digit", &args, 0)?;
+            Ok(Value::Bool(!s.is_empty() && s.chars().all(|c| c.is_numeric())))
+        }
+        "is_alpha" => {
+            exact(rt, "str.is_alpha", &args, 0)?;
+            Ok(Value::Bool(!s.is_empty() && s.chars().all(|c| c.is_alphabetic())))
         }
         _ => unreachable!(),
     })())

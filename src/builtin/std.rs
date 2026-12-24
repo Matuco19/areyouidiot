@@ -34,6 +34,7 @@ pub(super) const FUNCTIONS: &[NativeEntry] = &[
     ("all", builtin_all),
     ("dict", builtin_dict),
     ("float", builtin_float),
+    ("enumerate", builtin_enumerate),
 ];
 
 fn builtin_print(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
@@ -480,4 +481,16 @@ fn builtin_float(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         }
         other => Err(rt.fail(format!("float() cannot convert '{}'", other.type_name()))),
     }
+}
+
+fn builtin_enumerate(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "enumerate", &args, 1, 2)?;
+    let start = args.get(1).map(|v| want_int(rt, v, "enumerate start")).transpose()?.unwrap_or(0);
+    let items = collect_iterable(rt, &args[0])?;
+    let out = items
+        .into_iter()
+        .enumerate()
+        .map(|(i, v)| Value::array(vec![Value::Int(start + i as i64), v]))
+        .collect();
+    Ok(Value::array(out))
 }
