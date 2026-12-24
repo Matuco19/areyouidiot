@@ -27,12 +27,26 @@ pub enum Value {
     Instance(Rc<RefCell<Instance>>),
     Module(Rc<Module>),
     NativeFn { name: &'static str, func: NativeImpl },
+    Partial(Rc<Partial>),
 }
 
 pub struct Function {
     pub def: Rc<FunctionDef>,
     pub closure: Env,
     pub fast: Option<Rc<crate::fastvm::FastCode>>,
+}
+
+#[derive(Clone)]
+pub enum PartialArg {
+    Unset,
+    Hole,
+    Value(Value),
+}
+
+pub struct Partial {
+    pub callee: Value,
+    pub pos: Vec<PartialArg>,
+    pub kw: Vec<(Sym, PartialArg)>,
 }
 
 pub struct Class {

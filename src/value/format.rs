@@ -27,7 +27,7 @@ impl Value {
             Value::Str(_) => "str",
             Value::Array(_) => "array",
             Value::Dict(_) => "dict",
-            Value::Function(_) => "fn",
+            Value::Function(_) | Value::Partial(_) => "fn",
             Value::BoundNative { .. } => "fn",
             Value::BoundMethod { .. } => "fn",
             Value::Class(_) => "class",
@@ -71,6 +71,7 @@ impl Value {
         matches!(
             self,
             Value::Function(_)
+                | Value::Partial(_)
                 | Value::NativeFn { .. }
                 | Value::BoundMethod { .. }
                 | Value::BoundNative { .. }
@@ -152,6 +153,7 @@ impl Value {
             Value::Function(f) => {
                 let _ = write!(out, "<fn {}>", f.def.name);
             }
+            Value::Partial(_) => out.push_str("<partial fn>"),
             Value::NativeFn { name, .. } => {
                 let _ = write!(out, "<native fn {}>", name);
             }

@@ -100,6 +100,7 @@ fn eq_depth(a: &Value, b: &Value, depth: usize) -> bool {
         (Value::Class(x), Value::Class(y)) => Rc::ptr_eq(x, y),
         (Value::Function(x), Value::Function(y)) => Rc::ptr_eq(x, y),
         (Value::Module(x), Value::Module(y)) => Rc::ptr_eq(x, y),
+        (Value::Partial(x), Value::Partial(y)) => Rc::ptr_eq(x, y),
         _ => false,
     }
 }

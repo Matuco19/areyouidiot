@@ -31,28 +31,46 @@ impl Parser {
         self.group_depth += 1;
         self.skip_newlines();
         let mut params = Vec::new();
+        let mut variadic_seen = false;
         while !matches!(self.peek_kind(), TokenKind::RParen) {
             if self.at_end() {
                 return Err(self.err_here("expected ')' to close parameter list"));
             }
-            let name = Sym::new(&self.expect_ident("parameter name")?);
+            let variadic = self.eat(&TokenKind::DotDotDot);
+            self.skip_newlines();
+            let name = Sym::new(&self.expect_ident(if variadic {
+                "parameter name after '...'"
+            } else {
+                "parameter name"
+            })?);
             let ty = if self.eat(&TokenKind::Colon) {
                 Some(self.parse_type()?)
             } else {
                 None
             };
-            let default = if self.eat(&TokenKind::Eq) {
+            let default = if variadic {
+                if matches!(self.peek_kind(), TokenKind::Eq) {
+                    return Err(self.err_here("variadic parameter cannot have a default value"));
+                }
+                None
+            } else if self.eat(&TokenKind::Eq) {
                 self.skip_newlines();
                 Some(self.parse_expr()?)
             } else {
                 None
             };
-            params.push(Param { name, ty, default });
+            params.push(Param { name, ty, default, variadic });
+            if variadic {
+                variadic_seen = true;
+            }
             self.skip_newlines();
             if !self.eat(&TokenKind::Comma) {
                 break;
             }
             self.skip_newlines();
+            if variadic_seen && !matches!(self.peek_kind(), TokenKind::RParen) {
+                return Err(self.err_here("variadic parameter must be the last parameter"));
+            }
         }
         self.skip_newlines();
         self.expect(&TokenKind::RParen, "')' to close parameter list")?;

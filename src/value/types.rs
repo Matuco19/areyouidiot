@@ -229,6 +229,7 @@ pub fn coerce_value(value: Value, ty: &TypeAnn) -> Result<Value, String> {
         },
         TypeAnn::Fn => match value {
             Value::Function(_)
+            | Value::Partial(_)
             | Value::NativeFn { .. }
             | Value::BoundMethod { .. }
             | Value::BoundNative { .. }
