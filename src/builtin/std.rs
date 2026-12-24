@@ -35,6 +35,8 @@ pub(super) const FUNCTIONS: &[NativeEntry] = &[
     ("dict", builtin_dict),
     ("float", builtin_float),
     ("enumerate", builtin_enumerate),
+    ("repr", builtin_repr),
+    ("reduce", builtin_reduce),
 ];
 
 fn builtin_print(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
@@ -493,4 +495,28 @@ fn builtin_enumerate(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         .map(|(i, v)| Value::array(vec![Value::Int(start + i as i64), v]))
         .collect();
     Ok(Value::array(out))
+}
+
+fn builtin_repr(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "repr", &args, 1)?;
+    Ok(Value::str(args[0].repr()))
+}
+
+fn builtin_reduce(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "reduce", &args, 2, 3)?;
+    let f = args[0].clone();
+    if !f.is_callable() {
+        return Err(rt.fail("reduce() first argument must be callable"));
+    }
+    let items = collect_iterable(rt, &args[1])?;
+    let mut iter = items.into_iter();
+    let mut acc = if args.len() == 3 {
+        args[2].clone()
+    } else {
+        iter.next().ok_or_else(|| rt.fail("reduce() of empty sequence with no initial value"))?
+    };
+    for v in iter {
+        acc = rt.call_from_builtin(f.clone(), vec![acc, v])?;
+    }
+    Ok(acc)
 }

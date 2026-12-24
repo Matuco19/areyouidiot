@@ -1,6 +1,7 @@
 use super::registry::Registry;
 
 mod os;
+mod time;
 
 pub(super) fn register(registry: &mut Registry) {
     registry.add_module("os", os::build);
