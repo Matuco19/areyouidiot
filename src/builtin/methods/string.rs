@@ -4,7 +4,8 @@ use crate::value::*;
 use std::rc::Rc;
 
 pub(super) const METHODS: &[&str] = &[
-    "upper", "lower", "trim", "strip", "split",
+    "upper", "lower", "trim", "strip", "split", "replace", 
+    "contains", "starts_with",
 ];
 
 pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) -> Option<ExecResult<Value>> {
@@ -44,6 +45,22 @@ pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) 
                 }
             };
             Ok(Value::array(parts))
+        }
+        "replace" => {
+            exact(rt, "str.replace", &args, 2)?;
+            let old = want_str(rt, &args[0], "old substring")?;
+            let new = want_str(rt, &args[1], "new substring")?;
+            Ok(Value::str(s.replace(&*old, &new)))
+        }
+        "contains" => {
+            exact(rt, "str.contains", &args, 1)?;
+            let sub = want_str(rt, &args[0], "substring")?;
+            Ok(Value::Bool(s.contains(&*sub)))
+        }
+        "starts_with" => {
+            exact(rt, "str.starts_with", &args, 1)?;
+            let sub = want_str(rt, &args[0], "prefix")?;
+            Ok(Value::Bool(s.starts_with(&*sub)))
         }
     _ => unreachable!(),
     })())
