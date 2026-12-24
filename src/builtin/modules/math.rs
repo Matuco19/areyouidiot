@@ -1,4 +1,4 @@
-use super::super::helpers::{NativeEntry, set_functions, exact, want_float, arity};
+use super::super::helpers::{NativeEntry, set_functions, exact, want_float, arity, float_to_i64};
 use crate::runtime::{Runtime, ExecResult};
 use crate::value::*;
 use std::rc::Rc;
@@ -21,6 +21,11 @@ pub(super) fn build(_rt: &Runtime) -> Rc<Module> {
         ("log", math_log),
         ("log10", math_log10),
         ("log2", math_log2),
+        ("pow", math_pow),
+        ("atan2", math_atan2),
+        ("isnan", math_isnan),
+        ("isinf", math_isinf),
+        ("floor", math_floor),
     ];
     set_functions(&m, funcs);
     m
@@ -74,4 +79,30 @@ fn math_log10(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
 }
 fn math_log2(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     float_fn(rt, &args, "math.log2", f64::log2)
+}
+
+fn math_pow(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "math.pow", &args, 2)?;
+    Ok(Value::Float(want_float(rt, &args[0], "math.pow")?.powf(want_float(rt, &args[1], "math.pow")?)))
+}
+fn math_atan2(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "math.atan2", &args, 2)?;
+    Ok(Value::Float(want_float(rt, &args[0], "math.atan2")?.atan2(want_float(rt, &args[1], "math.atan2")?)))
+}
+fn math_isnan(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "math.isnan", &args, 1)?;
+    Ok(Value::Bool(want_float(rt, &args[0], "math.isnan")?.is_nan()))
+}
+fn math_isinf(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "math.isinf", &args, 1)?;
+    Ok(Value::Bool(want_float(rt, &args[0], "math.isinf")?.is_infinite()))
+}
+
+fn math_floor(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "math.floor", &args, 1)?;
+    let x = want_float(rt, &args[0], "math.floor")?.floor();
+    Ok(match float_to_i64(x) {
+        Some(i) => Value::Int(i),
+        None => Value::Float(x),
+    })
 }
