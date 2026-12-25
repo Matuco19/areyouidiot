@@ -18,7 +18,7 @@
   - [ ] Add subprocess
   - [ ] Add winapi
 - [ ] Add list comprehensions
-- [ ] partial function application
+- [x] partial function application
 - [ ] private contents
 - [ ] Add decorators and annotations
 - [ ] Add "unless" keyword
@@ -26,6 +26,6 @@
 - [ ] Optimize BigInt implementation
 - [ ] Add iterators & generators
 - [ ] Rework builtin `range()` implementation
-- [ ] Improve function args adding ...args, ...kwargs, etc
+- [x] Improve function args adding ...args, ...kwargs, etc
 - [ ] Improve classes byadding things
 - [ ] Add "del" keyword

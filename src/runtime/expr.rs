@@ -135,40 +135,84 @@ impl Runtime {
                 };
                 Ok(Value::Bool(result))
             }
-            ExprKind::Call { callee, args } => {
+            ExprKind::Call { callee, args, kwargs, simple } => {
                 let f = self.eval_expr(callee, env)?;
-                match args.len() {
-                    0 => self.dispatch_call(f, &[], line),
-                    1 => {
-                        let a0 = self.eval_expr(&args[0], env)?;
-                        self.dispatch_call(f, &[a0], line)
-                    }
-                    2 => {
-                        let a0 = self.eval_expr(&args[0], env)?;
-                        let a1 = self.eval_expr(&args[1], env)?;
-                        self.dispatch_call(f, &[a0, a1], line)
-                    }
-                    3 => {
-                        let a0 = self.eval_expr(&args[0], env)?;
-                        let a1 = self.eval_expr(&args[1], env)?;
-                        let a2 = self.eval_expr(&args[2], env)?;
-                        self.dispatch_call(f, &[a0, a1, a2], line)
-                    }
-                    4 => {
-                        let a0 = self.eval_expr(&args[0], env)?;
-                        let a1 = self.eval_expr(&args[1], env)?;
-                        let a2 = self.eval_expr(&args[2], env)?;
-                        let a3 = self.eval_expr(&args[3], env)?;
-                        self.dispatch_call(f, &[a0, a1, a2, a3], line)
-                    }
-                    _ => {
-                        let mut vals = Vec::with_capacity(args.len());
-                        for a in args {
-                            vals.push(self.eval_expr(a, env)?);
+                if *simple {
+                    return match args.len() {
+                        0 => self.dispatch_call(f, &[], line),
+                        1 => {
+                            let a0 = self.eval_expr(&args[0], env)?;
+                            self.dispatch_call(f, &[a0], line)
                         }
-                        self.call_value(f, vals, line)
+                        2 => {
+                            let a0 = self.eval_expr(&args[0], env)?;
+                            let a1 = self.eval_expr(&args[1], env)?;
+                            self.dispatch_call(f, &[a0, a1], line)
+                        }
+                        3 => {
+                            let a0 = self.eval_expr(&args[0], env)?;
+                            let a1 = self.eval_expr(&args[1], env)?;
+                            let a2 = self.eval_expr(&args[2], env)?;
+                            self.dispatch_call(f, &[a0, a1, a2], line)
+                        }
+                        4 => {
+                            let a0 = self.eval_expr(&args[0], env)?;
+                            let a1 = self.eval_expr(&args[1], env)?;
+                            let a2 = self.eval_expr(&args[2], env)?;
+                            let a3 = self.eval_expr(&args[3], env)?;
+                            self.dispatch_call(f, &[a0, a1, a2, a3], line)
+                        }
+                        _ => {
+                            let mut vals = Vec::with_capacity(args.len());
+                            for a in args {
+                                vals.push(self.eval_expr(a, env)?);
+                            }
+                            self.call_value(f, vals, line)
+                        }
+                    };
+                }
+                let mut pos_slots: Vec<PartialArg> = Vec::with_capacity(args.len());
+                let mut any_hole = false;
+                for a in args {
+                    if matches!(&a.kind, ExprKind::Placeholder) {
+                        any_hole = true;
+                        pos_slots.push(PartialArg::Hole);
+                    } else {
+                        pos_slots.push(PartialArg::Value(self.eval_expr(a, env)?));
                     }
                 }
+                let mut kw_slots: Vec<(crate::sym::Sym, PartialArg)> = Vec::with_capacity(kwargs.len());
+                for (name, e) in kwargs {
+                    if matches!(&e.kind, ExprKind::Placeholder) {
+                        any_hole = true;
+                        kw_slots.push((*name, PartialArg::Hole));
+                    } else {
+                        kw_slots.push((*name, PartialArg::Value(self.eval_expr(e, env)?)));
+                    }
+                }
+                if any_hole {
+                    return self.make_partial(f, pos_slots, kw_slots, line);
+                }
+                let mut vals = Vec::with_capacity(pos_slots.len());
+                for slot in pos_slots {
+                    if let PartialArg::Value(v) = slot {
+                        vals.push(v);
+                    }
+                }
+                if kw_slots.is_empty() {
+                    self.call_value(f, vals, line)
+                } else {
+                    let mut kws = Vec::with_capacity(kw_slots.len());
+                    for (name, slot) in kw_slots {
+                        if let PartialArg::Value(v) = slot {
+                            kws.push((name, v));
+                        }
+                    }
+                    self.dispatch_call_kw(f, &vals, &kws, line)
+                }
+            }
+            ExprKind::Placeholder => {
+                Err(self.fail_at(line, "'_' placeholder is only allowed as a call argument"))
             }
             ExprKind::Attr { object, name } => {
                 let obj = self.eval_expr(object, env)?;
