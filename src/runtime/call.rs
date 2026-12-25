@@ -478,8 +478,92 @@ impl Runtime {
         self.check_return_value(def, value, line)
     }
 
-    fn call_partial(&mut self, p: &Partial, incoming_pos: Vec<PartialArg>, incoming_kw: Vec<(Sym, PartialArg)>, line: usize) -> ExecResult<Value> {
-        todo!()
+    fn call_partial(
+        &mut self,
+        p: &Partial,
+        incoming_pos: Vec<PartialArg>,
+        incoming_kw: Vec<(Sym, PartialArg)>,
+        line: usize,
+    ) -> ExecResult<Value> {
+        let mut pos = p.pos.clone();
+        let mut kw = p.kw.clone();
+        let mut next_hole = 0usize;
+        for slot in incoming_pos {
+            let mut found = None;
+            for i in next_hole..pos.len() {
+                if matches!(pos[i], PartialArg::Hole) {
+                    found = Some(i);
+                    break;
+                }
+            }
+            match found {
+                Some(i) => {
+                    next_hole = i + 1;
+                    if let PartialArg::Value(v) = slot {
+                        pos[i] = PartialArg::Value(v);
+                    }
+                }
+                None => pos.push(slot),
+            }
+        }
+        if !incoming_kw.is_empty() {
+            let info = Self::partial_callee_info(&p.callee);
+            for (name, slot) in incoming_kw {
+                self.merge_partial_keyword(&p.callee, &mut pos, &mut kw, &info, name, slot, line)?;
+            }
+        }
+        let has_hole = pos.iter().any(|s| matches!(s, PartialArg::Hole))
+            || kw.iter().any(|(_, s)| matches!(s, PartialArg::Hole));
+        if has_hole {
+            return Ok(Value::Partial(Rc::new(Partial {
+                callee: p.callee.clone(),
+                pos,
+                kw,
+            })));
+        }
+        while matches!(pos.last(), Some(PartialArg::Unset)) {
+            pos.pop();
+        }
+        let has_internal_unset = pos.iter().any(|s| matches!(s, PartialArg::Unset));
+        let mut kws: Vec<(Sym, Value)> = Vec::new();
+        for (name, slot) in kw {
+            if let PartialArg::Value(v) = slot {
+                kws.push((name, v));
+            }
+        }
+        let mut vals: Vec<Value> = Vec::with_capacity(pos.len());
+        if !has_internal_unset {
+            for slot in pos {
+                if let PartialArg::Value(v) = slot {
+                    vals.push(v);
+                }
+            }
+        } else {
+            let Some((names, _)) = Self::partial_callee_info(&p.callee) else {
+                return Err(self.fail_at(line, "cannot bind partial function arguments"));
+            };
+            let mut prefix_open = true;
+            for (i, slot) in pos.into_iter().enumerate() {
+                match slot {
+                    PartialArg::Unset => prefix_open = false,
+                    PartialArg::Hole => {}
+                    PartialArg::Value(v) => {
+                        if prefix_open {
+                            vals.push(v);
+                        } else if let Some(name) = names.get(i) {
+                            kws.push((*name, v));
+                        } else {
+                            return Err(self.fail_at(line, "cannot bind partial function arguments"));
+                        }
+                    }
+                }
+            }
+        }
+        if kws.is_empty() {
+            self.call_value(p.callee.clone(), vals, line)
+        } else {
+            self.dispatch_call_kw(p.callee.clone(), &vals, &kws, line)
+        }
     }
 
     pub(super) fn call_function_kw(&mut self, f: &Rc<Function>, bound_self: Option<Rc<RefCell<Instance>>>, pos: &[Value], kw: &[(Sym, Value)], line: usize) -> ExecResult<Value> {
