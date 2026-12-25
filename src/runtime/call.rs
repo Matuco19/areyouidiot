@@ -271,23 +271,37 @@ impl Runtime {
                     format!("function '{}' missing argument '{}'", def.name, param.name),
                 ));
             };
-            match &param.ty {
-                Some(ty) => call_env
-                    .define(param.name, value, Some(ty.clone()))
-                    .map_err(|e| self.fail_at(line, format!("in call to '{}': {}", def.name, e)))?,
-                None => call_env.define_untyped(param.name, value),
+            if param.variadic {
+                if let Some(ty) = &param.ty {
+                    if let Value::Array(arr) = &value {
+                        let mut items = arr.borrow_mut();
+                        for slot in items.iter_mut() {
+                            if !matches!((ty, &*slot), (TypeAnn::I64, Value::Int(_))) {
+                                let old = std::mem::replace(slot, Value::Null);
+                                *slot = coerce_value(old, ty).map_err(|e| {
+                                    self.fail_at(
+                                        line,
+                                        format!(
+                                            "in call to '{}': {} for variable '{}'",
+                                            def.name, e, param.name.as_str()
+                                        ),
+                                    )
+                                })?;
+                            }
+                        }
+                    }
+                }
+                call_env.define_untyped(param.name, value);
+            } else {
+                match &param.ty {
+                    Some(ty) => call_env
+                        .define(param.name, value, Some(ty.clone()))
+                        .map_err(|e| self.fail_at(line, format!("in call to '{}': {}", def.name, e)))?,
+                    None => call_env.define_untyped(param.name, value),
+                }
             }
         }
-
-        let body_result = self.exec_stmts(&def.body, call_env);
-        let value = match body_result {
-            Ok(()) => Value::Null,
-            Err(Signal::Return(v)) => v,
-            Err(Signal::Break) => return Err(self.fail_at(line, "'break' outside loop")),
-            Err(Signal::Continue) => return Err(self.fail_at(line, "'continue' outside loop")),
-            Err(e) => return Err(e),
-        };
-        self.check_return_value(def, value, line)
+        self.run_function_body(f, call_env, line)
     }
 
     pub(super) fn call_function_inner(&mut self, f: &Rc<Function>, bound_self: Option<Rc<RefCell<Instance>>>, args: &[Value], line: usize) -> ExecResult<Value> {
