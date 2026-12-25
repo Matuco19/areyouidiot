@@ -566,7 +566,159 @@ impl Runtime {
         }
     }
 
-    pub(super) fn call_function_kw(&mut self, f: &Rc<Function>, bound_self: Option<Rc<RefCell<Instance>>>, pos: &[Value], kw: &[(Sym, Value)], line: usize) -> ExecResult<Value> {
-        todo!()
+    pub(super) fn call_function_kw(
+        &mut self,
+        f: &Rc<Function>,
+        bound_self: Option<Rc<RefCell<Instance>>>,
+        pos: &[Value],
+        kw: &[(Sym, Value)],
+        line: usize,
+    ) -> ExecResult<Value> {
+        if kw.is_empty() {
+            return self.call_function_slice(f, bound_self, pos, line);
+        }
+        if self.call_depth >= self.max_call_depth {
+            return Err(self.fail_at(line, format!("maximum recursion depth ({}) exceeded", self.max_call_depth)));
+        }
+        self.call_depth += 1;
+        let saved_loop = std::mem::replace(&mut self.loop_depth, 0);
+        self.fn_depth += 1;
+        let call_env = self.take_scope(&f.closure);
+        let result = self.call_function_body_kw(f, bound_self, pos, kw, &call_env, line);
+        if call_env.is_unique() {
+            self.scope_pool.push(call_env);
+        }
+        self.fn_depth -= 1;
+        self.loop_depth = saved_loop;
+        self.call_depth -= 1;
+        result
+    }
+
+    pub(super) fn call_function_body_kw(
+        &mut self,
+        f: &Rc<Function>,
+        bound_self: Option<Rc<RefCell<Instance>>>,
+        pos: &[Value],
+        kw: &[(Sym, Value)],
+        call_env: &Env,
+        line: usize,
+    ) -> ExecResult<Value> {
+        let def = &f.def;
+        let offset = usize::from(bound_self.is_some());
+        let has_var = def.params.last().map_or(false, |p| p.variadic);
+        let fixed_count = def.params.len() - usize::from(has_var);
+        let user_fixed = fixed_count.saturating_sub(offset);
+        let total = pos.len() + offset;
+        if !has_var && total > def.params.len() {
+            return Err(self.fail_at(
+                line,
+                format!(
+                    "function '{}' takes at most {} argument(s), got {}",
+                    def.name,
+                    def.params.len(),
+                    total
+                ),
+            ));
+        }
+        let mut assigned: Vec<Option<Value>> = vec![None; def.params.len()];
+        if offset == 1 {
+            assigned[0] = Some(Value::Instance(bound_self.as_ref().unwrap().clone()));
+        }
+        for (i, v) in pos.iter().take(user_fixed).enumerate() {
+            assigned[offset + i] = Some(v.clone());
+        }
+        if has_var && pos.len() > user_fixed {
+            assigned[fixed_count] = Some(Value::array(pos[user_fixed..].to_vec()));
+        }
+        for (name, value) in kw {
+            let Some(idx) = (offset..def.params.len()).find(|&i| def.params[i].name == *name) else {
+                return Err(self.fail_at(
+                    line,
+                    format!(
+                        "function '{}' got an unexpected keyword argument '{}'",
+                        def.name,
+                        name.as_str()
+                    ),
+                ));
+            };
+            if def.params[idx].variadic {
+                return Err(self.fail_at(
+                    line,
+                    format!(
+                        "function '{}' variadic parameter '{}' cannot be given by keyword",
+                        def.name,
+                        name.as_str()
+                    ),
+                ));
+            }
+            if assigned[idx].is_some() {
+                return Err(self.fail_at(
+                    line,
+                    format!(
+                        "function '{}' got multiple values for argument '{}'",
+                        def.name,
+                        name.as_str()
+                    ),
+                ));
+            }
+            assigned[idx] = Some(value.clone());
+        }
+        for (i, param) in def.params.iter().enumerate() {
+            let mut value = match assigned[i].take() {
+                Some(v) => v,
+                None if param.variadic => Value::array(Vec::new()),
+                None => match &param.default {
+                    Some(default) => self.eval_expr(default, &f.closure)?,
+                    None => {
+                        return Err(self.fail_at(
+                            line,
+                            format!("function '{}' missing argument '{}'", def.name, param.name),
+                        ));
+                    }
+                },
+            };
+            if param.variadic {
+                if let Some(ty) = &param.ty {
+                    if let Value::Array(arr) = &value {
+                        let mut items = arr.borrow_mut();
+                        for slot in items.iter_mut() {
+                            if !matches!((ty, &*slot), (TypeAnn::I64, Value::Int(_))) {
+                                let old = std::mem::replace(slot, Value::Null);
+                                *slot = coerce_value(old, ty).map_err(|e| {
+                                    self.fail_at(
+                                        line,
+                                        format!(
+                                            "in call to '{}': {} for variable '{}'",
+                                            def.name, e, param.name.as_str()
+                                        ),
+                                    )
+                                })?;
+                            }
+                        }
+                    }
+                }
+                call_env.define_untyped(param.name, value);
+            } else {
+                match &param.ty {
+                    Some(ty) => {
+                        if !matches!((ty, &value), (TypeAnn::I64, Value::Int(_))) {
+                            value = coerce_value(value, ty).map_err(|e| {
+                                self.fail_at(
+                                    line,
+                                    format!(
+                                        "in call to '{}': {} for variable '{}'",
+                                        def.name, e, param.name.as_str()
+                                    ),
+                                )
+                            })?;
+                        }
+                        call_env.define_untyped(param.name, value);
+                    }
+                    None => call_env.define_untyped(param.name, value),
+                }
+            }
+        }
+
+        self.run_function_body(f, call_env, line)
     }
 }
