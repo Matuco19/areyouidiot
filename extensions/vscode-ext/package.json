@@ -1,0 +1,38 @@
+{
+  "name": "neutronscript-syntax",
+  "displayName": "NeutronScript Extension",
+  "description": "Syntax highlighting for the NeutronScript",
+  "version": "0.8.0",
+  "publisher": "Matuco19",
+  "engines": {
+    "vscode": "^1.30.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "nnsp",
+        "aliases": [
+          "neutronscript",
+          "nnsp",
+          "NeutronScript",
+          "NNSP",
+          "neutrons"
+        ],
+        "extensions": [
+          ".nnsp"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "nnsp",
+        "scopeName": "source.nnsp",
+        "path": "./syntaxes/nnsp.tmLanguage.json"
+      }
+    ]
+  }
+}

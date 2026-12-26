@@ -15,6 +15,16 @@ match(value)[
     _  = print("other value")
 ]
 
+kind = match(value)[
+    int = [
+        label = "number"
+        print("its a ${label}")
+        label
+    ],
+    _ = "other"
+]
+print(kind)
+
 x = 12
 
 if[match(x)[int]][

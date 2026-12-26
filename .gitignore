@@ -1,3 +1,6 @@
-/target
+target
 ptfc.txt
 /test.ayi
+.vscode
+node_modules
+builds
