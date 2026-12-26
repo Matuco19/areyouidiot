@@ -2,8 +2,8 @@ use crate::runtime::{Runtime, ExecResult};
 use crate::value::*;
 use std::env;
 use std::rc::Rc;
-use super::super::helpers::{NativeEntry, set_functions, exact, arity, want_int, want_str};
-use std::io::Write;
+use super::super::helpers::{NativeEntry, set_functions, exact, arity, want_int, want_str, nf};
+use std::io::{Write, IsTerminal};
 use std::path::{Path, PathBuf};
 use std::fs;
 
@@ -16,6 +16,7 @@ pub(super) fn build(rt: &Runtime) -> Rc<Module> {
     m.set("sep", Value::str(std::path::MAIN_SEPARATOR.to_string()));
     m.set("linesep", Value::str(if cfg!(windows) { "\r\n" } else { "\n" }));
     m.set("interpreter", Value::Module(interpreter_module()));
+    m.set("stdout", Value::Module(stdout_module()));
     let funcs: &[NativeEntry] = &[
         ("getcwd", os_getcwd),
         ("exit", os_exit),
@@ -48,6 +49,14 @@ fn interpreter_module() -> Rc<Module> {
     let m = Module::new("os.interpreter");
     m.set("version", Value::str(env!("CARGO_PKG_VERSION")));
     m.set("name", Value::str("areyouidiot"));
+    m
+}
+
+fn stdout_module() -> Rc<Module> {
+    let m = Module::new("os.stdout");
+    m.set("flush", nf("os.stdout.flush", stdout_flush));
+    m.set("isatty", nf("os.stdout.isatty", stdout_isatty));
+    m.set("write", nf("os.stdout.write", stdout_write));
     m
 }
 
@@ -227,4 +236,27 @@ fn os_cpu_count(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
 fn os_temp(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     exact(rt, "os.temp", &args, 0)?;
     Ok(Value::str(env::temp_dir().to_string_lossy().into_owned()))
+}
+
+fn stdout_flush(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.stdout.flush", &args, 0)?;
+    std::io::stdout()
+        .flush()
+        .map_err(|e| rt.fail(format!("os.stdout.flush: {}", e)))?;
+    Ok(Value::Null)
+}
+
+fn stdout_isatty(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.stdout.isatty", &args, 0)?;
+    Ok(Value::Bool(std::io::stdout().is_terminal()))
+}
+
+fn stdout_write(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.stdout.write", &args, 1)?;
+    let s = want_str(rt, &args[0], "text")?;
+    let mut out = std::io::stdout().lock();
+    out.write_all(s.as_bytes())
+        .and_then(|_| out.flush())
+        .map_err(|e| rt.fail(format!("os.stdout.write: {}", e)))?;
+    Ok(Value::Int(s.chars().count() as i64))
 }
