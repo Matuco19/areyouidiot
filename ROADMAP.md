@@ -21,7 +21,7 @@
 - [x] partial function application
 - [ ] private contents
 - [ ] Add decorators and annotations
-- [ ] Add "unless" keyword
+- [x] Add "unless" keyword
 - [ ] Add builtin decorators
 - [ ] Optimize BigInt implementation
 - [ ] Add iterators & generators

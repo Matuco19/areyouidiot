@@ -231,6 +231,7 @@ impl Parser {
             TokenKind::Fn if matches!(self.peek_kind_at(1), TokenKind::Colon) => self.parse_fn_decl(line),
             TokenKind::Class => self.parse_class(line),
             TokenKind::If => self.parse_if_stmt(line),
+            TokenKind::Unless => self.parse_unless_stmt(line),
             TokenKind::For => self.parse_for(line),
             TokenKind::While => self.parse_while(line),
             TokenKind::Try => self.parse_try(line),
@@ -586,6 +587,30 @@ impl Parser {
             }
         }
         stmts
+    }
+
+    pub(super) fn parse_unless_stmt(&mut self, line: usize) -> Result<Stmt, ParseError> {
+        self.bump();
+        let cond = self.parse_cond_bracket()?;
+        let body = self.parse_block()?;
+        let save = self.pos;
+        self.skip_clause_junk();
+        if matches!(self.peek_kind(), TokenKind::Else) {
+            self.bump();
+            self.skip_newlines();
+            let else_body = if matches!(self.peek_kind(), TokenKind::If) {
+                let nested_line = self.line();
+                vec![self.parse_if_stmt(nested_line)?]
+            } else {
+                self.parse_block()?
+            };
+            return Ok(Stmt {
+                kind: StmtKind::Unless { cond, body, else_body: Some(else_body) },
+                line,
+            });
+        }
+        self.pos = save;
+        Ok(Stmt { kind: StmtKind::Unless { cond, body, else_body: None }, line })
     }
 
 }

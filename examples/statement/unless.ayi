@@ -1,0 +1,7 @@
+a, b = 1, 2
+
+unless[a > b] [
+  print("a is not greater than b")
+], else [
+  print("a is greater than b")
+]

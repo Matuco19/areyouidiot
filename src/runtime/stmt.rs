@@ -224,6 +224,15 @@ impl Runtime {
                 }
                 Ok(())
             }
+            StmtKind::Unless { cond, body, else_body } => {
+                if !self.eval_expr(cond, env)?.truthy() {
+                    return self.exec_stmts(body, env);
+                }
+                if let Some(body) = else_body {
+                    self.exec_stmts(body, env)?;
+                }
+                Ok(())
+            }
             StmtKind::For { targets, iter, body } => {
                 if targets.len() == 1 {
                     if let Target::Name { name, ty: None } = &targets[0] {

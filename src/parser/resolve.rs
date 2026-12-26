@@ -125,6 +125,13 @@ fn resolve_stmts(stmts: &mut [Stmt], params: &[(Sym, u16)]) {
                     resolve_stmts(body, params);
                 }
             }
+            StmtKind::Unless { cond, body, else_body } => {
+                resolve_expr(cond, params);
+                resolve_stmts(body, params);
+                if let Some(body) = else_body {
+                    resolve_stmts(body, params);
+                }
+            }
             StmtKind::For { iter, body, .. } => {
                 resolve_expr(iter, params);
                 resolve_stmts(body, params);
