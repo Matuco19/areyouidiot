@@ -24,7 +24,7 @@ pub(super) fn build(_rt: &Runtime) -> Rc<Module> {
     m.set("now", nf("time.now", time_now));
     m.set("sleep", nf("time.sleep", time_sleep));
     m.set("gmtime", nf("time.gmtime", time_gmtime));
-
+    m.set("localtime", nf("time.localtime", time_localtime));
     m
 }
 
@@ -160,4 +160,132 @@ fn time_gmtime(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         None => now_secs(rt, "time.gmtime")?,
     };
     Ok(parts_to_value(&utc_time(secs)))
+}
+
+#[cfg(unix)]
+fn local_parts(secs: i64) -> Option<TimeParts> {
+    use std::ffi::CStr;
+    use std::os::raw::{c_char, c_int, c_long};
+
+    #[repr(C)]
+    struct Tm {
+        tm_sec: c_int,
+        tm_min: c_int,
+        tm_hour: c_int,
+        tm_mday: c_int,
+        tm_mon: c_int,
+        tm_year: c_int,
+        tm_wday: c_int,
+        tm_yday: c_int,
+        tm_isdst: c_int,
+        tm_gmtoff: c_long,
+        tm_zone: *const c_char,
+    }
+
+    extern "C" {
+        fn localtime_r(timep: *const c_long, result: *mut Tm) -> *mut Tm;
+    }
+
+    let t = secs as c_long;
+    let mut tm: Tm = unsafe { std::mem::zeroed() };
+    let result = unsafe { localtime_r(&t, &mut tm) };
+    if result.is_null() {
+        return None;
+    }
+    let raw_wday = tm.tm_wday.clamp(0, 6);
+    let weekday = if raw_wday == 0 { 6 } else { (raw_wday - 1) as u32 };
+    let zone = if tm.tm_zone.is_null() {
+        None
+    } else {
+        unsafe { CStr::from_ptr(tm.tm_zone) }
+            .to_str()
+            .ok()
+            .map(|s| s.to_string())
+    };
+    Some(TimeParts {
+        year: tm.tm_year as i64 + 1900,
+        month: (tm.tm_mon + 1).clamp(1, 12) as u32,
+        day: tm.tm_mday.clamp(1, 31) as u32,
+        hour: tm.tm_hour.clamp(0, 23) as u32,
+        minute: tm.tm_min.clamp(0, 59) as u32,
+        second: tm.tm_sec.clamp(0, 60) as u32,
+        weekday,
+        yearday: (tm.tm_yday + 1).clamp(1, 366) as u32,
+        isdst: tm.tm_isdst > 0,
+        utc_offset: tm.tm_gmtoff as i64,
+        zone,
+    })
+}
+
+#[cfg(windows)]
+fn local_parts(secs: i64) -> Option<TimeParts> {
+    #[repr(C)]
+    struct Tm {
+        tm_sec: i32,
+        tm_min: i32,
+        tm_hour: i32,
+        tm_mday: i32,
+        tm_mon: i32,
+        tm_year: i32,
+        tm_wday: i32,
+        tm_yday: i32,
+        tm_isdst: i32,
+    }
+
+    extern "system" {
+        fn _localtime64_s(tm: *mut Tm, time: *const i64) -> i32;
+    }
+
+    let mut tm: Tm = unsafe { std::mem::zeroed() };
+    let rc = unsafe { _localtime64_s(&mut tm, &secs) };
+    if rc != 0 {
+        return None;
+    }
+    let raw_wday = tm.tm_wday.clamp(0, 6);
+    let weekday = if raw_wday == 0 { 6 } else { (raw_wday - 1) as u32 };
+    let parts = TimeParts {
+        year: tm.tm_year as i64 + 1900,
+        month: (tm.tm_mon + 1).clamp(1, 12) as u32,
+        day: tm.tm_mday.clamp(1, 31) as u32,
+        hour: tm.tm_hour.clamp(0, 23) as u32,
+        minute: tm.tm_min.clamp(0, 59) as u32,
+        second: tm.tm_sec.clamp(0, 60) as u32,
+        weekday,
+        yearday: (tm.tm_yday + 1).clamp(1, 366) as u32,
+        isdst: tm.tm_isdst > 0,
+        utc_offset: 0,
+        zone: None,
+    };
+    let offset = epoch_from_parts(&parts) - secs;
+    Some(TimeParts { utc_offset: offset, ..parts })
+}
+
+#[cfg(windows)]
+fn epoch_from_parts(p: &TimeParts) -> i64 {
+    let y = if p.month <= 2 { p.year - 1 } else { p.year };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = y - era * 400;
+    let mp = if p.month > 2 { p.month as i64 - 3 } else { p.month as i64 + 9 };
+    let doy = (153 * mp + 2) / 5 + p.day as i64 - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146_097 + doe - 719_468;
+    days * 86_400 + p.hour as i64 * 3600 + p.minute as i64 * 60 + p.second as i64
+}
+
+#[cfg(not(any(unix, windows)))]
+fn local_parts(_secs: i64) -> Option<TimeParts> {
+    None
+}
+
+fn local_time(secs: i64) -> TimeParts {
+    local_parts(secs).unwrap_or_else(|| parts_from_epoch(secs, 0, false, Some("UTC".to_string())))
+}
+
+fn time_localtime(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "time.localtime", &args, 0, 1)?;
+    let secs = match args.first() {
+        Some(v) => epoch_arg(rt, v, "time.localtime")?,
+        None => now_secs(rt, "time.localtime")?,
+    };
+    Ok(parts_to_value(&local_time(secs)))
 }
