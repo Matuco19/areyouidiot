@@ -1,0 +1,103 @@
+{
+  "name": "areyouidiot",
+  "scopeName": "source.ayi",
+  "fileTypes": ["ayi"],
+  "patterns": [
+    { "include": "#comment" },
+    { "include": "#string" },
+    { "include": "#function-declaration" },
+    { "include": "#class-declaration" },
+    { "include": "#constants" },
+    { "include": "#keywords" },
+    { "include": "#types" },
+    { "include": "#builtins" },
+    { "include": "#numbers" },
+    { "include": "#operators" },
+    { "include": "#punctuation" },
+    { "include": "#identifiers" }
+  ],
+  "repository": {
+    "comment": {
+      "patterns": [
+        {
+          "name": "comment.block.ayi",
+          "begin": "<#",
+          "end": "#>"
+        },
+        {
+          "name": "comment.line.number-sign.ayi",
+          "match": "!#.*$"
+        }
+      ]
+    },
+    "string": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.ayi",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            { "name": "constant.character.escape.ayi", "match": "\\\\." },
+            { "name": "meta.interpolation.ayi", "match": "\\$\\{[^}]*\\}" }
+          ]
+        },
+        {
+          "name": "string.quoted.single.ayi",
+          "begin": "'",
+          "end": "'",
+          "patterns": [
+            { "name": "constant.character.escape.ayi", "match": "\\\\." },
+            { "name": "meta.interpolation.ayi", "match": "\\$\\{[^}]*\\}" }
+          ]
+        }
+      ]
+    },
+    "function-declaration": {
+      "match": "\\b(fn)\\s*(:)\\s*([A-Za-z_][A-Za-z0-9_]*)",
+      "captures": {
+        "1": { "name": "keyword.control.ayi" },
+        "2": { "name": "punctuation.separator.colon.ayi" },
+        "3": { "name": "entity.name.function.ayi" }
+      }
+    },
+    "class-declaration": {
+      "match": "\\b(class)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+      "captures": {
+        "1": { "name": "keyword.control.ayi" },
+        "2": { "name": "entity.name.type.class.ayi" }
+      }
+    },
+    "constants": {
+      "name": "constant.language.ayi",
+      "match": "\\b(?:true|false|null)\\b"
+    },
+    "keywords": {
+      "name": "keyword.control.ayi",
+      "match": "\\b(?:import|as|if|unless|elif|else|for|in|while|try|catch|finally|throw|fn|class|return|break|continue|and|or|not|match)\\b"
+    },
+    "types": {
+      "name": "support.type.ayi",
+      "match": "\\b(?:i128|u128|i64|i32|i16|i8|u64|u32|u16|u8|f64|f32|f16|f8|bigint|string|float|bool|str|array|list|dict|any|int)\\b"
+    },
+    "builtins": {
+      "name": "support.function.builtin.ayi",
+      "match": "\\b(?:print|len|str|repr|int|float|bigint|round|bool|type|range|abs|min|max|sum|sorted|reversed|enumerate|zip|map|filter|reduce|any|all|dict|input|assert|ord|chr)\\b"
+    },
+    "numbers": {
+      "name": "constant.numeric.ayi",
+      "match": "\\b(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|[0-9][0-9_]*(?:\\.[0-9][0-9_]*)?(?:[eE][+-]?[0-9_]+)?)[nN]?\\b"
+    },
+    "operators": {
+      "name": "keyword.operator.ayi",
+      "match": "\\*\\*=|//=|==|!=|<=|>=|<<|>>|&&|\\|\\||\\*\\*|//|\\+=|-=|\\*=|/=|%=|[-+*/%=<>&|^~!]"
+    },
+    "punctuation": {
+      "name": "punctuation.ayi",
+      "match": "[()\\[\\]{}.,:]"
+    },
+    "identifiers": {
+      "name": "variable.other.ayi",
+      "match": "[A-Za-z_][A-Za-z0-9_]*"
+    }
+  }
+}

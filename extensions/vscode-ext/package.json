@@ -1,9 +1,10 @@
 {
-  "name": "neutronscript-syntax",
-  "displayName": "NeutronScript Extension",
-  "description": "Syntax highlighting for the NeutronScript",
-  "version": "0.8.0",
+  "name": "areyouidiot-syntax",
+  "displayName": "areyou(an)idiot(?) Extension",
+  "description": "Syntax highlighting for the areyouidiot",
+  "version": "0.1.0",
   "publisher": "Matuco19",
+  "repository": "https://github.com/Matuco19/areyouidiot",
   "engines": {
     "vscode": "^1.30.0"
   },
@@ -13,25 +14,24 @@
   "contributes": {
     "languages": [
       {
-        "id": "nnsp",
+        "id": "ayi",
         "aliases": [
-          "neutronscript",
-          "nnsp",
-          "NeutronScript",
-          "NNSP",
-          "neutrons"
+          "areyou(an)idiot(?)",
+          "ayi",
+          "areyouidiot",
+          "AYI"
         ],
         "extensions": [
-          ".nnsp"
+          ".ayi"
         ],
         "configuration": "./language-configuration.json"
       }
     ],
     "grammars": [
       {
-        "language": "nnsp",
-        "scopeName": "source.nnsp",
-        "path": "./syntaxes/nnsp.tmLanguage.json"
+        "language": "ayi",
+        "scopeName": "source.ayi",
+        "path": "./syntaxes/ayi.tmLanguage.json"
       }
     ]
   }
