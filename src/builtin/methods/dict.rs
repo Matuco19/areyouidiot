@@ -73,6 +73,22 @@ pub(super) fn call(rt: &mut Runtime, d: &Rc<std::cell::RefCell<Dict>>, name: &st
             }
             Ok(Value::Null)
         }
+        "clear" => {
+            exact(rt, "dict.clear", &args, 0)?;
+            d.borrow_mut().clear();
+            Ok(Value::Null)
+        }
+        "remove" => {
+            exact(rt, "dict.remove", &args, 1)?;
+            let key = key_from_value(&args[0]).map_err(|e| rt.fail(e))?;
+            d.borrow_mut()
+                .remove(&key)
+                .ok_or_else(|| rt.fail(format!("dict.remove: key {} not found", args[0].repr())))
+        }
+        "copy" => {
+            exact(rt, "dict.copy", &args, 0)?;
+            Ok(Value::dict(d.borrow().copy_dict()))
+        }
         _ => unreachable!(),
     })())
 }
