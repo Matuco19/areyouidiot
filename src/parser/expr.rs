@@ -622,9 +622,9 @@ impl Parser {
             });
         }
         self.skip_newlines();
-        let mut arms: Vec<(Pattern, Expr)> = Vec::new();
-        let first_body = self.parse_expr()?;
-        arms.push((first, first_body));
+        let mut arms: Vec<MatchArm> = Vec::new();
+        let first_body = self.parse_match_body()?;
+        arms.push(MatchArm { pattern: first, body: first_body });
         self.skip_newlines();
         while self.eat(&TokenKind::Comma) {
             self.skip_newlines();
@@ -634,9 +634,8 @@ impl Parser {
             let pat = self.parse_pattern()?;
             self.skip_newlines();
             self.expect(&TokenKind::Eq, "'=' after match pattern")?;
-            self.skip_newlines();
-            let body = self.parse_expr()?;
-            arms.push((pat, body));
+            let body = self.parse_match_body()?;
+            arms.push(MatchArm { pattern: pat, body });
             self.skip_newlines();
         }
         self.expect(&TokenKind::RBracket, "']' to close match arms")?;
@@ -646,6 +645,31 @@ impl Parser {
             kind: ExprKind::Match { subject: Box::new(subject), arms, int_dispatch },
             line,
         })
+    }
+
+    fn parse_match_body(&mut self) -> Result<MatchArmBody, ParseError> {
+        self.skip_newlines();
+        if matches!(self.peek_kind(), TokenKind::LBracket) {
+            let is_block = matches!(
+                self.peek_kind_at(1),
+                TokenKind::Newline
+                    | TokenKind::Return
+                    | TokenKind::Break
+                    | TokenKind::Continue
+                    | TokenKind::If
+                    | TokenKind::For
+                    | TokenKind::While
+                    | TokenKind::Throw
+                    | TokenKind::Try
+                    | TokenKind::Import
+                    | TokenKind::Class
+            ) || (matches!(self.peek_kind_at(1), TokenKind::Fn)
+                && matches!(self.peek_kind_at(2), TokenKind::Colon));
+            if is_block {
+                return Ok(MatchArmBody::Block(self.parse_block()?));
+            }
+        }
+        Ok(MatchArmBody::Expr(self.parse_expr()?))
     }
 
 }
@@ -660,13 +684,13 @@ pub(super) fn expr_into_target(expr: Expr) -> Result<Target, ParseError> {
     }
 }
 
-fn build_int_dispatch(arms: &[(Pattern, Expr)]) -> Option<HashMap<i64, usize>> {
+fn build_int_dispatch(arms: &[MatchArm]) -> Option<HashMap<i64, usize>> {
     if arms.len() < 8 {
         return None;
     }
     let mut map = HashMap::with_capacity(arms.len());
-    for (i, (pat, _)) in arms.iter().enumerate() {
-        match pat {
+    for (i, arm) in arms.iter().enumerate() {
+        match &arm.pattern {
             Pattern::Literal(Literal::Int(v)) => {
                 map.entry(*v).or_insert(i);
             }
