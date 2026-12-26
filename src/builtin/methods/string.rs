@@ -5,8 +5,8 @@ use std::rc::Rc;
 
 pub(super) const METHODS: &[&str] = &[
     "upper", "lower", "trim", "strip", "split", "replace", 
-    "contains", "starts_with", "join", "ends_with", "find", 
-    "slice", "chars", "repeat", "is_digit", "is_alpha",
+    "contains", "startsWith", "join", "endsWith", "find", 
+    "slice", "chars", "repeat", "isDigit", "isAlpha",
 ];
 
 pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) -> Option<ExecResult<Value>> {
@@ -58,8 +58,8 @@ pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) 
             let sub = want_str(rt, &args[0], "substring")?;
             Ok(Value::Bool(s.contains(&*sub)))
         }
-        "starts_with" => {
-            exact(rt, "str.starts_with", &args, 1)?;
+        "startsWith" => {
+            exact(rt, "str.startsWith", &args, 1)?;
             let sub = want_str(rt, &args[0], "prefix")?;
             Ok(Value::Bool(s.starts_with(&*sub)))
         }
@@ -84,8 +84,8 @@ pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) 
             }
             Ok(Value::str(out))
         }
-        "ends_with" => {
-            exact(rt, "str.ends_with", &args, 1)?;
+        "endsWith" => {
+            exact(rt, "str.endsWith", &args, 1)?;
             let sub = want_str(rt, &args[0], "suffix")?;
             Ok(Value::Bool(s.ends_with(&*sub)))
         }
@@ -113,12 +113,12 @@ pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) 
             }
             Ok(Value::str(s.repeat(n as usize)))
         }
-        "is_digit" => {
-            exact(rt, "str.is_digit", &args, 0)?;
+        "isDigit" => {
+            exact(rt, "str.isDigit", &args, 0)?;
             Ok(Value::Bool(!s.is_empty() && s.chars().all(|c| c.is_numeric())))
         }
-        "is_alpha" => {
-            exact(rt, "str.is_alpha", &args, 0)?;
+        "isAlpha" => {
+            exact(rt, "str.isAlpha", &args, 0)?;
             Ok(Value::Bool(!s.is_empty() && s.chars().all(|c| c.is_alphabetic())))
         }
         _ => unreachable!(),
