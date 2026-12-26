@@ -217,6 +217,24 @@ impl Compiler {
                 }
                 Some(())
             }
+            StmtKind::Unless { cond, body, else_body } => {
+                self.expr(cond)?;
+                let to_body = self.emit(Op::JumpIfFalse(0), cond.line as u32);
+                if let Some(else_body) = else_body {
+                    for s in else_body {
+                        self.stmt(s)?;
+                    }
+                }
+                let to_end = self.emit(Op::Jump(0), stmt.line as u32);
+                let body_start = self.ops.len();
+                self.patch(to_body, Op::JumpIfFalse(body_start));
+                for s in body {
+                    self.stmt(s)?;
+                }
+                let end = self.ops.len();
+                self.patch(to_end, Op::Jump(end));
+                Some(())
+            }
             _ => None,
         }
     }

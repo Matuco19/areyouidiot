@@ -261,6 +261,11 @@ pub enum StmtKind {
         branches: Vec<(Expr, Vec<Stmt>)>,
         else_body: Option<Vec<Stmt>>,
     },
+    Unless {
+        cond: Expr,
+        body: Vec<Stmt>,
+        else_body: Option<Vec<Stmt>>,
+    },
     For {
         targets: Vec<Target>,
         iter: Expr,

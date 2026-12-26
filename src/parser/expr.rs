@@ -657,6 +657,7 @@ impl Parser {
                     | TokenKind::Break
                     | TokenKind::Continue
                     | TokenKind::If
+                    | TokenKind::Unless
                     | TokenKind::For
                     | TokenKind::While
                     | TokenKind::Throw

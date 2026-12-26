@@ -57,6 +57,7 @@ pub(super) fn describe(kind: &TokenKind) -> String {
         TokenKind::For => "'for'".into(),
         TokenKind::In => "'in'".into(),
         TokenKind::While => "'while'".into(),
+        TokenKind::Unless => "'unless'".into(),
         TokenKind::Try => "'try'".into(),
         TokenKind::Catch => "'catch'".into(),
         TokenKind::Finally => "'finally'".into(),
