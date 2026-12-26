@@ -15,6 +15,7 @@ pub(super) fn build(rt: &Runtime) -> Rc<Module> {
     m.set("argv", Value::array(rt.script_args.iter().map(Value::str).collect()));
     m.set("sep", Value::str(std::path::MAIN_SEPARATOR.to_string()));
     m.set("linesep", Value::str(if cfg!(windows) { "\r\n" } else { "\n" }));
+    m.set("interpreter", Value::Module(interpreter_module()));
     let funcs: &[NativeEntry] = &[
         ("getcwd", os_getcwd),
         ("exit", os_exit),
@@ -36,8 +37,17 @@ pub(super) fn build(rt: &Runtime) -> Rc<Module> {
         ("basename", os_basename),
         ("dirname", os_dirname),
         ("abspath", os_abspath),
+        ("cpuCount", os_cpu_count),
+        ("temp", os_temp),
     ];
     set_functions(&m, funcs);
+    m
+}
+
+fn interpreter_module() -> Rc<Module> {
+    let m = Module::new("os.interpreter");
+    m.set("version", Value::str(env!("CARGO_PKG_VERSION")));
+    m.set("name", Value::str("areyouidiot"));
     m
 }
 
@@ -206,4 +216,15 @@ fn os_abspath(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     };
     let cleaned = fs::canonicalize(&abs).unwrap_or(abs);
     Ok(Value::str(cleaned.to_string_lossy().into_owned()))
+}
+
+fn os_cpu_count(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.cpuCount", &args, 0)?;
+    let n = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
+    Ok(Value::Int(n as i64))
+}
+
+fn os_temp(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.temp", &args, 0)?;
+    Ok(Value::str(env::temp_dir().to_string_lossy().into_owned()))
 }
