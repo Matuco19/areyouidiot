@@ -66,8 +66,11 @@ fn resolve_expr(expr: &mut Expr, params: &[(Sym, u16)]) {
         ExprKind::MatchTest { subject, .. } => resolve_expr(subject, params),
         ExprKind::Match { subject, arms, .. } => {
             resolve_expr(subject, params);
-            for (_, body) in arms {
-                resolve_expr(body, params);
+            for arm in arms {
+                match &mut arm.body {
+                    MatchArmBody::Expr(body) => resolve_expr(body, params),
+                    MatchArmBody::Block(body) => resolve_stmts(body, params),
+                }
             }
         }
     }

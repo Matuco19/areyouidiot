@@ -151,6 +151,18 @@ pub enum Pattern {
     Str(Rc<str>),
 }
 
+#[derive(Clone, Debug)]
+pub enum MatchArmBody {
+    Expr(Expr),
+    Block(Vec<Stmt>),
+}
+
+#[derive(Clone, Debug)]
+pub struct MatchArm {
+    pub pattern: Pattern,
+    pub body: MatchArmBody,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AssignOp {
     Set,
@@ -209,7 +221,7 @@ pub enum ExprKind {
     MatchTest { subject: Box<Expr>, pattern: Pattern },
     Match {
         subject: Box<Expr>,
-        arms: Vec<(Pattern, Expr)>,
+        arms: Vec<MatchArm>,
         int_dispatch: Option<HashMap<i64, usize>>,
     },
 }
