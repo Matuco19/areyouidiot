@@ -1,0 +1,15 @@
+fn:printList(...args)[
+    for[arg in args][
+        print(arg)
+    ]
+    print(args)
+]
+printList(1, 2, 3, 4, 5)
+
+!# =========================
+
+fn:add(a, b, ...args)[
+    return a + b + sum(args)
+]
+
+print(add(1,2,3,4,9))

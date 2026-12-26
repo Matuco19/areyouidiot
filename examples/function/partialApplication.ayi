@@ -1,0 +1,38 @@
+!# define a simple function
+fn:add(a, b)[
+    return a + b
+]
+
+!# create a partial function by supplying the first argument
+add5 = add(5, _)
+print("5 + 10 =", add5(10))
+
+!# create a partial function by supplying the second argument
+add_to_10 = add(_, 10)
+print("7 + 10 =", add_to_10(7))
+
+!# a more complex example with more arguments
+fn:multiply_and_add(a, b, c)[
+    return a * b + c
+]
+
+!# create a partial function with one argument and two placeholders
+partial_mult_add = multiply_and_add(3, _, _)
+print("3 * 4 + 5 =", partial_mult_add(4, 5))
+
+!# create another partial function from the previous one
+partial_mult_add_2 = partial_mult_add(5, _)
+print("3 * 5 + 10 =", partial_mult_add_2(10))
+
+
+fn:log(level, message)[
+    print("[${level}] ${message}")
+]
+
+info = log("INFO", _)
+warn = log("WARN", _)
+error = log("ERROR", _)
+
+info("This is an informational message.")
+warn("This is a warning message.")
+error("This is an error message.")

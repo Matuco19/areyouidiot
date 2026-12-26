@@ -1,0 +1,6 @@
+fn:human(name:str="human1", age=19, genre:str="normal")[
+
+    print("Hello ${name}, ${age} years old and ${genre}")
+]
+
+human(age=41, name="Jong")
