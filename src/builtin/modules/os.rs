@@ -42,6 +42,7 @@ pub(super) fn build(rt: &Runtime) -> Rc<Module> {
         ("cpuCount", os_cpu_count),
         ("temp", os_temp),
         ("startFile", os_start_file),
+        ("isDebuggerPresent", os_is_debugger_present),
     ];
     set_functions(&m, funcs);
     m
@@ -292,4 +293,35 @@ fn os_start_file(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     let result = Command::new("xdg-open").arg(&*p).spawn();
     result.map_err(|e| rt.fail(format!("os.startFile('{}'): {}", p, e)))?;
     Ok(Value::Null)
+}
+
+fn os_is_debugger_present(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.isDebuggerPresent", &args, 0)?;
+    Ok(Value::Bool(debugger_present()))
+}
+
+#[cfg(target_os = "linux")]
+fn debugger_present() -> bool {
+    // linux exposes the tracing process id in /proc/self/status
+    if let Ok(status) = fs::read_to_string("/proc/self/status") {
+        for line in status.lines() {
+            if let Some(rest) = line.strip_prefix("TracerPid:") {
+                return rest.trim().parse::<i32>().map(|pid| pid != 0).unwrap_or(false);
+            }
+        }
+    }
+    false
+}
+
+#[cfg(windows)]
+fn debugger_present() -> bool {
+    extern "system" {
+        fn IsDebuggerPresent() -> i32;
+    }
+    unsafe { IsDebuggerPresent() != 0 }
+}
+
+#[cfg(not(any(target_os = "linux", windows)))]
+fn debugger_present() -> bool {
+    false
 }
