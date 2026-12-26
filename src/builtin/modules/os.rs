@@ -2,10 +2,11 @@ use crate::runtime::{Runtime, ExecResult};
 use crate::value::*;
 use std::env;
 use std::rc::Rc;
-use super::super::helpers::{NativeEntry, set_functions, exact, arity, want_int, want_str, nf};
+use super::super::helpers::{NativeEntry, set_functions, exact, arity, want_int, want_str, nf, collect_iterable};
 use std::io::{Write, IsTerminal};
 use std::path::{Path, PathBuf};
 use std::fs;
+use std::process::Command;
 
 pub(super) fn build(rt: &Runtime) -> Rc<Module> {
     let m = Module::new("os");
@@ -40,6 +41,7 @@ pub(super) fn build(rt: &Runtime) -> Rc<Module> {
         ("abspath", os_abspath),
         ("cpuCount", os_cpu_count),
         ("temp", os_temp),
+        ("startFile", os_start_file),
     ];
     set_functions(&m, funcs);
     m
@@ -57,6 +59,7 @@ fn stdout_module() -> Rc<Module> {
     m.set("flush", nf("os.stdout.flush", stdout_flush));
     m.set("isatty", nf("os.stdout.isatty", stdout_isatty));
     m.set("write", nf("os.stdout.write", stdout_write));
+    m.set("writelines", nf("os.stdout.writelines", stdout_writelines));
     m
 }
 
@@ -259,4 +262,34 @@ fn stdout_write(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         .and_then(|_| out.flush())
         .map_err(|e| rt.fail(format!("os.stdout.write: {}", e)))?;
     Ok(Value::Int(s.chars().count() as i64))
+}
+
+fn stdout_writelines(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.stdout.writelines", &args, 1)?;
+    let items = collect_iterable(rt, &args[0])?;
+    let mut buffer = String::new();
+    for item in &items {
+        buffer.push_str(&want_str(rt, item, "os.stdout.writelines item")?);
+    }
+    let mut out = std::io::stdout().lock();
+    out.write_all(buffer.as_bytes())
+        .and_then(|_| out.flush())
+        .map_err(|e| rt.fail(format!("os.stdout.writelines: {}", e)))?;
+    Ok(Value::Null)
+}
+
+fn os_start_file(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.startFile", &args, 1)?;
+    let p = want_str(rt, &args[0], "path")?;
+    if !Path::new(&*p).exists() {
+        return Err(rt.fail(format!("os.startFile('{}'): path does not exist", p)));
+    }
+    #[cfg(windows)]
+    let result = Command::new("cmd").args(["/C", "start", "", &*p]).spawn();
+    #[cfg(target_os = "macos")]
+    let result = Command::new("open").arg(&*p).spawn();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let result = Command::new("xdg-open").arg(&*p).spawn();
+    result.map_err(|e| rt.fail(format!("os.startFile('{}'): {}", p, e)))?;
+    Ok(Value::Null)
 }
