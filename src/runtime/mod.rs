@@ -1,4 +1,4 @@
-use crate::ast::{BinOp, Stmt, StmtKind};
+use crate::ast::{BinOp, Stmt, StmtKind, MatchArmBody};
 use crate::value::{Env, Module, Value};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -169,6 +169,27 @@ impl Runtime {
             }
         }
         Ok(())
+    }
+
+    pub(super) fn eval_match_body(&mut self, body: &MatchArmBody, env: &Env) -> ExecResult<Value> {
+        match body {
+            MatchArmBody::Expr(e) => self.eval_expr(e, env),
+            MatchArmBody::Block(stmts) => self.eval_block_value(stmts, env),
+        }
+    }
+
+    fn eval_block_value(&mut self, stmts: &[Stmt], env: &Env) -> ExecResult<Value> {
+        let Some((last, rest)) = stmts.split_last() else {
+            return Ok(Value::Null);
+        };
+        self.exec_stmts(rest, env)?;
+        match &last.kind {
+            StmtKind::Expr(e) => self.eval_expr(e, env),
+            _ => {
+                self.exec_stmt(last, env)?;
+                Ok(Value::Null)
+            }
+        }
     }
     
 }

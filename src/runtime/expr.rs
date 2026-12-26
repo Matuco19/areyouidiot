@@ -253,14 +253,14 @@ impl Runtime {
                 if let Some(map) = int_dispatch {
                     if let Value::Int(i) = &v {
                         if let Some(&idx) = map.get(i) {
-                            return self.eval_expr(&arms[idx].1, env);
+                            return self.eval_match_body(&arms[idx].body, env);
                         }
                     }
                     return Ok(Value::Null);
                 }
-                for (pattern, body) in arms {
-                    if pattern_matches(&v, pattern) {
-                        return self.eval_expr(body, env);
+                for arm in arms {
+                    if pattern_matches(&v, &arm.pattern) {
+                        return self.eval_match_body(&arm.body, env);
                     }
                 }
                 Ok(Value::Null)
