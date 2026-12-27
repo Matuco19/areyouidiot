@@ -3,7 +3,9 @@
 ## General
 
 - [ ] Make docs about it
-- [ ] Make an IDE extension primarily as a syntax highlighter (for now im thinking about making it for zed and vscode)
+- [ ] Add many examples
+- [ ] Improve Contributing guide with conventions, etc
+- [x] Make an IDE extension primarily as a syntax highlighter (for now im thinking about making it for zed and vscode)
 
 ## AYI v0.1
 
@@ -14,14 +16,20 @@
   - [x] Add os
   - [x] Add time
   - [ ] Add json
+  - [ ] Add regex
   - [x] Add math
+  - [ ] Add threads
+  - [ ] Add cutils
+  - [ ] Add paths
   - [ ] Add subprocess
   - [ ] Add winapi
 - [ ] Add list comprehensions
+- [ ] Add ternary operators
 - [x] partial function application
 - [ ] private contents
 - [ ] Add decorators and annotations
 - [x] Add "unless" keyword
+- [ ] Add interpolation formatting
 - [ ] Add builtin decorators
 - [ ] Optimize BigInt implementation
 - [ ] Add iterators & generators

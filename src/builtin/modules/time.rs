@@ -1,12 +1,21 @@
 use crate::runtime::{Runtime, ExecResult};
 use crate::value::*;
 use std::rc::Rc;
-use super::super::helpers::{exact, nf, arity};
+use super::super::helpers::{exact, nf, arity, want_str};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::fmt::Write as _;
 
 const WEEKDAYS_SHORT: [&str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS_SHORT: [&str; 12] = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+const WEEKDAYS_LONG: [&str; 7] = [
+    "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
+];
+const MONTHS_LONG: [&str; 12] = [
+    "January", "February", "March", "April", "May", "June", "July", "August", "September",
+    "October", "November", "December",
 ];
 
 #[derive(Clone)]
@@ -32,6 +41,7 @@ pub(super) fn build(_rt: &Runtime) -> Rc<Module> {
     m.set("localtime", nf("time.localtime", time_localtime));
     m.set("asctime", nf("time.asctime", time_asctime));
     m.set("ctime", nf("time.ctime", time_ctime));
+    m.set("strftime", nf("time.strftime", time_strftime));
     m
 }
 
@@ -425,4 +435,130 @@ fn time_ctime(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         None => now_secs(rt, "time.ctime")?,
     };
     Ok(Value::str(format_asctime(&local_time(secs))))
+}
+
+fn format_strftime(fmt: &str, p: &TimeParts) -> String {
+    let mut out = String::with_capacity(fmt.len() + 16);
+    let mut chars = fmt.chars();
+    while let Some(c) = chars.next() {
+        if c != '%' {
+            out.push(c);
+            continue;
+        }
+        let Some(d) = chars.next() else {
+            out.push('%');
+            break;
+        };
+        match d {
+            '%' => out.push('%'),
+            'Y' => {
+                if (0..10_000).contains(&p.year) {
+                    let _ = write!(out, "{:04}", p.year);
+                } else {
+                    let _ = write!(out, "{}", p.year);
+                }
+            }
+            'y' => {
+                let _ = write!(out, "{:02}", p.year.rem_euclid(100));
+            }
+            'm' => {
+                let _ = write!(out, "{:02}", p.month);
+            }
+            'd' => {
+                let _ = write!(out, "{:02}", p.day);
+            }
+            'e' => {
+                let _ = write!(out, "{:2}", p.day);
+            }
+            'H' => {
+                let _ = write!(out, "{:02}", p.hour);
+            }
+            'I' => {
+                let h = match p.hour % 12 {
+                    0 => 12,
+                    other => other,
+                };
+                let _ = write!(out, "{:02}", h);
+            }
+            'M' => {
+                let _ = write!(out, "{:02}", p.minute);
+            }
+            'S' => {
+                let _ = write!(out, "{:02}", p.second);
+            }
+            'p' => out.push_str(if p.hour < 12 { "AM" } else { "PM" }),
+            'a' => out.push_str(WEEKDAYS_SHORT[((p.weekday + 1) % 7) as usize]),
+            'A' => out.push_str(WEEKDAYS_LONG[((p.weekday + 1) % 7) as usize]),
+            'b' | 'h' => out.push_str(MONTHS_SHORT[(p.month - 1) as usize]),
+            'B' => out.push_str(MONTHS_LONG[(p.month - 1) as usize]),
+            'j' => {
+                let _ = write!(out, "{:03}", p.yearday);
+            }
+            'w' => {
+                let _ = write!(out, "{}", (p.weekday + 1) % 7);
+            }
+            'u' => {
+                let _ = write!(out, "{}", p.weekday + 1);
+            }
+            'z' => {
+                let sign = if p.utc_offset < 0 { '-' } else { '+' };
+                let abs = p.utc_offset.abs();
+                let _ = write!(out, "{}{:02}{:02}", sign, abs / 3600, (abs % 3600) / 60);
+            }
+            'Z' => {
+                if let Some(zone) = &p.zone {
+                    out.push_str(zone);
+                } else if p.utc_offset == 0 {
+                    out.push_str("UTC");
+                }
+            }
+            'c' => out.push_str(&format_asctime(p)),
+            'F' => {
+                let _ = write!(out, "{:04}-{:02}-{:02}", p.year, p.month, p.day);
+            }
+            'T' => {
+                let _ = write!(out, "{:02}:{:02}:{:02}", p.hour, p.minute, p.second);
+            }
+            'R' => {
+                let _ = write!(out, "{:02}:{:02}", p.hour, p.minute);
+            }
+            'D' | 'x' => {
+                let _ = write!(out, "{:02}/{:02}/{:02}", p.month, p.day, p.year.rem_euclid(100));
+            }
+            'X' => {
+                let _ = write!(out, "{:02}:{:02}:{:02}", p.hour, p.minute, p.second);
+            }
+            'r' => {
+                let h = match p.hour % 12 {
+                    0 => 12,
+                    other => other,
+                };
+                let _ = write!(
+                    out,
+                    "{:02}:{:02}:{:02} {}",
+                    h,
+                    p.minute,
+                    p.second,
+                    if p.hour < 12 { "AM" } else { "PM" }
+                );
+            }
+            't' => out.push('\t'),
+            'n' => out.push('\n'),
+            other => {
+                out.push('%');
+                out.push(other);
+            }
+        }
+    }
+    out
+}
+
+fn time_strftime(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "time.strftime", &args, 1, 2)?;
+    let fmt = want_str(rt, &args[0], "format")?;
+    let parts = match args.get(1) {
+        Some(v) => time_from_value(rt, v, "time.strftime")?,
+        None => local_time(now_secs(rt, "time.strftime")?),
+    };
+    Ok(Value::str(format_strftime(&fmt, &parts)))
 }
