@@ -231,6 +231,82 @@ impl FormatSpec {
         Ok(self.assemble(&sign, "", &body, group_step, true))
     }
 
+    fn format_int(&self, value: &Value) -> Result<String, String> {
+        if self.precision.is_some() {
+            return Err("precision is not allowed for integer formats".into());
+        }
+        let code = self.ty.unwrap_or('d');
+        let (negative, decimal) = match value {
+            Value::Int(i) => (*i < 0, i.unsigned_abs().to_string()),
+            Value::Bool(b) => (false, if *b { "1".to_string() } else { "0".to_string() }),
+            Value::Big(b) => {
+                let s = b.to_string();
+                match s.strip_prefix('-') {
+                    Some(rest) => (true, rest.to_string()),
+                    None => (false, s),
+                }
+            }
+            other => {
+                return Err(format!(
+                    "format code '{}' requires an integer, got '{}'",
+                    code,
+                    other.type_name()
+                ))
+            }
+        };
+        let base = match code {
+            'x' | 'X' => 16,
+            'o' => 8,
+            'b' => 2,
+            _ => 10,
+        };
+        let digits = if base == 10 {
+            decimal
+        } else if let Value::Big(b) = value {
+            big_to_radix(b, base, code == 'X')
+        } else {
+            let n: u128 = decimal
+                .parse()
+                .map_err(|_| "integer is too large to format".to_string())?;
+            match code {
+                'X' => format!("{:X}", n),
+                'x' => format!("{:x}", n),
+                'o' => format!("{:o}", n),
+                'b' => format!("{:b}", n),
+                _ => unreachable!(),
+            }
+        };
+        let prefix = match (code, self.alternate) {
+            ('x', true) => "0x",
+            ('X', true) => "0X",
+            ('o', true) => "0o",
+            ('b', true) => "0b",
+            _ => "",
+        };
+        let sign = if negative { "-".to_string() } else { self.sign_prefix() };
+        let group_step = match self.grouping {
+            None => 0,
+            Some(_) if base == 10 => 3,
+            Some('_') => 4,
+            Some(_) => return Err("',' grouping is not allowed for non-decimal integer formats".into()),
+        };
+        Ok(self.assemble(&sign, prefix, &digits, group_step, true))
+    }
+
+    pub fn format(&self, value: &Value) -> Result<String, String> {
+        match self.ty {
+            Some('d' | 'x' | 'X' | 'o' | 'b') => self.format_int(value),
+            Some('f' | 'F' | 'e' | 'E' | 'g' | 'G' | '%') => self.format_float(value),
+            Some('s') => self.format_text(&value.display()),
+            Some(code) => Err(format!("unknown format code '{}'", code)),
+            None => match value {
+                Value::Int(_) | Value::Big(_) => self.format_int(value),
+                Value::Float(_) => self.format_float(value),
+                _ => self.format_text(&value.display()),
+            },
+        }
+    }
+
 }
 
 fn align_of(c: char) -> Option<Align> {
