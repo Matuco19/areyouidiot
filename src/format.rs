@@ -1,3 +1,4 @@
+use crate::bigint::BigInt;
 
 const MAX_FORMAT_SIZE: usize = 1_000_000;
 
@@ -195,4 +196,27 @@ fn group_digits(digits: &str, step: usize, sep: char) -> String {
         out.push(c);
     }
     out
+}
+
+fn big_to_radix(n: &BigInt, base: u32, upper: bool) -> String {
+    let mut cur = n.abs();
+    let divisor = BigInt::from_i64(base as i64);
+    let mut out: Vec<u8> = Vec::new();
+    while !cur.is_zero() {
+        let Some((q, r)) = cur.div_mod_trunc(&divisor) else {
+            break;
+        };
+        let d = r.to_i64().unwrap_or(0) as u8;
+        out.push(if d < 10 {
+            b'0' + d
+        } else {
+            (if upper { b'A' } else { b'a' }) + (d - 10)
+        });
+        cur = q;
+    }
+    if out.is_empty() {
+        return "0".to_string();
+    }
+    out.reverse();
+    String::from_utf8(out).unwrap_or_else(|_| "0".to_string())
 }
