@@ -39,6 +39,7 @@ pub(super) const FUNCTIONS: &[NativeEntry] = &[
     ("reduce", builtin_reduce),
     ("round", builtin_round),
     ("err", builtin_err),
+    ("todo", builtin_todo),
 ];
 
 fn builtin_print(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
@@ -543,4 +544,15 @@ fn builtin_err(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     arity(rt, "err", &args, 0, 1)?;
     let msg = args.first().map(|v| v.display()).unwrap_or_else(|| "error".to_string());
     Err(rt.fail(msg))
+}
+
+fn builtin_todo(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "todo", &args, 0, 1)?;
+    let line = rt.current_line();
+    let (file, line_no, col) = rt.location_at(line);
+    let msg = match args.first() {
+        Some(v) => format!("todo: {}:{}:{}: {}", file, line_no, col, v.display()),
+        None => format!("todo: {}:{}:{}", file, line_no, col),
+    };
+    Err(rt.fail_at(line, msg))
 }

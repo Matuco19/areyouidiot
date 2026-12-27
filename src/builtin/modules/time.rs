@@ -2,8 +2,9 @@ use crate::runtime::{Runtime, ExecResult};
 use crate::value::*;
 use std::rc::Rc;
 use super::super::helpers::{exact, nf, arity, want_str};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH, Instant};
 use std::fmt::Write as _;
+use std::sync::OnceLock;
 
 const WEEKDAYS_SHORT: [&str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS_SHORT: [&str; 12] = [
@@ -42,6 +43,7 @@ pub(super) fn build(_rt: &Runtime) -> Rc<Module> {
     m.set("asctime", nf("time.asctime", time_asctime));
     m.set("ctime", nf("time.ctime", time_ctime));
     m.set("strftime", nf("time.strftime", time_strftime));
+    m.set("perf_counter", nf("time.perf_counter", time_perf_counter));
     m
 }
 
@@ -561,4 +563,15 @@ fn time_strftime(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         None => local_time(now_secs(rt, "time.strftime")?),
     };
     Ok(Value::str(format_strftime(&fmt, &parts)))
+}
+
+fn perf_counter_seconds() -> f64 {
+    static START: OnceLock<Instant> = OnceLock::new();
+    let start = START.get_or_init(Instant::now);
+    start.elapsed().as_secs_f64()
+}
+
+fn time_perf_counter(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "time.perf_counter", &args, 0)?;
+    Ok(Value::Float(perf_counter_seconds()))
 }

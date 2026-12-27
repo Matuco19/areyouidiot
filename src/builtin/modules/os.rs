@@ -52,6 +52,13 @@ fn interpreter_module() -> Rc<Module> {
     let m = Module::new("os.interpreter");
     m.set("version", Value::str(env!("CARGO_PKG_VERSION")));
     m.set("name", Value::str("areyouidiot"));
+    m.set(
+        "executable",
+        match env::current_exe() {
+            Ok(p) => Value::str(p.to_string_lossy().into_owned()),
+            Err(_) => Value::Null,
+        },
+    );
     m
 }
 

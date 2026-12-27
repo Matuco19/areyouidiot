@@ -81,6 +81,21 @@ impl Runtime {
         self.call_lines.last().copied().unwrap_or(0)
     }
 
+    pub fn location_at(&self, line: usize) -> (String, usize, usize) {
+        match self.source_stack.last() {
+            Some(src) => {
+                let text = if line > 0 {
+                    src.lines.get(line - 1).map(String::as_str).unwrap_or("")
+                } else {
+                    ""
+                };
+                let col = text.chars().take_while(|c| c.is_whitespace()).count() + 1;
+                (src.name.clone(), line, col)
+            }
+            None => (String::from("<unknown>"), line, 1),
+        }
+    }
+
     pub fn fail_at(&self, line: usize, msg: impl AsRef<str>) -> Signal {
         if let Some(src) = self.source_stack.last() {
             let text = if line > 0 {
@@ -95,6 +110,8 @@ impl Runtime {
                 col,
                 source_line: text,
             });
+        } else {
+            *self.last_error.borrow_mut() = None;
         }
         let prefix = if line > 0 { format!("line {}: ", line) } else { String::new() };
         Signal::Error(Value::str(format!("{}{}", prefix, msg.as_ref())))
