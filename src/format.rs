@@ -128,6 +128,48 @@ impl FormatSpec {
         }
     }
 
+    fn general(&self, mag: f64, precision: usize, upper: bool) -> String {
+        let raw = format!("{:.*e}", precision - 1, mag);
+        let (mant, exp) = raw.split_once('e').unwrap_or((&raw, "0"));
+        let e: i32 = exp.parse().unwrap_or(0);
+        if e < -4 || e >= precision as i32 {
+            let mut mant = mant.to_string();
+            if self.alternate {
+                if !mant.contains('.') {
+                    mant.push('.');
+                }
+            } else if mant.contains('.') {
+                mant = mant.trim_end_matches('0').trim_end_matches('.').to_string();
+            }
+            format!(
+                "{}{}{}{:02}",
+                mant,
+                if upper { 'E' } else { 'e' },
+                if e < 0 { '-' } else { '+' },
+                e.abs()
+            )
+        } else {
+            let decimals = (precision as i32 - 1 - e).max(0) as usize;
+            let mut s = format!("{:.*}", decimals, mag);
+            if self.alternate {
+                if !s.contains('.') {
+                    s.push('.');
+                }
+            } else if s.contains('.') {
+                s = s.trim_end_matches('0').trim_end_matches('.').to_string();
+            }
+            s
+        }
+    }
+
+    fn sign_prefix(&self) -> String {
+        match self.sign {
+            Sign::Plus => "+".to_string(),
+            Sign::Space => " ".to_string(),
+            Sign::Minus => String::new(),
+        }
+    }
+
 }
 
 fn align_of(c: char) -> Option<Align> {
