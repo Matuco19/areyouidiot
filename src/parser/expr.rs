@@ -572,7 +572,7 @@ impl Parser {
                 for seg in segs {
                     match seg {
                         StrSeg::Lit(s) => out.push_str(&s),
-                        StrSeg::Expr(_) => {
+                        StrSeg::Expr { .. } => {
                             return Err(self.err_at(line, "string interpolation is not allowed in a match pattern"));
                         }
                     }

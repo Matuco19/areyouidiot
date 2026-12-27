@@ -3,7 +3,7 @@ use crate::bigint::BigInt;
 #[derive(Clone, Debug, PartialEq)]
 pub enum StrSeg {
     Lit(String),
-    Expr(String),
+    Expr { src: String, spec: Option<String> },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -393,10 +393,13 @@ impl Lexer {
         Ok(())
     }
 
-    fn scan_interpolation(&mut self, string_line: usize) -> Result<String, LexError> {
+    fn scan_interpolation(&mut self, string_line: usize) -> Result<(String, Option<String>), LexError> {
         let mut src = String::new();
         let mut depth = 1usize;
         let mut in_quote: Option<char> = None;
+        let mut spec: Option<String> = None;
+        let mut parens = 0usize;
+        let mut brackets = 0usize;
         loop {
             let Some(c) = self.advance() else {
                 return Err(LexError {
@@ -406,6 +409,13 @@ impl Lexer {
                     incomplete: true,
                 });
             };
+            if spec.is_some() {
+                if c == '}' {
+                    return Ok((src, spec));
+                }
+                spec.as_mut().unwrap().push(c);
+                continue;
+            }
             if let Some(q) = in_quote {
                 src.push(c);
                 if c == '\\' {
@@ -422,14 +432,33 @@ impl Lexer {
                     in_quote = Some(c);
                     src.push(c);
                 }
+                '(' => {
+                    parens += 1;
+                    src.push(c);
+                }
+                ')' => {
+                    parens = parens.saturating_sub(1);
+                    src.push(c);
+                }
+                '[' => {
+                    brackets += 1;
+                    src.push(c);
+                }
+                ']' => {
+                    brackets = brackets.saturating_sub(1);
+                    src.push(c);
+                }
                 '{' => {
                     depth += 1;
                     src.push(c);
                 }
+                ':' if depth == 1 && parens == 0 && brackets == 0 => {
+                    spec = Some(String::new());
+                }
                 '}' => {
                     depth -= 1;
                     if depth == 0 {
-                        return Ok(src);
+                        return Ok((src, None));
                     }
                     src.push(c);
                 }
@@ -460,8 +489,8 @@ impl Lexer {
                 if !lit.is_empty() {
                     segs.push(StrSeg::Lit(std::mem::take(&mut lit)));
                 }
-                let expr = self.scan_interpolation(start_line)?;
-                segs.push(StrSeg::Expr(expr));
+                let (src, spec) = self.scan_interpolation(start_line)?;
+                segs.push(StrSeg::Expr { src, spec });
             } else {
                 lit.push(c);
             }
