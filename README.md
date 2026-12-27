@@ -46,13 +46,19 @@ cargo test
 cargo build --release
 ```
 
-### Using
+### Using it
 
 You can create a simple file to test it, like `hello.ayi`.
 
 ```ayi
 x = "hello world!"
 print(x)
+```
+
+Then run it
+
+```bash
+./target/release/areyouidiot hello.ayi
 ```
 
 See [/examples/](./examples/) directory to learn about the language.

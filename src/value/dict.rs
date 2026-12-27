@@ -84,6 +84,14 @@ impl Dict {
     pub fn keys(&self) -> Vec<Value> {
         self.entries.iter().map(|(k, _)| key_to_value(k)).collect()
     }
+    
+    pub fn merged(&self, other: &Dict) -> Dict {
+        let mut out = self.copy_dict();
+        for (k, v) in other.iter() {
+            out.insert(k.clone(), v.clone());
+        }
+        out
+    }
 }
 
 pub fn key_to_value(k: &Key) -> Value {

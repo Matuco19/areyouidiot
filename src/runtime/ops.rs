@@ -386,6 +386,10 @@ impl Runtime {
                 out.extend(right.iter().cloned());
                 return Ok(Value::array(out));
             }
+            (BinOp::Add, Value::Dict(a), Value::Dict(b)) => {
+                let merged = a.borrow().merged(&b.borrow());
+                return Ok(Value::dict(merged));
+            }
             (BinOp::Mul, Value::Str(s), n) if Self::int_repeat_count(n).is_some() => {
                 return self.repeat_string(s, Self::int_repeat_count(n).unwrap_or(0), line);
             }
