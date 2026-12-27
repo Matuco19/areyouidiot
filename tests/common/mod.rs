@@ -22,6 +22,7 @@ pub fn run_source(source: &str) -> Output {
     child.wait_with_output().expect("language process should exit")
 }
 
+#[allow(dead_code)]
 pub fn assert_stdout(source: &str, expected: &str) {
     let output = run_source(source);
     assert_success(&output);
@@ -29,6 +30,7 @@ pub fn assert_stdout(source: &str, expected: &str) {
     assert!(output.stderr.is_empty(), "unexpected stderr: {}", String::from_utf8_lossy(&output.stderr));
 }
 
+#[allow(dead_code)]
 pub fn assert_success(output: &Output) {
     assert!(
         output.status.success(),

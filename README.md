@@ -29,7 +29,33 @@ See [ROADMAP.md](ROADMAP.md)
 
 ## Getting Started
 
-download it (wip ignore pls)
+### What do you need
+
+- Rust (Stable) (Nightly is not supported in this repo)
+- Cargo
+
+For now, AYI does not use any third-party dependencies, so it can be compiled completely offline 👍
+
+### Download, Validate & Build
+
+```bash
+git clone https://github.com/Matuco19/areyouidiot.git
+cd areyouidiot
+cargo check
+cargo test
+cargo build --release
+```
+
+### Using
+
+You can create a simple file to test it, like `hello.ayi`.
+
+```ayi
+x = "hello world!"
+print(x)
+```
+
+See [/examples/](./examples/) directory to learn about the language.
 
 ## License
 

@@ -33,6 +33,7 @@ impl Value {
             Value::Class(_) => "class",
             Value::Instance(_) => "object",
             Value::Module(_) => "module",
+            #[allow(unreachable_patterns)]
             Value::NativeFn { .. } | Value::BoundNative { .. } => "fn",
         }
     }
@@ -59,7 +60,8 @@ impl Value {
             _ => None,
         }
     }
-
+    
+    #[allow(dead_code)]
     pub fn as_str(&self) -> Option<&str> {
         match self {
             Value::Str(s) => Some(s),
