@@ -21,9 +21,17 @@ impl Runtime {
                 for part in parts {
                     match part {
                         StrPart::Lit(s) => out.push_str(s),
-                        StrPart::Expr(e) => {
-                            let v = self.eval_expr(e, env)?;
-                            out.push_str(&v.display());
+                        StrPart::Expr { expr, spec } => {
+                            let v = self.eval_expr(expr, env)?;
+                            match spec {
+                                None => out.push_str(&v.display()),
+                                Some(spec) => {
+                                    let s = spec
+                                        .format(&v)
+                                        .map_err(|msg| self.fail_at(line, format!("in string interpolation: {}", msg)))?;
+                                    out.push_str(&s);
+                                }
+                            }
                         }
                     }
                 }
