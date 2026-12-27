@@ -58,7 +58,7 @@ fn interpreter_module() -> Rc<Module> {
 fn stdout_module() -> Rc<Module> {
     let m = Module::new("os.stdout");
     m.set("flush", nf("os.stdout.flush", stdout_flush));
-    m.set("isatty", nf("os.stdout.isatty", stdout_isatty));
+    m.set("isAtty", nf("os.stdout.isatty", stdout_isatty));
     m.set("write", nf("os.stdout.write", stdout_write));
     m.set("writelines", nf("os.stdout.writelines", stdout_writelines));
     m

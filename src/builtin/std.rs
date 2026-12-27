@@ -25,7 +25,7 @@ pub(super) const FUNCTIONS: &[NativeEntry] = &[
     ("map", builtin_map),
     ("filter", builtin_filter),
     ("bigint", builtin_bigint),
-    ("sorted", builtin_sorted),
+    ("sort", builtin_sort),
     ("reverse", builtin_reverse),
     ("assert", builtin_assert),
     ("ord", builtin_ord),
@@ -38,6 +38,7 @@ pub(super) const FUNCTIONS: &[NativeEntry] = &[
     ("repr", builtin_repr),
     ("reduce", builtin_reduce),
     ("round", builtin_round),
+    ("err", builtin_err),
 ];
 
 fn builtin_print(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
@@ -362,12 +363,12 @@ fn builtin_bigint(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     Ok(Value::Big(Rc::new(out)))
 }
 
-fn builtin_sorted(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
-    arity(rt, "sorted", &args, 1, 2)?;
+fn builtin_sort(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "sort", &args, 1, 2)?;
     let mut items = collect_iterable(rt, &args[0])?;
     if let Some(rev) = args.get(1) {
         if !matches!(rev, Value::Bool(_)) {
-            return Err(rt.fail("sorted() second argument must be a bool (reverse)"));
+            return Err(rt.fail("sort() second argument must be a bool (reverse)"));
         }
     }
     let mut error: Option<String> = None;
@@ -535,4 +536,11 @@ fn builtin_round(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         Some(i) => Value::Int(i),
         None => Value::Float(r),
     })
+}
+
+
+fn builtin_err(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "err", &args, 0, 1)?;
+    let msg = args.first().map(|v| v.display()).unwrap_or_else(|| "error".to_string());
+    Err(rt.fail(msg))
 }

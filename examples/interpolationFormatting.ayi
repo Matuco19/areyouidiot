@@ -1,0 +1,22 @@
+name = "Matuco19"
+score = 99.55555
+print("Name: ${name}, Score: ${score:.2f}")
+print("Score with more precision: ${score:.4f}")
+print("Score with no formatting: ${score}")
+age = 30
+print("Age: ${age:.2f}")
+
+print("'<5' alignment: |${42:<5}|")
+print("'>5' alignment: |${42:>5}|")
+print("'^5' alignment: |${42:^5}|")
+print("'=5' alignment: |${-42:=5}|")
+
+print("'#x' alternate form: ${42:#x}")
+print("'#f' alternate form: ${3.0:#f}")
+
+print("'05' zero-padding: ${42:05}")
+
+print("',' thousands separator: ${1000000:,}")
+print("'_' thousands separator: ${1000000:_}")
+
+print("'.3' string precision: |${"abcdef":.3}|")
