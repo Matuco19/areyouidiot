@@ -458,18 +458,15 @@ impl Parser {
         self.skip_clause_junk();
         if matches!(self.peek_kind(), TokenKind::Catch) {
             self.bump();
-            let mut name = None;
-            if self.eat(&TokenKind::LParen) {
-                if !matches!(self.peek_kind(), TokenKind::RParen) {
-                    name = Some(self.expect_ident("error variable name")?);
-                }
-                self.expect(&TokenKind::RParen, "')' after catch variable")?;
-            } else if matches!(self.peek_kind(), TokenKind::Ident(_)) {
-                name = Some(self.expect_ident("error variable name")?);
+            if !matches!(self.peek_kind(), TokenKind::LBracket) {
+                return Err(self.err_here("expected '[' after 'catch'"));
             }
+            self.bump();
+            let name = self.expect_ident("catch variable name")?;
+            self.expect(&TokenKind::RBracket, "']' after catch variable")?;
             self.skip_newlines();
             let body = self.parse_block()?;
-            catch = Some((name, body));
+            catch = Some((Some(name), body));
         } else {
             self.pos = save;
         }

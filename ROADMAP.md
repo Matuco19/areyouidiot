@@ -1,12 +1,5 @@
 # AYI Roadmap
 
-## General
-
-- [ ] Make docs about it
-- [ ] Add many examples
-- [ ] Improve Contributing guide with conventions, etc
-- [x] Make an IDE extension primarily as a syntax highlighter (for now im thinking about making it for zed and vscode)
-
 ## AYI v0.1
 
 (aiming to reach 1:1 NeutronScript (v0.3.8) features parity before release v0.1)
@@ -37,3 +30,10 @@
 - [x] Improve function args adding ...args, ...kwargs, etc
 - [ ] Improve classes byadding things
 - [ ] Add "del" keyword
+
+### General
+
+- [ ] Make docs about it
+- [ ] Add many examples
+- [ ] Improve Contributing guide with conventions, etc
+- [x] Make an IDE extension primarily as a syntax highlighter (for now im thinking about making it for zed and vscode)

@@ -6,11 +6,30 @@ A toy programming language that im making for fun. Maybe it will be production-r
 
 If you want to contribute, feel free to do so. But please, read [CONTRIBUTING.md](CONTRIBUTING.md) first, then open a pull request, and i will be happy to review it.
 
-Note that an official CLI, binaries or others still doesnt exist yet, so be aware of that.
+## Current Status
+
+areyouidiot is still very experimental and under active devlopment.
+
+What we have on current `master` branch:
+
+- Basic REPL and code runner
+- Basic builtin modules (for now `os` `math` and `time`)
+- Basic builtin functions
+- Still no documentation
+- Few code examples in `/examples/`
+- Simple syntax highlighter-based vscode extension
+- And others
+
+>[!WARNING]
+> Note that an official CLI, binaries or others still doesnt exist yet, so be aware of that.
 
 ## Todo
 
-See [ROADMAP](ROADMAP.md)
+See [ROADMAP.md](ROADMAP.md)
+
+## Getting Started
+
+download it (wip ignore pls)
 
 ## License
 
