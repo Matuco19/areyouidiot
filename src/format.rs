@@ -307,6 +307,106 @@ impl FormatSpec {
         }
     }
 
+    pub fn parse(input: &str) -> Result<FormatSpec, String> {
+        let chars: Vec<char> = input.chars().collect();
+        let mut spec = FormatSpec {
+            fill: None,
+            align: None,
+            sign: Sign::Minus,
+            alternate: false,
+            zero: false,
+            width: None,
+            grouping: None,
+            precision: None,
+            ty: None,
+        };
+        let mut i = 0;
+
+        if chars.len() >= 2 {
+            if let Some(a) = align_of(chars[1]) {
+                spec.fill = Some(chars[0]);
+                spec.align = Some(a);
+                i = 2;
+            }
+        }
+        if spec.align.is_none() && i < chars.len() {
+            if let Some(a) = align_of(chars[i]) {
+                spec.align = Some(a);
+                i += 1;
+            }
+        }
+        if i < chars.len() {
+            match chars[i] {
+                '+' => {
+                    spec.sign = Sign::Plus;
+                    i += 1;
+                }
+                '-' => {
+                    spec.sign = Sign::Minus;
+                    i += 1;
+                }
+                ' ' => {
+                    spec.sign = Sign::Space;
+                    i += 1;
+                }
+                _ => {}
+            }
+        }
+        if i < chars.len() && chars[i] == '#' {
+            spec.alternate = true;
+            i += 1;
+        }
+        if i < chars.len() && chars[i] == '0' {
+            spec.zero = true;
+            i += 1;
+        }
+        let width_start = i;
+        let mut width = 0usize;
+        while i < chars.len() && chars[i].is_ascii_digit() {
+            width = width.saturating_mul(10).saturating_add((chars[i] as u8 - b'0') as usize);
+            i += 1;
+        }
+        if i > width_start {
+            if width > MAX_FORMAT_SIZE {
+                return Err(format!("format width is too large (limit {})", MAX_FORMAT_SIZE));
+            }
+            spec.width = Some(width);
+        }
+        if i < chars.len() && (chars[i] == ',' || chars[i] == '_') {
+            spec.grouping = Some(chars[i]);
+            i += 1;
+        }
+        if i < chars.len() && chars[i] == '.' {
+            i += 1;
+            let prec_start = i;
+            let mut prec = 0usize;
+            while i < chars.len() && chars[i].is_ascii_digit() {
+                prec = prec.saturating_mul(10).saturating_add((chars[i] as u8 - b'0') as usize);
+                i += 1;
+            }
+            if i == prec_start {
+                return Err("precision expected after '.'".into());
+            }
+            if prec > MAX_FORMAT_SIZE {
+                return Err(format!("format precision is too large (limit {})", MAX_FORMAT_SIZE));
+            }
+            spec.precision = Some(prec);
+        }
+        if i < chars.len() {
+            if i + 1 != chars.len() {
+                return Err(format!("unexpected '{}'", chars[i]));
+            }
+            let t = chars[i];
+            if !matches!(t, 'f' | 'F' | 'e' | 'E' | 'g' | 'G' | 'd' | 'x' | 'X' | 'o' | 'b' | 's' | '%') {
+                return Err(format!("unknown format code '{}'", t));
+            }
+            spec.ty = Some(t);
+            i += 1;
+        }
+        debug_assert_eq!(i, chars.len());
+        Ok(spec)
+    }
+
 }
 
 fn align_of(c: char) -> Option<Align> {

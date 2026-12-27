@@ -1,11 +1,11 @@
 use crate::ast::*;
 use super::{parse_embedded_expr, ParseError, Parser};
 use crate::lexer::{StrSeg, TokenKind};
-
 use super::describe::describe;
 use crate::sym::Sym;
 use std::rc::Rc;
 use std::collections::HashMap;
+use crate::format::FormatSpec;
 
 impl Parser {
     pub(super) fn bin(&self, op: BinOp, lhs: Expr, rhs: Expr, line: usize) -> Expr {
@@ -257,13 +257,24 @@ impl Parser {
                                 parts.push(StrPart::Lit(Rc::from(s.as_str())));
                             }
                         }
-                        StrSeg::Expr(src) => {
+                        StrSeg::Expr { src, spec } => {
                             let e = parse_embedded_expr(&src, line).map_err(|mut e| {
                                 e.msg = format!("in string interpolation: {}", e.msg);
                                 e.incomplete = false;
                                 e
                             })?;
-                            parts.push(StrPart::Expr(Box::new(e)));
+                            let spec = match spec {
+                                Some(s) => Some(FormatSpec::parse(&s).map_err(|msg| {
+                                    let mut e = self.err_at(
+                                        line,
+                                        format!("in string interpolation: invalid format spec '{}': {}", s, msg),
+                                    );
+                                    e.incomplete = false;
+                                    e
+                                })?),
+                                None => None,
+                            };
+                            parts.push(StrPart::Expr { expr: Box::new(e), spec });
                         }
                     }
                 }

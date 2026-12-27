@@ -7,8 +7,8 @@ fn resolve_expr(expr: &mut Expr, params: &[(Sym, u16)]) {
         ExprKind::Literal(_) => {}
         ExprKind::Str(parts) => {
             for part in parts {
-                if let StrPart::Expr(e) = part {
-                    resolve_expr(e, params);
+                if let StrPart::Expr { expr, .. } = part {
+                    resolve_expr(expr, params);
                 }
             }
         }
