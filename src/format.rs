@@ -94,6 +94,40 @@ impl FormatSpec {
         s
     }
 
+    fn assemble(&self, sign: &str, prefix: &str, body: &str, group_step: usize, allow_zero: bool) -> String {
+        let int_end = body.find(|c: char| !c.is_ascii_digit()).unwrap_or(body.len());
+        let (int_part, rest) = body.split_at(int_end);
+        let grouped_int = if group_step > 0 && int_part.len() > group_step {
+            group_digits(int_part, group_step, self.grouping.unwrap_or(','))
+        } else {
+            int_part.to_string()
+        };
+        let visible = format!("{}{}{}{}", sign, prefix, grouped_int, rest);
+        let width = self.width.unwrap_or(0);
+        let len = visible.chars().count();
+        if len >= width {
+            return visible;
+        }
+        let pad = width - len;
+        let zero = self.zero && allow_zero && self.align.is_none();
+        let align = match self.align {
+            Some(a) => a,
+            None if zero => Align::SignAware,
+            None => Align::Right,
+        };
+        let fill = if zero { '0' } else { self.fill.unwrap_or(' ') };
+        let filled = |n: usize| -> String { std::iter::repeat(fill).take(n).collect() };
+        match align {
+            Align::Left => format!("{}{}", visible, filled(pad)),
+            Align::Right => format!("{}{}", filled(pad), visible),
+            Align::Center => {
+                let left = pad / 2;
+                format!("{}{}{}", filled(left), visible, filled(pad - left))
+            }
+            Align::SignAware => format!("{}{}{}{}{}", sign, prefix, filled(pad), grouped_int, rest),
+        }
+    }
+
 }
 
 fn align_of(c: char) -> Option<Align> {
