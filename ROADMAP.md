@@ -30,6 +30,11 @@
 - [x] Improve function args adding ...args, ...kwargs, etc
 - [ ] Improve classes byadding things
 - [ ] Add "del" keyword
+- [ ] Add commands
+  - [ ] check
+  - [ ] fmt
+  - [ ] build (???)
+  - [ ] lint
 
 ### General
 

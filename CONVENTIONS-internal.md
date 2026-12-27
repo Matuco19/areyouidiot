@@ -1,0 +1,31 @@
+# Conventions (internal)
+
+## When Releasing AYI
+
+This defines how areyou(an)idiot(?) should publish version tags and GitHub Releases.
+
+### Goals
+
+- keep releases predictable
+- keep tags consistent
+- make experimental releases explicit
+
+### Tag Format
+
+Repository releases should use Semantic Versioning tags:
+
+- `v0.0.2`
+- `v0.3.0`
+- `v0.6.7`
+- `v0.1-indev`
+- `v0.2-indev.2`
+
+Always prefix the version with `v`.
+
+### When to Cut a Release
+
+Create a release only from `main`, after:
+
+1. all features defined for the release in `ROADMAP.md` were implemented/fixed/modified in a satisfactory way
+2. CI is green
+3. `CHANGELOG.md` has an entry for the release
