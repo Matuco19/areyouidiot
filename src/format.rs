@@ -68,6 +68,32 @@ impl FormatSpec {
         }
         Ok(out)
     }
+
+    fn scientific(&self, mag: f64, precision: usize, upper: bool) -> String {
+        let raw = format!("{:.*e}", precision, mag);
+        let (mant, exp) = raw.split_once('e').unwrap_or((&raw, "0"));
+        let e: i32 = exp.parse().unwrap_or(0);
+        let mut mant = mant.to_string();
+        if self.alternate && !mant.contains('.') {
+            mant.push('.');
+        }
+        format!(
+            "{}{}{}{:02}",
+            mant,
+            if upper { 'E' } else { 'e' },
+            if e < 0 { '-' } else { '+' },
+            e.abs()
+        )
+    }
+
+    fn fixed(&self, mag: f64, precision: usize) -> String {
+        let mut s = format!("{:.*}", precision, mag);
+        if self.alternate && !s.contains('.') {
+            s.push('.');
+        }
+        s
+    }
+
 }
 
 fn align_of(c: char) -> Option<Align> {
@@ -78,4 +104,19 @@ fn align_of(c: char) -> Option<Align> {
         '=' => Some(Align::SignAware),
         _ => None,
     }
+}
+
+fn group_digits(digits: &str, step: usize, sep: char) -> String {
+    if digits.len() <= step {
+        return digits.to_string();
+    }
+    let mut out = String::with_capacity(digits.len() + digits.len() / step);
+    let first = digits.len() % step;
+    for (i, c) in digits.chars().enumerate() {
+        if i > 0 && (i as isize - first as isize).rem_euclid(step as isize) == 0 {
+            out.push(sep);
+        }
+        out.push(c);
+    }
+    out
 }
