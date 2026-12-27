@@ -178,7 +178,10 @@ pub enum AssignOp {
 #[derive(Clone, Debug)]
 pub enum StrPart {
     Lit(Rc<str>),
-    Expr(Box<Expr>),
+    Expr {
+        expr: Box<Expr>,
+        spec: Option<crate::format::FormatSpec>,
+    },
 }
 
 #[derive(Clone, Debug)]

@@ -8,6 +8,7 @@ mod value;
 mod fastvm;
 mod runtime;
 mod builtin;
+mod format;
 
 use std::env;
 use std::io::{self, Read, IsTerminal, Write};
