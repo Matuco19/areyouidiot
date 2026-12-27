@@ -1,4 +1,5 @@
 use crate::bigint::BigInt;
+use crate::value::{Value, format_float};
 
 const MAX_FORMAT_SIZE: usize = 1_000_000;
 
@@ -169,6 +170,65 @@ impl FormatSpec {
             Sign::Space => " ".to_string(),
             Sign::Minus => String::new(),
         }
+    }
+
+    fn format_float(&self, value: &Value) -> Result<String, String> {
+        let f = match value {
+            Value::Bool(b) => {
+                if *b {
+                    1.0
+                } else {
+                    0.0
+                }
+            }
+            _ => value
+                .as_f64()
+                .ok_or_else(|| {
+                    format!(
+                        "format code '{}' requires a number, got '{}'",
+                        self.ty.unwrap_or('f'),
+                        value.type_name()
+                    )
+                })?,
+        };
+        let ty = self.ty;
+        let upper = matches!(ty, Some('F' | 'E' | 'G'));
+        if f.is_nan() || f.is_infinite() {
+            let text = if f.is_nan() {
+                if upper {
+                    "NAN"
+                } else {
+                    "nan"
+                }
+            } else if upper {
+                "INF"
+            } else {
+                "inf"
+            };
+            let negative = f.is_infinite() && f.is_sign_negative();
+            let sign = if negative { "-".to_string() } else { self.sign_prefix() };
+            return Ok(self.assemble(&sign, "", text, 0, false));
+        }
+        let negative = f.is_sign_negative();
+        let mag = f.abs();
+        let sign = if negative { "-".to_string() } else { self.sign_prefix() };
+        let body = match ty {
+            None => match self.precision {
+                Some(p) => self.fixed(mag, p),
+                None => format_float(mag),
+            },
+            Some('f' | 'F') => self.fixed(mag, self.precision.unwrap_or(6)),
+            Some('%') => {
+                let mut s = self.fixed(mag * 100.0, self.precision.unwrap_or(6));
+                s.push('%');
+                s
+            }
+            Some('e' | 'E') => self.scientific(mag, self.precision.unwrap_or(6), upper),
+            Some('g' | 'G') => self.general(mag, self.precision.unwrap_or(6).max(1), upper),
+            Some(code) => return Err(format!("format code '{}' is not a numeric format", code)),
+        };
+        let group_step = if self.grouping.is_some() { 3 } else { 0 };
+        Ok(self.assemble(&sign, "", &body, group_step, true))
     }
 
 }
