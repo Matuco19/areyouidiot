@@ -18,7 +18,7 @@ fn strings_emit_interpolation_segments_and_decode_escapes() {
         TokenKind::Str(parts) => {
             assert_eq!(parts.len(), 3);
             assert_eq!(parts[0], crate::lexer::StrSeg::Lit("v=".into()));
-            assert_eq!(parts[1], crate::lexer::StrSeg::Expr("item".into()));
+            assert_eq!(parts[1], crate::lexer::StrSeg::Expr {src: "item".into(), spec: None});
             assert_eq!(parts[2], crate::lexer::StrSeg::Lit("\n".into()));
         }
         other => panic!("expected string token, got {other:?}"),

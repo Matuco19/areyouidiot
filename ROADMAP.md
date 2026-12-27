@@ -22,7 +22,7 @@
 - [ ] private contents
 - [ ] Add decorators and annotations
 - [x] Add "unless" keyword
-- [ ] Add interpolation formatting
+- [x] Add interpolation formatting
 - [ ] Add builtin decorators
 - [ ] Optimize BigInt implementation
 - [ ] Add iterators & generators

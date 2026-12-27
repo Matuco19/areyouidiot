@@ -10,6 +10,8 @@ mod builtin;
 mod fast_hash;
 #[path = "../src/fastvm.rs"]
 mod fastvm;
+#[path = "../src/format.rs"]
+mod format;
 #[path = "../src/lexer.rs"]
 mod lexer;
 #[path = "../src/parser/mod.rs"]
