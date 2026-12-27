@@ -4,6 +4,11 @@ use std::rc::Rc;
 use super::super::helpers::{exact, nf, arity};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+const WEEKDAYS_SHORT: [&str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS_SHORT: [&str; 12] = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
 #[derive(Clone)]
 struct TimeParts {
     year: i64,
@@ -25,6 +30,8 @@ pub(super) fn build(_rt: &Runtime) -> Rc<Module> {
     m.set("sleep", nf("time.sleep", time_sleep));
     m.set("gmtime", nf("time.gmtime", time_gmtime));
     m.set("localtime", nf("time.localtime", time_localtime));
+    m.set("asctime", nf("time.asctime", time_asctime));
+    m.set("ctime", nf("time.ctime", time_ctime));
     m
 }
 
@@ -288,4 +295,134 @@ fn time_localtime(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         None => now_secs(rt, "time.localtime")?,
     };
     Ok(parts_to_value(&local_time(secs)))
+}
+
+fn format_asctime(p: &TimeParts) -> String {
+    format!(
+        "{} {} {:2} {:02}:{:02}:{:02} {}",
+        WEEKDAYS_SHORT[((p.weekday + 1) % 7) as usize],
+        MONTHS_SHORT[(p.month - 1) as usize],
+        p.day,
+        p.hour,
+        p.minute,
+        p.second,
+        p.year
+    )
+}
+
+fn int_from_value(rt: &Runtime, v: &Value, what: &str, field: &str) -> ExecResult<i64> {
+    match v {
+        Value::Int(i) => Ok(*i),
+        Value::Big(b) => b
+            .to_i64()
+            .ok_or_else(|| rt.fail(format!("{}: field '{}' is too large", what, field))),
+        Value::Float(f) if f.is_finite() => Ok(f.trunc() as i64),
+        other => Err(rt.fail(format!(
+            "{}: field '{}' must be an integer, got '{}'",
+            what,
+            field,
+            other.type_name()
+        ))),
+    }
+}
+
+fn read_field(rt: &Runtime, dict: &Dict, key: &str, what: &str) -> ExecResult<i64> {
+    match dict.get_str(key) {
+        Some(v) => int_from_value(rt, &v, what, key),
+        None => Err(rt.fail(format!(
+            "{} expects a time dictionary (missing field '{}')",
+            what, key
+        ))),
+    }
+}
+
+fn time_from_value(rt: &Runtime, v: &Value, what: &str) -> ExecResult<TimeParts> {
+    let Value::Dict(map) = v else {
+        return Err(rt.fail(format!(
+            "{} expects a time dictionary from time.gmtime() or time.localtime(), got '{}'",
+            what,
+            v.type_name()
+        )));
+    };
+    let map = map.borrow();
+    let year = read_field(rt, &map, "year", what)?;
+    let month = read_field(rt, &map, "month", what)?;
+    let day = read_field(rt, &map, "day", what)?;
+    let hour = read_field(rt, &map, "hour", what)?;
+    let minute = read_field(rt, &map, "minute", what)?;
+    let second = read_field(rt, &map, "second", what)?;
+    let weekday = read_field(rt, &map, "weekday", what)?;
+    let yearday = read_field(rt, &map, "yearday", what)?;
+    if !(1..=12).contains(&month) {
+        return Err(rt.fail(format!("{}: month {} is out of range 1..12", what, month)));
+    }
+    if !(1..=31).contains(&day) {
+        return Err(rt.fail(format!("{}: day {} is out of range 1..31", what, day)));
+    }
+    if !(0..=23).contains(&hour) {
+        return Err(rt.fail(format!("{}: hour {} is out of range 0..23", what, hour)));
+    }
+    if !(0..=59).contains(&minute) {
+        return Err(rt.fail(format!("{}: minute {} is out of range 0..59", what, minute)));
+    }
+    if !(0..=60).contains(&second) {
+        return Err(rt.fail(format!("{}: second {} is out of range 0..60", what, second)));
+    }
+    if !(0..=6).contains(&weekday) {
+        return Err(rt.fail(format!("{}: weekday {} is out of range 0..6", what, weekday)));
+    }
+    if !(1..=366).contains(&yearday) {
+        return Err(rt.fail(format!("{}: yearday {} is out of range 1..366", what, yearday)));
+    }
+    let isdst = match map.get_str("isdst") {
+        Some(Value::Bool(b)) => b,
+        Some(Value::Int(i)) => i != 0,
+        Some(Value::Null) | None => false,
+        Some(other) => {
+            return Err(rt.fail(format!(
+                "{}: field 'isdst' must be a bool, got '{}'",
+                what,
+                other.type_name()
+            )))
+        }
+    };
+    let utc_offset = match map.get_str("gmtoff") {
+        Some(Value::Null) | None => 0,
+        Some(v) => int_from_value(rt, &v, what, "gmtoff")?,
+    };
+    let zone = match map.get_str("zone") {
+        Some(Value::Str(s)) => Some(s.to_string()),
+        _ => None,
+    };
+    Ok(TimeParts {
+        year,
+        month: month as u32,
+        day: day as u32,
+        hour: hour as u32,
+        minute: minute as u32,
+        second: second as u32,
+        weekday: weekday as u32,
+        yearday: yearday as u32,
+        isdst,
+        utc_offset,
+        zone,
+    })
+}
+
+fn time_asctime(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "time.asctime", &args, 0, 1)?;
+    let parts = match args.first() {
+        Some(v) => time_from_value(rt, v, "time.asctime")?,
+        None => local_time(now_secs(rt, "time.asctime")?),
+    };
+    Ok(Value::str(format_asctime(&parts)))
+}
+
+fn time_ctime(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "time.ctime", &args, 0, 1)?;
+    let secs = match args.first() {
+        Some(v) => epoch_arg(rt, v, "time.ctime")?,
+        None => now_secs(rt, "time.ctime")?,
+    };
+    Ok(Value::str(format_asctime(&local_time(secs))))
 }
