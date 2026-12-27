@@ -1,8 +1,10 @@
 mod registry;
 mod helpers;
 mod modules;
-mod std;
 mod methods;
+
+mod std;
+mod random;
 
 use crate::runtime::{Runtime, ExecResult};
 use crate::value::{Env, Module, Value};
