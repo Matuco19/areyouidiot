@@ -3,6 +3,7 @@ use std::cell::RefCell;
 use std::sync::atomic::{AtomicU64, Ordering as AtomicOrdering};
 use std::time::{SystemTime, UNIX_EPOCH};
 use crate::value::*;
+use crate::runtime::{Runtime, ExecResult};
 
 /// xoshiro256++ state
 struct Rng {
@@ -137,5 +138,25 @@ fn hash_seed(v: &Value) -> Result<u64, String> {
             "random() seed must be str, int, float, bool, bigint or null, got '{}'",
             other.type_name()
         )),
+    }
+}
+
+fn parse_mode(rt: &Runtime, v: &Value) -> ExecResult<bool> {
+    let mode = match v {
+        Value::Str(s) => &**s,
+        other => {
+            return Err(rt.fail(format!(
+                "random() mode must be 'int' or 'float', got '{}'",
+                other.type_name()
+            )))
+        }
+    };
+    match mode {
+        "int" => Ok(false),
+        "float" => Ok(true),
+        other => Err(rt.fail(format!(
+            "random() mode must be 'int' or 'float', got '{}'",
+            other
+        ))),
     }
 }
