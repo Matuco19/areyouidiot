@@ -1,4 +1,7 @@
 /// extremely wip
+use std::cell::RefCell;
+use std::sync::atomic::{AtomicU64, Ordering as AtomicOrdering};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 /// xoshiro256++ state
 struct Rng {
@@ -74,4 +77,37 @@ impl Rng {
         // 53 random bits give a uniform double in [0, 1]
         ((self.next_u64() >> 11) as f64) * (1.0 / 9_007_199_254_740_992.0)
     }
+}
+
+fn entropy_seed() -> u64 {
+    #[cfg(unix)]
+    {
+        use std::io::Read;
+        if let Ok(mut f) = std::fs::File::open("/dev/urandom") {
+            let mut buf = [0u8; 8];
+            if f.read_exact(&mut buf).is_ok() {
+                let v = u64::from_ne_bytes(buf);
+                if v != 0 {
+                    return v;
+                }
+            }
+        }
+    }
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos() as u64)
+        .unwrap_or(0);
+    let count = COUNTER.fetch_add(1, AtomicOrdering::Relaxed);
+    let pid = std::process::id() as u64;
+    let mut sm = SplitMix64::new(nanos ^ count.rotate_left(17) ^ (pid << 32));
+    sm.next() ^ pid
+}
+
+thread_local! {
+    static RNG: RefCell<Rng> = RefCell::new(Rng::from_seed(entropy_seed()));
+}
+
+fn next_entropy_u64() -> u64 {
+    RNG.with(|rng| rng.borrow_mut().next_u64())
 }
