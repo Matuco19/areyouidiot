@@ -4,6 +4,7 @@ use std::sync::atomic::{AtomicU64, Ordering as AtomicOrdering};
 use std::time::{SystemTime, UNIX_EPOCH};
 use crate::value::*;
 use crate::runtime::{Runtime, ExecResult};
+use super::helpers::{arity, want_float, want_int};
 
 /// xoshiro256++ state
 struct Rng {
@@ -221,4 +222,62 @@ fn random_float(
         out = lo * (1.0 - unit) + hi * unit;
     }
     Ok(Value::Float(out))
+}
+
+fn builtin_random(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "random", &args, 0, 4)?;
+
+    if matches!(args.first(), Some(Value::Str(_))) {
+        if args.len() > 2 {
+            return Err(rt.fail("random(mode, seed?) takes at most 2 arguments"));
+        }
+        let is_float = parse_mode(rt, &args[0])?;
+        let seeded = match args.get(1) {
+            Some(v) => Some(hash_seed(v).map_err(|e| rt.fail(e))?),
+            None => None,
+        };
+        return if is_float {
+            random_float(rt, 0.0, 1.0, seeded)
+        } else {
+            random_int(rt, i64::MIN, i64::MAX, seeded)
+        };
+    }
+
+    if args.is_empty() {
+        return random_int(rt, i64::MIN, i64::MAX, None);
+    }
+
+    if args.len() < 2 {
+        return Err(rt.fail(
+            "random() expects no arguments, a mode string, or (start, end[, mode[, seed]])",
+        ));
+    }
+
+    let lo = &args[0];
+    let hi = &args[1];
+    let explicit_mode = match args.get(2) {
+        Some(v) => Some(parse_mode(rt, v)?),
+        None => None,
+    };
+    let seeded = match args.get(3) {
+        Some(v) => Some(hash_seed(v).map_err(|e| rt.fail(e))?),
+        None => None,
+    };
+    let use_float = match explicit_mode {
+        Some(f) => f,
+        None => matches!(lo, Value::Float(_)) || matches!(hi, Value::Float(_)),
+    };
+
+    if use_float {
+        let a = want_float(rt, lo, "random start")?;
+        let b = want_float(rt, hi, "random end")?;
+        random_float(rt, a, b, seeded)
+    } else {
+        if matches!(lo, Value::Float(_)) || matches!(hi, Value::Float(_)) {
+            return Err(rt.fail("random() int bounds must be integers"));
+        }
+        let a = want_int(rt, lo, "random start")?;
+        let b = want_int(rt, hi, "random end")?;
+        random_int(rt, a, b, seeded)
+    }
 }
