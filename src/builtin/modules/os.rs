@@ -44,6 +44,7 @@ pub(super) fn build(rt: &Runtime) -> Rc<Module> {
         ("temp", os_temp),
         ("startFile", os_start_file),
         ("isDebuggerPresent", os_is_debugger_present),
+        ("virtualMemory", os_virtual_memory),
     ];
     set_functions(&m, funcs);
     m
@@ -626,4 +627,30 @@ fn platform_memory_info() -> Option<MemInfo> {
 #[cfg(not(any(target_os = "linux", windows, target_os = "macos")))]
 fn platform_memory_info() -> Option<MemInfo> {
     None
+}
+
+fn os_virtual_memory(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.virtualMemory", &args, 0)?;
+    let info = platform_memory_info().unwrap_or_default();
+    let used = info.total.saturating_sub(info.available);
+    let percent = if info.total > 0 {
+        (used as f64 / info.total as f64) * 100.0
+    } else {
+        0.0
+    };
+    let mut d = Dict::new();
+    d.insert(Key::Str(Rc::from("total")), Value::Int(info.total as i64));
+    d.insert(Key::Str(Rc::from("free")), Value::Int(info.free as i64));
+    d.insert(Key::Str(Rc::from("available")), Value::Int(info.available as i64));
+    d.insert(Key::Str(Rc::from("used")), Value::Int(used as i64));
+    d.insert(Key::Str(Rc::from("percent")), Value::Float(percent));
+    d.insert(Key::Str(Rc::from("buffers")), Value::Int(info.buffers as i64));
+    d.insert(Key::Str(Rc::from("cached")), Value::Int(info.cached as i64));
+    d.insert(Key::Str(Rc::from("swapTotal")), Value::Int(info.swap_total as i64));
+    d.insert(Key::Str(Rc::from("swapFree")), Value::Int(info.swap_free as i64));
+    d.insert(
+        Key::Str(Rc::from("swapUsed")),
+        Value::Int(info.swap_total.saturating_sub(info.swap_free) as i64),
+    );
+    Ok(Value::dict(d))
 }
