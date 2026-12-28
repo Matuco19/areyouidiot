@@ -67,7 +67,7 @@ See [/examples/](./examples/) directory to learn about the language.
 
 Also see these awesome open-source projects using AYI (they can be interesting for studying the language):
 
-- [ayi-calculator](https://github.com/Matuco19/ayi-calculator): Simple Terminal Calculator areyouidiot lang
+- [ayi-calculator](https://github.com/Matuco19/ayi-calculator): Simple terminal calculator using areyouidiot lang
 
 ## License
 

@@ -512,3 +512,43 @@ fn stdout_terminal_size(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value>
     let (w, h) = terminal_size(1).unwrap_or_else(terminal_size_from_env);
     Ok(Value::array(vec![Value::Int(w as i64), Value::Int(h as i64)]))
 }
+
+#[derive(Default)]
+struct MemInfo {
+    total: u64,
+    available: u64,
+    free: u64,
+    buffers: u64,
+    cached: u64,
+    swap_total: u64,
+    swap_free: u64,
+}
+
+#[cfg(target_os = "linux")]
+fn platform_memory_info() -> Option<MemInfo> {
+    let text = fs::read_to_string("/proc/meminfo").ok()?;
+    let mut info = MemInfo::default();
+    for line in text.lines() {
+        let mut parts = line.split_whitespace();
+        let Some(key) = parts.next() else { continue };
+        let value: u64 = parts.next().and_then(|s| s.parse().ok()).unwrap_or(0);
+        let bytes = value.saturating_mul(1024);
+        match key {
+            "MemTotal:" => info.total = bytes,
+            "MemAvailable:" => info.available = bytes,
+            "MemFree:" => info.free = bytes,
+            "Buffers:" => info.buffers = bytes,
+            "Cached:" => info.cached = bytes,
+            "SwapTotal:" => info.swap_total = bytes,
+            "SwapFree:" => info.swap_free = bytes,
+            _ => {}
+        }
+    }
+    if info.total == 0 {
+        return None;
+    }
+    if info.available == 0 {
+        info.available = info.free.saturating_add(info.buffers).saturating_add(info.cached);
+    }
+    Some(info)
+}
