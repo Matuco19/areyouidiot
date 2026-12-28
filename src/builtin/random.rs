@@ -2,6 +2,7 @@
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicU64, Ordering as AtomicOrdering};
 use std::time::{SystemTime, UNIX_EPOCH};
+use crate::value::*;
 
 /// xoshiro256++ state
 struct Rng {
@@ -110,4 +111,31 @@ thread_local! {
 
 fn next_entropy_u64() -> u64 {
     RNG.with(|rng| rng.borrow_mut().next_u64())
+}
+
+fn hash_seed(v: &Value) -> Result<u64, String> {
+    fn fnv1a(bytes: &[u8]) -> u64 {
+        let mut hash: u64 = 0xCBF2_9CE4_8422_2325;
+        for &b in bytes {
+            hash ^= b as u64;
+            hash = hash.wrapping_mul(0x0000_0100_0000_01B3);
+        }
+        let mut sm = SplitMix64::new(hash);
+        sm.next()
+    }
+    match v {
+        Value::Str(s) => Ok(fnv1a(s.as_bytes())),
+        Value::Int(i) => Ok(fnv1a(&i.to_le_bytes())),
+        Value::Bool(b) => Ok(fnv1a(&[*b as u8])),
+        Value::Float(f) => Ok(fnv1a(&f.to_bits().to_le_bytes())),
+        Value::Big(b) => {
+            let text = b.to_string();
+            Ok(fnv1a(text.as_bytes()))
+        }
+        Value::Null => Ok(fnv1a(b"null")),
+        other => Err(format!(
+            "random() seed must be str, int, float, bool, bigint or null, got '{}'",
+            other.type_name()
+        )),
+    }
 }
