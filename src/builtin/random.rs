@@ -190,3 +190,35 @@ fn random_int(rt: &Runtime, lo: i64, hi: i64, seeded: Option<u64>) -> ExecResult
     let value = (lo as i128) + (raw as i128);
     Ok(Value::Int(value as i64))
 }
+
+fn random_float(
+    rt: &Runtime,
+    lo: f64,
+    hi: f64,
+    seeded: Option<u64>,
+) -> ExecResult<Value> {
+    if !lo.is_finite() || !hi.is_finite() {
+        return Err(rt.fail("random() float bounds must be finite"));
+    }
+    if lo > hi {
+        return Err(rt.fail(format!(
+            "random() range start {} is greater than end {}",
+            lo, hi
+        )));
+    }
+    if lo == hi {
+        return Ok(Value::Float(lo));
+    }
+    let unit = match seeded {
+        Some(seed) => {
+            let mut rng = Rng::from_seed(seed);
+            rng.unit_f64()
+        }
+        None => RNG.with(|cell| cell.borrow_mut().unit_f64()),
+    };
+    let mut out = lo + unit * (hi - lo);
+    if !out.is_finite() {
+        out = lo * (1.0 - unit) + hi * unit;
+    }
+    Ok(Value::Float(out))
+}

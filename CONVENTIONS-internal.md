@@ -1,5 +1,22 @@
 # Conventions (internal)
 
+This document explains design decisions, naming conventions, goals, formatting, and other internal codebase conventions, being important for contributors but insignificant for users of the language.
+
+## Language Naming
+
+areyou(an)idiot(?) officially uses the following names and nomenclature to refer to it:
+
+- `areyouidiot`
+- `ayi`
+- `AYI`
+- `areyou(an)idiot(?)`
+- `AreYouIdiot`
+- `areYouIdiot`
+
+The first four nomenclatures are the most common everyday uses and identification uses in the language internal codebase.
+
+The lang also officially uses only one file extension type, `.ayi`, with no other extension type supported.
+
 ## When Releasing AYI
 
 This defines how areyou(an)idiot(?) should publish version tags and GitHub Releases.
