@@ -85,6 +85,7 @@ fn stdin_module() -> Rc<Module> {
     let m = Module::new("os.stdin");
     m.set("isAtty", nf("os.stdin.isAtty", stdin_isatty));
     m.set("read", nf("os.stdin.read", stdin_read));
+    m.set("readlines", nf("os.stdin.readlines", stdin_read_lines));
     m
 }
 
@@ -399,4 +400,19 @@ fn stdin_read(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         .read_to_string(&mut data)
         .map_err(|e| rt.fail(format!("os.stdin.read: {}", e)))?;
     Ok(Value::str(data))
+}
+
+fn stdin_read_lines(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.stdin.readlines", &args, 0)?;
+    let mut line = String::new();
+    let n = std::io::stdin()
+        .read_line(&mut line)
+        .map_err(|e| rt.fail(format!("os.stdin.readlines: {}", e)))?;
+    if n == 0 {
+        return Ok(Value::Null);
+    }
+    while line.ends_with('\n') || line.ends_with('\r') {
+        line.pop();
+    }
+    Ok(Value::str(line))
 }
