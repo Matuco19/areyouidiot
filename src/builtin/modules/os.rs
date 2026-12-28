@@ -69,6 +69,7 @@ fn stdout_module() -> Rc<Module> {
     m.set("isAtty", nf("os.stdout.isAtty", stdout_isatty));
     m.set("write", nf("os.stdout.write", stdout_write));
     m.set("writelines", nf("os.stdout.writelines", stdout_writelines));
+    m.set("terminalSize", nf("os.stdout.terminalSize", stdout_terminal_size));
     m
 }
 
@@ -415,4 +416,46 @@ fn stdin_read_lines(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         line.pop();
     }
     Ok(Value::str(line))
+}
+
+fn terminal_size_from_env() -> (u16, u16) {
+    let w = env::var("COLUMNS").ok().and_then(|s| s.trim().parse::<u16>().ok()).filter(|&n| n > 0).unwrap_or(80);
+    let h = env::var("LINES").ok().and_then(|s| s.trim().parse::<u16>().ok()).filter(|&n| n > 0).unwrap_or(24);
+    (w, h)
+}
+
+#[cfg(unix)]
+fn terminal_size(fd: i32) -> Option<(u16, u16)> {
+    use std::os::raw::{c_int, c_ulong};
+
+    #[repr(C)]
+    struct Winsize {
+        ws_row: u16,
+        ws_col: u16,
+        ws_xpixel: u16,
+        ws_ypixel: u16,
+    }
+
+    extern "C" {
+        fn ioctl(fd: c_int, request: c_ulong, ...) -> c_int;
+    }
+
+    #[cfg(target_os = "linux")]
+    const TIOCGWINSZ: c_ulong = 0x5413;
+    #[cfg(not(target_os = "linux"))]
+    const TIOCGWINSZ: c_ulong = 0x4008_7468;
+
+    let mut ws = Winsize { ws_row: 0, ws_col: 0, ws_xpixel: 0, ws_ypixel: 0 };
+    let rc = unsafe { ioctl(fd, TIOCGWINSZ, &mut ws as *mut Winsize) };
+    if rc == 0 && ws.ws_col > 0 && ws.ws_row > 0 {
+        Some((ws.ws_col, ws.ws_row))
+    } else {
+        None
+    }
+}
+
+fn stdout_terminal_size(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.stdout.terminalSize", &args, 0)?;
+    let (w, h) = terminal_size(1).unwrap_or_else(terminal_size_from_env);
+    Ok(Value::array(vec![Value::Int(w as i64), Value::Int(h as i64)]))
 }
