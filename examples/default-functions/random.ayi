@@ -1,0 +1,9 @@
+print(random()) !# can generate any int number
+print(random("float")) !# can generate any float number
+print(random("int")) !# can generate any int number
+print(random(1,10)) !# can generate a int number between 1 and 10
+print(random(1,10, "float")) !# can generate a float number between 1 and 10
+print(random(1.2,10, "float")) !# can generate a float number between 1.2 and 10
+
+print(random(1.2,10, "float", "93298hello")) !# can generate a float number between 1.2 and 10 based on seed
+print(random(1.2,10, "float", "93298hello")) !# same result

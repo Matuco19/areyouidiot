@@ -41,7 +41,7 @@ Always prefix the version with `v`.
 
 ### When to Cut a Release
 
-Create a release only from `main`, after:
+Create a release only from `master`, after:
 
 1. all features defined for the release in `ROADMAP.md` were implemented/fixed/modified in a satisfactory way
 2. CI is green

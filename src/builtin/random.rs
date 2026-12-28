@@ -1,10 +1,13 @@
-/// extremely wip
+//! entropy-seeded xoshiro256++ and a deterministic SplitMix64 stream for seeded calls
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicU64, Ordering as AtomicOrdering};
 use std::time::{SystemTime, UNIX_EPOCH};
 use crate::value::*;
 use crate::runtime::{Runtime, ExecResult};
-use super::helpers::{arity, want_float, want_int};
+use super::helpers::{arity, want_float, want_int, NativeEntry};
+
+pub(super) const FUNCTIONS: &[NativeEntry] = &[("random", builtin_random)];
+
 
 /// xoshiro256++ state
 struct Rng {

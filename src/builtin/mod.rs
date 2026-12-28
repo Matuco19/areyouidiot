@@ -15,6 +15,7 @@ pub(crate) use std::{is_range_builtin, range_spec};
 fn registry() -> registry::Registry {
     let mut registry = registry::Registry::new();
     registry.add_functions(std::FUNCTIONS);
+    registry.add_functions(random::FUNCTIONS);
     modules::register(&mut registry);
     registry
 }
