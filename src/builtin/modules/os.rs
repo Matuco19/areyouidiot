@@ -552,3 +552,41 @@ fn platform_memory_info() -> Option<MemInfo> {
     }
     Some(info)
 }
+
+#[cfg(windows)]
+fn platform_memory_info() -> Option<MemInfo> {
+    #[repr(C)]
+    struct MemoryStatusEx {
+        length: u32,
+        memory_load: u32,
+        total_phys: u64,
+        avail_phys: u64,
+        total_page_file: u64,
+        avail_page_file: u64,
+        total_virtual: u64,
+        avail_virtual: u64,
+        avail_extended_virtual: u64,
+    }
+
+    extern "system" {
+        fn GlobalMemoryStatusEx(buffer: *mut MemoryStatusEx) -> i32;
+    }
+
+    let mut status: MemoryStatusEx = unsafe { std::mem::zeroed() };
+    status.length = std::mem::size_of::<MemoryStatusEx>() as u32;
+    let ok = unsafe { GlobalMemoryStatusEx(&mut status) };
+    if ok == 0 {
+        return None;
+    }
+    let swap_total = status.total_page_file.saturating_sub(status.total_phys);
+    let swap_avail = status.avail_page_file.saturating_sub(status.avail_phys);
+    Some(MemInfo {
+        total: status.total_phys,
+        available: status.avail_phys,
+        free: status.avail_phys,
+        buffers: 0,
+        cached: 0,
+        swap_total,
+        swap_free: swap_avail,
+    })
+}

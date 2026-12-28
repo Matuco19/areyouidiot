@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: >-
+  If you use areyou(an)idiot(?) (AYI) in your research,
+  or other work, please cite it using the following metadata.
+title: "areyou(an)idiot(?) (AYI): An Experimental Programming Language and Runtime"
+type: software
+abstract: >-
+  areyou(an)idiot(?) (AYI) is an experimental toy programming language
+  implemented in Rust. The project includes a lexer, parser, abstract
+  syntax tree, runtime, virtual machine infrastructure, built-in
+  functionality, and an interactive REPL. It supports source files
+  using the .ayi extension and provides execution of scripts and
+  interactive code evaluation. Its documented language features
+  include pattern matching, partial function application, string
+  interpolation, variadic function arguments, and built-in modules
+  for operating system interaction, mathematics, and time operations.
+authors:
+  - name: "Matuco19"
+    affiliation: "Independent Software Developer"
+    orcid: "https://orcid.org/0009-0002-7965-3364"
+repository-code: "https://github.com/Matuco19/areyouidiot"
+url: "https://github.com/Matuco19/areyouidiot"
+license: "MATCO-OSS-2.0"
+keywords:
+  - programming language
+  - interpreter
+  - runtime
+  - Rust
+  - virtual machine
+  - experimental software
+  - programming language implementation
+  - areyouidiot
