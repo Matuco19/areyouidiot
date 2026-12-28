@@ -18,6 +18,7 @@ pub(super) fn build(rt: &Runtime) -> Rc<Module> {
     m.set("linesep", Value::str(if cfg!(windows) { "\r\n" } else { "\n" }));
     m.set("interpreter", Value::Module(interpreter_module()));
     m.set("stdout", Value::Module(stdout_module()));
+    m.set("stderr", Value::Module(stderr_module()));
     let funcs: &[NativeEntry] = &[
         ("getcwd", os_getcwd),
         ("exit", os_exit),
@@ -65,9 +66,16 @@ fn interpreter_module() -> Rc<Module> {
 fn stdout_module() -> Rc<Module> {
     let m = Module::new("os.stdout");
     m.set("flush", nf("os.stdout.flush", stdout_flush));
-    m.set("isAtty", nf("os.stdout.isatty", stdout_isatty));
+    m.set("isAtty", nf("os.stdout.isAtty", stdout_isatty));
     m.set("write", nf("os.stdout.write", stdout_write));
     m.set("writelines", nf("os.stdout.writelines", stdout_writelines));
+    m
+}
+
+fn stderr_module() -> Rc<Module> {
+    let m = Module::new("os.stderr");
+    m.set("flush", nf("os.stderr.flush", stderr_flush));
+    m.set("isAtty", nf("os.stderr.isAtty", stderr_isatty));
     m
 }
 
@@ -258,7 +266,7 @@ fn stdout_flush(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
 }
 
 fn stdout_isatty(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
-    exact(rt, "os.stdout.isatty", &args, 0)?;
+    exact(rt, "os.stdout.isAtty", &args, 0)?;
     Ok(Value::Bool(std::io::stdout().is_terminal()))
 }
 
@@ -331,4 +339,17 @@ fn debugger_present() -> bool {
 #[cfg(not(any(target_os = "linux", windows)))]
 fn debugger_present() -> bool {
     false
+}
+
+fn stderr_flush(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.stderr.flush", &args, 0)?;
+    std::io::stderr()
+        .flush()
+        .map_err(|e| rt.fail(format!("os.stderr.flush: {}", e)))?;
+    Ok(Value::Null)
+}
+
+fn stderr_isatty(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.stderr.isAtty", &args, 0)?;
+    Ok(Value::Bool(std::io::stderr().is_terminal()))
 }
