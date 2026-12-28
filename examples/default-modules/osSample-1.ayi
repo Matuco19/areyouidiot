@@ -1,0 +1,18 @@
+import:os
+
+print(os.name)
+print(os.arch)
+
+print()
+
+print(os.interpreter.name)
+print(os.interpreter.version)
+print(os.interpreter.executable)
+
+print()
+
+print("is debugger present? ${os.isDebuggerPresent()}")
+print("num of logical CPUs available to the process: ${os.cpuCount()}")
+
+!# os.startFile("C:\\Windows\\System32\\notepad.exe")
+

@@ -11,7 +11,6 @@ use std::process::Command;
 pub(super) fn build(rt: &Runtime) -> Rc<Module> {
     let m = Module::new("os");
     m.set("name", Value::str(env::consts::OS));
-    m.set("platform", Value::str(env::consts::OS));
     m.set("arch", Value::str(env::consts::ARCH));
     m.set("argv", Value::array(rt.script_args.iter().map(Value::str).collect()));
     m.set("sep", Value::str(std::path::MAIN_SEPARATOR.to_string()));
@@ -76,6 +75,8 @@ fn stderr_module() -> Rc<Module> {
     let m = Module::new("os.stderr");
     m.set("flush", nf("os.stderr.flush", stderr_flush));
     m.set("isAtty", nf("os.stderr.isAtty", stderr_isatty));
+    m.set("write", nf("os.stderr.write", stderr_write));
+    m.set("writelines", nf("os.stderr.writelines", stderr_writelines));
     m
 }
 
@@ -352,4 +353,28 @@ fn stderr_flush(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
 fn stderr_isatty(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     exact(rt, "os.stderr.isAtty", &args, 0)?;
     Ok(Value::Bool(std::io::stderr().is_terminal()))
+}
+
+fn stderr_write(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.stderr.write", &args, 1)?;
+    let s = want_str(rt, &args[0], "text")?;
+    let mut out = std::io::stderr().lock();
+    out.write_all(s.as_bytes())
+        .and_then(|_| out.flush())
+        .map_err(|e| rt.fail(format!("os.stderr.write: {}", e)))?;
+    Ok(Value::Int(s.chars().count() as i64))
+}
+
+fn stderr_writelines(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.stderr.writelines", &args, 1)?;
+    let items = collect_iterable(rt, &args[0])?;
+    let mut buffer = String::new();
+    for item in &items {
+        buffer.push_str(&want_str(rt, item, "os.stderr.writelines item")?);
+    }
+    let mut out = std::io::stderr().lock();
+    out.write_all(buffer.as_bytes())
+        .and_then(|_| out.flush())
+        .map_err(|e| rt.fail(format!("os.stderr.writelines: {}", e)))?;
+    Ok(Value::Null)
 }
