@@ -3,7 +3,7 @@ use crate::value::*;
 use std::env;
 use std::rc::Rc;
 use super::super::helpers::{NativeEntry, set_functions, exact, arity, want_int, want_str, nf, collect_iterable};
-use std::io::{Write, IsTerminal};
+use std::io::{Write, IsTerminal, Read};
 use std::path::{Path, PathBuf};
 use std::fs;
 use std::process::Command;
@@ -18,6 +18,7 @@ pub(super) fn build(rt: &Runtime) -> Rc<Module> {
     m.set("interpreter", Value::Module(interpreter_module()));
     m.set("stdout", Value::Module(stdout_module()));
     m.set("stderr", Value::Module(stderr_module()));
+    m.set("stdin", Value::Module(stdin_module()));
     let funcs: &[NativeEntry] = &[
         ("getcwd", os_getcwd),
         ("exit", os_exit),
@@ -77,6 +78,13 @@ fn stderr_module() -> Rc<Module> {
     m.set("isAtty", nf("os.stderr.isAtty", stderr_isatty));
     m.set("write", nf("os.stderr.write", stderr_write));
     m.set("writelines", nf("os.stderr.writelines", stderr_writelines));
+    m
+}
+
+fn stdin_module() -> Rc<Module> {
+    let m = Module::new("os.stdin");
+    m.set("isAtty", nf("os.stdin.isAtty", stdin_isatty));
+    m.set("read", nf("os.stdin.read", stdin_read));
     m
 }
 
@@ -377,4 +385,18 @@ fn stderr_writelines(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         .and_then(|_| out.flush())
         .map_err(|e| rt.fail(format!("os.stderr.writelines: {}", e)))?;
     Ok(Value::Null)
+}
+
+fn stdin_isatty(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.stdin.isAtty", &args, 0)?;
+    Ok(Value::Bool(std::io::stdin().is_terminal()))
+}
+
+fn stdin_read(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.stdin.read", &args, 0)?;
+    let mut data = String::new();
+    std::io::stdin()
+        .read_to_string(&mut data)
+        .map_err(|e| rt.fail(format!("os.stdin.read: {}", e)))?;
+    Ok(Value::str(data))
 }
