@@ -63,6 +63,12 @@ Then run it
 
 See [/examples/](./examples/) directory to learn about the language.
 
+### Projects Using AYI
+
+Also see these awesome open-source projects using AYI (they can be interesting for studying the language):
+
+- [ayi-calculator](https://github.com/Matuco19/ayi-calculator): Simple Terminal Calculator areyouidiot lang
+
 ## License
 
 ![MATCO-OSS 2.0 LICENSE](https://img.shields.io/badge/LICENSE-MATCO_OSS_2.0-blue.svg)

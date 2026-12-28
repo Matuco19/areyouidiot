@@ -23,10 +23,11 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 fn help_text() -> String {
     format!(
-        "areyouidiot {VERSION} - the .ayi toy programming language\n\
+        "areyouidiot {VERSION} - just a simple toy language\n\
         \n\
         USAGE:\n\
         areyouidiot [options] [file.ayi] [script args...]\n\
+        areyouidiot          start the interactive REPL\n\
         \n\
         OPTIONS:\n\
         -h, --help           show this help\n\
@@ -248,7 +249,7 @@ fn run_repl(rt: &mut Runtime) -> i32 {
 
 fn real_main() -> i32 {
     let args: Vec<String> = env::args().skip(1).collect();
-    let i = 0usize;
+    let mut i = 0usize;
     let mut file: Option<String> = None;
     let mut script_args: Vec<String> = Vec::new();
 
@@ -262,6 +263,19 @@ fn real_main() -> i32 {
             "-v" | "--version" => {
                 println!("areyouidiot {}", VERSION);
                 return 0;
+            }
+            "--" => {
+                i += 1;
+                if i < args.len() {
+                    file = Some(args[i].clone());
+                    script_args = args[i..].to_vec();
+                }
+                break;
+            }
+            "-" => {
+                file = Some("-".to_string());
+                script_args = args[i..].to_vec();
+                break;
             }
             other if other.starts_with('-') && other.len() > 1 => {
                 eprintln!("error: unknown option '{}' (try --help)", other);
