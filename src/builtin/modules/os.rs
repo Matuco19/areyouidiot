@@ -55,7 +55,7 @@ fn interpreter_module() -> Rc<Module> {
     m.set("name", Value::str("areyouidiot"));
     m.set(
         "executable",
-        match env::current_exe() {
+        match env::current_exe() { // maybe this could be problematic [TODO]
             Ok(p) => Value::str(p.to_string_lossy().into_owned()),
             Err(_) => Value::Null,
         },
@@ -452,6 +452,59 @@ fn terminal_size(fd: i32) -> Option<(u16, u16)> {
     } else {
         None
     }
+}
+
+#[cfg(windows)]
+fn terminal_size(fd: i32) -> Option<(u16, u16)> {
+    use std::ffi::c_void;
+
+    #[repr(C)]
+    struct Coord {
+        x: i16,
+        y: i16,
+    }
+    #[repr(C)]
+    struct SmallRect {
+        left: i16,
+        top: i16,
+        right: i16,
+        bottom: i16,
+    }
+    #[repr(C)]
+    struct ConsoleScreenBufferInfo {
+        size: Coord,
+        cursor: Coord,
+        attrs: u16,
+        window: SmallRect,
+        max_window: Coord,
+    }
+
+    extern "system" {
+        fn GetStdHandle(id: u32) -> *mut c_void;
+        fn GetConsoleScreenBufferInfo(handle: *mut c_void, info: *mut ConsoleScreenBufferInfo) -> i32;
+    }
+
+    let handle_id = match fd {
+        0 => 0xFFFF_FFF6u32, // STD_INPUT_HANDLE
+        2 => 0xFFFF_FFF4u32, // STD_ERROR_HANDLE
+        _ => 0xFFFF_FFF5u32, // STD_OUTPUT_HANDLE
+    };
+    let handle = unsafe { GetStdHandle(handle_id) };
+    let mut info: ConsoleScreenBufferInfo = unsafe { std::mem::zeroed() };
+    let ok = unsafe { GetConsoleScreenBufferInfo(handle, &mut info) };
+    if ok != 0 {
+        let w = (info.window.right - info.window.left + 1).max(0) as u16;
+        let h = (info.window.bottom - info.window.top + 1).max(0) as u16;
+        if w > 0 && h > 0 {
+            return Some((w, h));
+        }
+    }
+    None
+}
+
+#[cfg(not(any(unix, windows)))]
+fn terminal_size(_fd: i32) -> Option<(u16, u16)> {
+    None
 }
 
 fn stdout_terminal_size(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {

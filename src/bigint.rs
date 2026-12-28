@@ -300,7 +300,7 @@ impl BigInt {
         res
     }
 
-    /// this algorithm looks a mess, i will optimize it later but it works for now
+    /// this algorithm looks a mess, i will optimize it later but it works for now [TODO]
     fn div_mod_abs(a: &[u32], b: &[u32]) -> (Vec<u32>, Vec<u32>) {
         debug_assert!(!b.is_empty());
         if Self::cmp_abs(a, b) == Ordering::Less {
