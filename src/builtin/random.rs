@@ -160,3 +160,33 @@ fn parse_mode(rt: &Runtime, v: &Value) -> ExecResult<bool> {
         ))),
     }
 }
+
+fn random_int(rt: &Runtime, lo: i64, hi: i64, seeded: Option<u64>) -> ExecResult<Value> {
+    if lo > hi {
+        return Err(rt.fail(format!(
+            "random() range start {} is greater than end {}",
+            lo, hi
+        )));
+    }
+    let span = (hi as i128) - (lo as i128) + 1;
+    let bound: u64 = if span >= (1i128 << 64) {
+        0
+    } else {
+        span as u64
+    };
+    let raw = match seeded {
+        Some(seed) => {
+            let mut rng = Rng::from_seed(seed);
+            rng.below(bound)
+        }
+        None => {
+            if bound == 0 {
+                next_entropy_u64()
+            } else {
+                RNG.with(|cell| cell.borrow_mut().below(bound))
+            }
+        }
+    };
+    let value = (lo as i128) + (raw as i128);
+    Ok(Value::Int(value as i64))
+}
