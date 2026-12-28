@@ -4,7 +4,7 @@
 
 A toy programming language that im making for fun. Maybe it will be production-ready one day, but hey, its just for fun for now. 
 
-If you want to contribute, feel free to do so. But please, read [CONTRIBUTING.md](CONTRIBUTING.md) first, then open a pull request, and i will be happy to review it.
+If you want to contribute, feel free to do so. But please, read [CONTRIBUTING.md](CONTRIBUTING.md) first, then open a pull request, and i will be happy to review it. Also look [AI Use](CONTRIBUTING.md#ai-use) prohibition and exceptions before contributing.
 
 ## Current Status
 
