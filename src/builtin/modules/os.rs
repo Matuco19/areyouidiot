@@ -590,3 +590,40 @@ fn platform_memory_info() -> Option<MemInfo> {
         swap_free: swap_avail,
     })
 }
+
+#[cfg(target_os = "macos")] // dont tested but should work (i dont have a Mac luckily) [TODO]
+fn platform_memory_info() -> Option<MemInfo> {
+    use std::ffi::c_void;
+
+    extern "C" {
+        fn sysctlbyname(
+            name: *const i8,
+            oldp: *mut c_void,
+            oldlenp: *mut usize,
+            newp: *const c_void,
+            newlen: usize,
+        ) -> i32;
+    }
+
+    let name = b"hw.memsize\0";
+    let mut total: u64 = 0;
+    let mut len = std::mem::size_of::<u64>();
+    let rc = unsafe {
+        sysctlbyname(
+            name.as_ptr() as *const i8,
+            &mut total as *mut u64 as *mut c_void,
+            &mut len,
+            std::ptr::null(),
+            0,
+        )
+    };
+    if rc != 0 || total == 0 {
+        return None;
+    }
+    Some(MemInfo { total, available: total, free: total, ..Default::default() })
+}
+
+#[cfg(not(any(target_os = "linux", windows, target_os = "macos")))]
+fn platform_memory_info() -> Option<MemInfo> {
+    None
+}
