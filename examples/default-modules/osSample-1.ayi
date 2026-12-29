@@ -11,8 +11,20 @@ print(os.interpreter.executable)
 
 print()
 
+mem = os.virtualMemory()
+print(mem)
+print()
+
 print("is debugger present? ${os.isDebuggerPresent()}")
 print("num of logical CPUs available to the process: ${os.cpuCount()}")
+print("\ncpu infos:")
+print("total memory: ${mem["total"] / (1024 ** 3):.2f} GB")
+print("available memory: ${mem["available"] / (1024 ** 3):.2f} GB")
+print("used memory: ${mem["used"] / (1024 ** 3):.2f} GB")
+print("percent memory: ${mem["percent"]:.2f}%")
+print("swap total memory: ${mem["swapTotal"] / (1024 ** 3):.2f} GB")
+print("swap free memory: ${mem["swapFree"] / (1024 ** 3):.2f} GB")
+print("swap used memory: ${mem["swapUsed"] / (1024 ** 3):.2f} GB")
 
 !# os.startFile("C:\\Windows\\System32\\notepad.exe")
 

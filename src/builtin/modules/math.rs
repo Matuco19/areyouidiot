@@ -1,7 +1,8 @@
-use super::super::helpers::{NativeEntry, set_functions, exact, want_float, arity, float_to_i64};
+use super::super::helpers::{NativeEntry, set_functions, exact, want_float, arity, float_to_i64, collect_iterable};
 use crate::runtime::{Runtime, ExecResult};
 use crate::value::*;
 use std::rc::Rc;
+use std::cmp::Ordering;
 
 pub(super) fn build(_rt: &Runtime) -> Rc<Module> {
     let m = Module::new("math");
@@ -27,6 +28,7 @@ pub(super) fn build(_rt: &Runtime) -> Rc<Module> {
         ("isinf", math_isinf),
         ("floor", math_floor),
         ("ceil", math_ceil),
+        ("median", math_median),
     ];
     set_functions(&m, funcs);
     m
@@ -115,4 +117,54 @@ fn math_ceil(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         Some(i) => Value::Int(i),
         None => Value::Float(x),
     })
+}
+
+fn numeric_items(rt: &Runtime, values: &[Value], name: &str) -> ExecResult<Vec<Value>> {
+    let mut out = Vec::with_capacity(values.len());
+    for v in values {
+        if !matches!(v, Value::Int(_) | Value::Float(_) | Value::Big(_)) {
+            return Err(rt.fail(format!(
+                "{} expects numbers, got '{}'",
+                name,
+                v.type_name()
+            )));
+        }
+        out.push(v.clone());
+    }
+    Ok(out)
+}
+
+fn sort_numeric(rt: &Runtime, items: &mut [Value]) -> ExecResult<()> {
+    let mut error: Option<String> = None;
+    items.sort_by(|a, b| match compare_values(a, b) {
+        Ok(o) => o,
+        Err(e) => {
+            if error.is_none() {
+                error = Some(e);
+            }
+            Ordering::Equal
+        }
+    });
+    match error {
+        Some(e) => Err(rt.fail(format!("math: {}", e))),
+        None => Ok(()),
+    }
+}
+
+fn math_median(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "math.median", &args, 1)?;
+    let items = collect_iterable(rt, &args[0])?;
+    if items.is_empty() {
+        return Err(rt.fail("math.median() argument is empty"));
+    }
+    let mut nums = numeric_items(rt, &items, "math.median")?;
+    sort_numeric(rt, &mut nums)?;
+    let n = nums.len();
+    if n % 2 == 1 {
+        Ok(nums[n / 2].clone())
+    } else {
+        let a = want_float(rt, &nums[n / 2 - 1], "math.median")?;
+        let b = want_float(rt, &nums[n / 2], "math.median")?;
+        Ok(Value::Float((a + b) / 2.0))
+    }
 }
