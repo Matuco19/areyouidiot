@@ -27,9 +27,10 @@
 - [ ] Optimize BigInt implementation
 - [ ] Add iterators & generators
 - [ ] Rework builtin `range()` implementation
-- [x] Improve function args adding ...args, ...kwargs, etc
+- [x] Improve function args adding ...args, etc
 - [ ] Improve classes byadding things
-- [ ] Add "del" keyword
+- [ ] Add refinement types (bloodlang-like)
+- [ ] Add "del" keyword (`del[thing]`)
 - [ ] Add commands
   - [ ] check
   - [ ] fmt

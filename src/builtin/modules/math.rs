@@ -33,6 +33,10 @@ pub(super) fn build(_rt: &Runtime) -> Rc<Module> {
         ("factorial", math_factorial),
         ("trunc", math_trunc),
         ("mean", math_mean),
+        ("gcd", math_gcd),
+        ("lcm", math_lcm),
+        ("degrees", math_degrees),
+        ("radians", math_radians),
     ];
     set_functions(&m, funcs);
     m
@@ -217,4 +221,64 @@ fn math_mean(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         sum += want_float(rt, v, "math.mean")?;
     }
     Ok(Value::Float(sum / nums.len() as f64))
+}
+
+fn bigint_from_u128(value: u128) -> Value {
+    if value <= i64::MAX as u128 {
+        Value::Int(value as i64)
+    } else {
+        match BigInt::parse_dec(&value.to_string()) {
+            Some(b) => Value::Big(Rc::new(b)),
+            None => Value::Int(i64::MAX),
+        }
+    }
+}
+
+fn gcd_u128(mut a: u128, mut b: u128) -> u128 {
+    while b != 0 {
+        let r = a % b;
+        a = b;
+        b = r;
+    }
+    a
+}
+
+fn math_gcd(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "math.gcd", &args, 1, usize::MAX)?;
+    let mut acc: u128 = 0;
+    for v in &args {
+        let i = want_int(rt, v, "math.gcd argument")? as i128;
+        let abs = i.unsigned_abs();
+        acc = gcd_u128(acc, abs);
+    }
+    Ok(bigint_from_u128(acc))
+}
+
+fn math_lcm(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "math.lcm", &args, 1, usize::MAX)?;
+    let mut acc: u128 = 1;
+    let mut seen = false;
+    for v in &args {
+        let i = want_int(rt, v, "math.lcm argument")? as i128;
+        let abs = i.unsigned_abs();
+        if abs == 0 {
+            return Ok(Value::Int(0));
+        }
+        let g = gcd_u128(acc, abs);
+        acc = (acc / g).checked_mul(abs).ok_or_else(|| {
+            rt.fail("math.lcm result is too large (overflow)")
+        })?;
+        seen = true;
+    }
+    if !seen {
+        return Ok(Value::Int(0));
+    }
+    Ok(bigint_from_u128(acc))
+}
+
+fn math_degrees(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    float_fn(rt, &args, "math.degrees", f64::to_degrees)
+}
+fn math_radians(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    float_fn(rt, &args, "math.radians", f64::to_radians)
 }
