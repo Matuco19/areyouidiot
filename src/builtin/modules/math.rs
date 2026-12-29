@@ -11,6 +11,7 @@ pub(super) fn build(_rt: &Runtime) -> Rc<Module> {
     m.set("e", Value::Float(std::f64::consts::E));
     m.set("tau", Value::Float(std::f64::consts::TAU));
     m.set("inf", Value::Float(f64::INFINITY));
+    m.set("nan", Value::Float(f64::NAN));
     let funcs: &[NativeEntry] = &[
         ("sqrt", math_sqrt),
         ("sin", math_sin),
@@ -37,6 +38,9 @@ pub(super) fn build(_rt: &Runtime) -> Rc<Module> {
         ("lcm", math_lcm),
         ("degrees", math_degrees),
         ("radians", math_radians),
+        ("hypot", math_hypot),
+        ("cbrt", math_cbrt),
+        ("isclose", math_isclose),
     ];
     set_functions(&m, funcs);
     m
@@ -281,4 +285,44 @@ fn math_degrees(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
 }
 fn math_radians(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     float_fn(rt, &args, "math.radians", f64::to_radians)
+}
+
+fn math_isclose(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "math.isclose", &args, 2, 4)?;
+    let a = want_float(rt, &args[0], "math.isclose first argument")?;
+    let b = want_float(rt, &args[1], "math.isclose second argument")?;
+    let rel_tol = match args.get(2) {
+        Some(v) => want_float(rt, v, "rel_tol")?,
+        None => 1e-9,
+    };
+    let abs_tol = match args.get(3) {
+        Some(v) => want_float(rt, v, "abs_tol")?,
+        None => 0.0,
+    };
+    if rel_tol < 0.0 || abs_tol < 0.0 {
+        return Err(rt.fail("math.isclose() tolerances cannot be negative"));
+    }
+    if a == b {
+        return Ok(Value::Bool(true));
+    }
+    if a.is_nan() || b.is_nan() {
+        return Ok(Value::Bool(false));
+    }
+    let diff = (a - b).abs();
+    let scale = a.abs().max(b.abs());
+    Ok(Value::Bool(diff <= (rel_tol * scale).max(abs_tol)))
+}
+
+fn math_cbrt(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    float_fn(rt, &args, "math.cbrt", f64::cbrt)
+}
+
+fn math_hypot(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "math.hypot", &args, 1, usize::MAX)?;
+    let mut acc = 0.0f64;
+    for v in &args {
+        let x = want_float(rt, v, "math.hypot")?;
+        acc = acc.hypot(x);
+    }
+    Ok(Value::Float(acc))
 }

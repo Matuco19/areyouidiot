@@ -43,7 +43,7 @@ pub(super) fn build(_rt: &Runtime) -> Rc<Module> {
     m.set("asctime", nf("time.asctime", time_asctime));
     m.set("ctime", nf("time.ctime", time_ctime));
     m.set("strftime", nf("time.strftime", time_strftime));
-    m.set("perf_counter", nf("time.perf_counter", time_perf_counter));
+    m.set("perfCounter", nf("time.perfCounter", time_perf_counter));
     m
 }
 
@@ -572,6 +572,6 @@ fn perf_counter_seconds() -> f64 {
 }
 
 fn time_perf_counter(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
-    exact(rt, "time.perf_counter", &args, 0)?;
+    exact(rt, "time.perfCounter", &args, 0)?;
     Ok(Value::Float(perf_counter_seconds()))
 }
