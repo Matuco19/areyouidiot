@@ -71,6 +71,12 @@ Imports are used to import modules. See [Imports Documentation](./imports.md) to
 import:module_name
 ```
 
+To import local files, use:
+
+```ayi
+import:local.fileorfolder
+```
+
 ## Decorators
 
 Decorators are used to modify the behavior of functions or classes. See [Decorator Documentation](./decorator.md) to learn more.

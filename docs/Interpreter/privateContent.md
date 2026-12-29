@@ -1,4 +1,4 @@
-# Neutronscript Interpreter Private Content
+# Neutronscript Interpreter Private Content [NON-EXISTENT]
 
 In the Neutronscript Interpreter, private content is used to define internal functions and variables that are not accessible from outside the file or module. This is useful for encapsulating functionality and preventing external access to certain parts of the code.
 

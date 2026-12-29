@@ -2,6 +2,8 @@
 
 [NON-EXISTENT]
 
+[DEPRECATE]
+
 This module allows you to enable debug mode.
 
 ## enable

@@ -2,6 +2,8 @@
 
 [NON-EXISTENT]
 
+[DEPRECATE]
+
 This module allows you to log a message to the console.
 
 ## log

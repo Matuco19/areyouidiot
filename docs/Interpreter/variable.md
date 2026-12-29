@@ -1,8 +1,8 @@
-# Neutronscript Interpreter Variable
+# areyou(an)idiot(?) Interpreter Variable
 
 ## Table of Contents
 
-- [Neutronscript Interpreter Variable](#neutronscript-interpreter-variable)
+- [areyou(an)idiot(?) Interpreter Variable](#areyouanidiot-interpreter-variable)
   - [Table of Contents](#table-of-contents)
   - [Variable Overview](#variable-overview)
   - [Defining a variable](#defining-a-variable)
@@ -10,17 +10,22 @@
   - [Making a Expression](#making-a-expression)
   - [Making multiple variables in one line](#making-multiple-variables-in-one-line)
   - [Assignment Operators](#assignment-operators)
-    - [Assignment](#assignment)
+    - [Compound Assignment](#compound-assignment)
     - [Addition Assignment](#addition-assignment)
     - [Subtraction Assignment](#subtraction-assignment)
+    - [Multiplication Assignment](#multiplication-assignment)
+    - [Exponentiation Assignment](#exponentiation-assignment)
+    - [Division Assignment](#division-assignment)
+    - [Floor division Assignment](#floor-division-assignment)
+    - [Modulo Assignment](#modulo-assignment)
   - [Expression Operators](#expression-operators)
     - [Addition](#addition)
     - [Subtraction](#subtraction)
     - [Multiplication](#multiplication)
     - [Division](#division)
-    - [Modulus](#modulus)
-    - [Increment](#increment)
-    - [Decrement](#decrement)
+    - [Modulo](#modulo)
+    - [Increment \[NON-EXISTENT\]](#increment-non-existent)
+    - [Decrement \[NON-EXISTENT\]](#decrement-non-existent)
     - [Exponentiation](#exponentiation)
     - [Floor Division](#floor-division)
   - [Default Value](#default-value)
@@ -30,7 +35,7 @@
 
 ## Variable Overview
 
-Variables are used to store data in the interpreter. In Neutronscript, the variables are dynamicly typed, but you can optionally define a data type to a variable. To see all supported data types, see [Data Types Documentation](./DataTypes/index.md).
+Variables are used to store data in the interpreter. In AYI, the variables are dynamicly typed, but you can optionally define a data type to a variable. To see all supported data types, see [Data Types Documentation](./DataTypes/index.md).
 
 ## Defining a variable
 
@@ -51,11 +56,19 @@ You can define a data type to a variable using the `:` operator.
 var1:int = 1
 ```
 
-The variable "var1" is now a integer variable. If you try to assign a value that is not a integer, the interpreter will return an error.
+The variable "var1" is now a integer (i64) variable. If you try to assign a value that is not a integer, the interpreter will return an error.
 
 ```ayi
 var1:int = "1" !# will return an error
 ```
+
+Typed declarations cannot use compound assignment:
+
+```ayi
+x:i64 += 1     !# syntax error
+```
+
+See [/DataTypes/](DataTypes/) for all type names.
 
 ## Making a Expression
 
@@ -82,7 +95,7 @@ print(var2) !# will return 2
 
 Assignment operators are used to assign a value to a variable. The most common assignment operator is `=`, but there are other assignment operators that can be used to perform operations on the variable and assign the result back to the variable.
 
-### Assignment
+### Compound Assignment
 
 The assignment operator `=` is used to assign a value to a variable.
 
@@ -101,7 +114,7 @@ var1 = 1
 var1 += 2
 ```
 
-This will add `2` to the value of "var1", resulting in `3`. If "var1" does not exist, it will make error.
+This will add `2` to the value of "var1", resulting in `3`. If "var1" does not exist, it will raise an error.
 
 ### Subtraction Assignment
 
@@ -112,7 +125,62 @@ var1 = 1
 var1 -= 2
 ```
 
-This will subtract `2` from the value of "var1", resulting in `-1`. If "var1" does not exist, it will make error.
+This will subtract `2` from the value of "var1", resulting in `-1`. If "var1" does not exist, it will raise an error.
+
+### Multiplication Assignment
+
+The multiplication assignment operator `*=` is used to multiply a variable by a value and assign the result back to the variable.
+
+```ayi
+var1 = 10
+var1 *= 2
+```
+
+This will multiply the value of "var1" by `2`, resulting in `20`. If "var1" does not exist, it will raise an error.
+
+### Exponentiation Assignment
+
+The exponentiation assignment operator `**=` is used to raise a variable to a specified power and assign the result back to the variable.
+
+```ayi
+var1 = 10
+var1 **= 3
+```
+
+This will raise the value of "var1" to the power of `3`, resulting in `1000`. If "var1" does not exist, it will raise an error.
+
+### Division Assignment
+
+The division assignment operator `/=` is used to divide a variable by a value and assign the result back to the variable.
+
+```ayi
+var1 = 10
+var1 /= 2
+```
+
+This will divide the value of "var1" by `2`, resulting in `5.0`. If "var1" does not exist, it will raise an error.
+
+### Floor division Assignment
+
+The floor division assignment operator `//=` is used to perform floor division of a value using the variable value and assign the result back to the variable.
+
+```ayi
+var1 = 15
+var1 //= 2
+```
+
+This will divide "var1" by `2` and round the result down to the nearest number, resulting in `7`. If "var1" does not exist, it will raise an error.
+
+### Modulo Assignment
+
+The modulo assignment operator `%=` is used to calculate the remainder of dividing a variable by a value and assign the result back to the variable.
+
+```ayi
+var1 = 15
+var1 %= 2
+```
+
+This calculate the remainder when dividing "var1" by `2`, resulting in `1`. If "var1" does not exist, it will raise an error.
 
 ## Expression Operators
 
@@ -158,17 +226,17 @@ var1 = 1 / 2
 
 This will return the float `0.5`.
 
-### Modulus
+### Modulo
 
-Modulus is a operator that returns the remainder of a division.
+Modulo is a operator that returns the remainder of a division.
 
 ```ayi
-var1 = 1 % 2
+var1 = 10 % 3
 ```
 
 This will return the integer `1`.
 
-### Increment
+### Increment [NON-EXISTENT]
 
 The increment operator increments (adds one to) its operand and returns the value before or after the increment, depending on where the operator is placed.
 If used postfix, with operator after operand (for example, `x++`), the increment operator increments and returns the value before incrementing.
@@ -188,7 +256,7 @@ var2 = ++var1
 
 This will return the integer `2` for "var1" and `2` for "var2".
 
-### Decrement
+### Decrement [NON-EXISTENT]
 
 The decrement operator decrements (subtracts one from) its operand and returns the value before or after the decrement, depending on where the operator is placed.
 If used postfix, with operator after operand (for example, `x--`), the decrement operator decrements and returns the value before decrementing.
@@ -230,19 +298,31 @@ This will return the integer `0`.
 
 ## Default Value
 
-Default value is a value that is used if a variable is not defined.
+A default value is a fallback used when an expression evaluates to a falsy value.
 
 ```ayi
 var1 = 10 || 1
 ```
 
-This will return the integer `10` because 10 is not `null`, `0` or `None`. If the variable is `null`, `0` or `None`, the default value will be used.
+The `||` operator uses short-circuit evaluation, meaning that subsequent operands are evaluated only when necessary.
+
+The right-hand operand is evaluated only if the left-hand operand is falsy. Otherwise, the left-hand operand is returned. This expression evaluates to `10` because it is not a falsy value.
 
 ```ayi
 var1 = null || 1
 ```
 
-This will return the integer `1` because `null` is a default value.
+This expression evaluates to `1` because null is considered a falsy value, causing the right-hand operand to be returned.
+
+The following values are considered falsy: `0`, `null`, empty list `[]`, empty dictionary `{}`, empty string `""`, or `false`.
+
+In AYI `||` is left-associative, so `a || b || c` groups as `(a || b) || c`. Since `||` short-circuits and returns an operand, the first truthy value is returned; if all are falsy, the last operand is returned. See:
+
+```ayi
+var1 = null || false || 10
+```
+
+This expression evaluates to `10` if `null` and `false` are falsy.
 
 ## Complex Assignments
 
