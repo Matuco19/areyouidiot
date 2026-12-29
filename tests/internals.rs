@@ -22,6 +22,8 @@ mod runtime;
 mod sym;
 #[path = "../src/value/mod.rs"]
 mod value;
+#[path = "../src/json.rs"]
+mod json;
 
 #[path = "internals/bigint.rs"]
 mod bigint_tests;

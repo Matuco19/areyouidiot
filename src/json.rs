@@ -4,7 +4,18 @@ use crate::runtime::{ExecResult, Runtime};
 use crate::value::*;
 use std::rc::Rc;
 
-const MAX_DEPTH: usize = 64;
+const MAX_DEPTH: usize = 128;
+
+pub fn json_parse_builtin(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    if args.len() != 1 {
+        return Err(rt.fail(format!("json.parse() takes exactly 1 argument, got {}", args.len())));
+    }
+    let text = match &args[0] {
+        Value::Str(s) => s.clone(),
+        other => return Err(rt.fail(format!("json.parse() expects a string, got '{}'", other.type_name()))),
+    };
+    parse_json(rt, &text)
+}
 
 struct JsonParser<'a> {
     bytes: &'a [u8],
@@ -36,7 +47,30 @@ impl<'a> JsonParser<'a> {
     }
 
     fn parse_value(&mut self, depth: usize) -> Result<Value, String> {
-        todo!("parse, fusion!")
+        if depth > MAX_DEPTH {
+            return Err(self.err("nesting is too deep (limit 128)"));
+        }
+        self.skip_ws();
+        match self.peek() {
+            None => Err(self.err("unexpected end of input")),
+            Some(b'{') => self.parse_object(depth),
+            Some(b'[') => self.parse_array(depth),
+            Some(b'"') => Ok(Value::str(self.parse_string()?)),
+            Some(b't') => {
+                self.expect_literal(b"true")?;
+                Ok(Value::Bool(true))
+            }
+            Some(b'f') => {
+                self.expect_literal(b"false")?;
+                Ok(Value::Bool(false))
+            }
+            Some(b'n') => {
+                self.expect_literal(b"null")?;
+                Ok(Value::Null)
+            }
+            Some(b'-') | Some(b'0'..=b'9') => self.parse_number(),
+            Some(c) => Err(self.err(format!("unexpected character '{}'", c as char))),
+        }
     }
 
     fn parse_array(&mut self, depth: usize) -> Result<Value, String> {
@@ -255,4 +289,15 @@ fn escape_json_string(s: &str, out: &mut String) {
         }
     }
     out.push('"');
+}
+
+pub fn parse_json(rt: &Runtime, text: &str) -> ExecResult<Value> {
+    let mut p = JsonParser { bytes: text.as_bytes(), pos: 0 };
+    p.skip_ws();
+    let v = p.parse_value(0).map_err(|e| rt.fail(format!("json.parse(): {}", e)))?;
+    p.skip_ws();
+    if p.pos != p.bytes.len() {
+        return Err(rt.fail(format!("json.parse(): trailing data at byte {}", p.pos)));
+    }
+    Ok(v)
 }
