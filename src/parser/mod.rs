@@ -112,6 +112,44 @@ impl Parser {
             self.skip_newlines();
         }
     }
+
+    fn property_name(&mut self) -> Result<String, ParseError> {
+        let name = match self.peek_kind() {
+            TokenKind::Ident(s) => s.clone(),
+            TokenKind::Import => "import".to_string(),
+            TokenKind::As => "as".to_string(),
+            TokenKind::If => "if".to_string(),
+            TokenKind::Elif => "elif".to_string(),
+            TokenKind::Else => "else".to_string(),
+            TokenKind::For => "for".to_string(),
+            TokenKind::In => "in".to_string(),
+            TokenKind::While => "while".to_string(),
+            TokenKind::Unless => "unless".to_string(),
+            TokenKind::Try => "try".to_string(),
+            TokenKind::Catch => "catch".to_string(),
+            TokenKind::Finally => "finally".to_string(),
+            TokenKind::Fn => "fn".to_string(),
+            TokenKind::Class => "class".to_string(),
+            TokenKind::Return => "return".to_string(),
+            TokenKind::Break => "break".to_string(),
+            TokenKind::Continue => "continue".to_string(),
+            TokenKind::True => "true".to_string(),
+            TokenKind::False => "false".to_string(),
+            TokenKind::Null => "null".to_string(),
+            TokenKind::And => "and".to_string(),
+            TokenKind::Or => "or".to_string(),
+            TokenKind::Not => "not".to_string(),
+            TokenKind::Match => "match".to_string(),
+            _ => {
+                return Err(self.err_here(format!(
+                    "expected property name after '.', found {}",
+                    self.describe_here()
+                )))
+            }
+        };
+        self.bump();
+        Ok(name)
+    }
 }
 
 pub fn parse_embedded_expr(src: &str, start_line: usize) -> Result<Expr, ParseError> {

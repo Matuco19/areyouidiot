@@ -32,6 +32,7 @@ pub(super) fn build(_rt: &Runtime) -> Rc<Module> {
         ("median", math_median),
         ("factorial", math_factorial),
         ("trunc", math_trunc),
+        ("mean", math_mean),
     ];
     set_functions(&m, funcs);
     m
@@ -202,4 +203,18 @@ fn math_trunc(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         Some(i) => Value::Int(i),
         None => Value::Float(x),
     })
+}
+
+fn math_mean(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "math.mean", &args, 1)?;
+    let items = collect_iterable(rt, &args[0])?;
+    if items.is_empty() {
+        return Err(rt.fail("math.mean() argument is empty"));
+    }
+    let nums = numeric_items(rt, &items, "math.mean")?;
+    let mut sum = 0.0f64;
+    for v in &nums {
+        sum += want_float(rt, v, "math.mean")?;
+    }
+    Ok(Value::Float(sum / nums.len() as f64))
 }

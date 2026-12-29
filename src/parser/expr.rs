@@ -504,7 +504,7 @@ impl Parser {
                 TokenKind::Dot => {
                     let line = self.line();
                     self.bump();
-                    let name = self.expect_ident("property name after '.'")?;
+                    let name = self.property_name()?;
                     expr = Expr { kind: ExprKind::Attr { object: Box::new(expr), name }, line };
                 }
                 _ => break,
