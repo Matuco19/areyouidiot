@@ -1,17 +1,18 @@
-# NeutronScript Docs: Built-In Modules: os: startFile
+# AYI Docs: Built-In Modules: os: startFile
 
 This function allows you to start a file in the most operating system way.
 
 ## startFile
 
-```nnsp
+```ayi
 startFile(file_path: str)
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:os
+
 os.startFile("C:\\Windows\\System32\\cmd.exe")
 ```
 

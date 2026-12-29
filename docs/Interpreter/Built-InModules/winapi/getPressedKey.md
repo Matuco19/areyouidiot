@@ -1,4 +1,6 @@
-# NeutronScript Docs: Built-In Modules: winapi: getPressedKey
+# AYI Docs: Built-In Modules: winapi: getPressedKey
+
+[NON-EXISTENT]
 
 This function returns the user pressed key. Tables of commands:
 
@@ -81,7 +83,7 @@ This function returns the user pressed key. Tables of commands:
 
 ## Example
 
-```nnsp
+```ayi
 import:winapi
 
 while[true][

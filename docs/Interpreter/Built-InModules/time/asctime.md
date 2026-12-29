@@ -1,16 +1,16 @@
-# NeutronScript Docs: Built-In Modules: time: asctime
+# AYI Docs: Built-In Modules: time: asctime
 
 This function convert a time value into a human-readable string format.
 
 ## asctime
 
-```nnsp
+```ayi
 asctime(t)
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:time
 
 t = time.gmtime(0)

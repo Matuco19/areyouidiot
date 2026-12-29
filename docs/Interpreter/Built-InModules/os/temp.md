@@ -1,16 +1,16 @@
-# NeutronScript Docs: Built-In Modules: os: temp
+# AYI Docs: Built-In Modules: os: temp
 
 This function allows you to get the temporary directory.
 
 ## temp
 
-```nnsp
+```ayi
 temp()
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:os
 
 print(os.temp())

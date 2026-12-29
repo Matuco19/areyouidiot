@@ -2,3 +2,4 @@ notes i use to find code/docs more easily to change later:
 
 [NON-EXISTENT]
 [TODO]
+[DEPRECATE]

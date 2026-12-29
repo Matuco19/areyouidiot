@@ -1,4 +1,6 @@
-# NeutronScript Docs: Built-In Modules: paths: save
+# AYI Docs: Built-In Modules: paths: save
+
+[NON-EXISTENT]
 
 ## Save Overview
 
@@ -6,7 +8,7 @@ The `save` function is used to save a string to a file.
 
 ## save
 
-```nnsp
+```ayi
 paths.save("file.txt", "Hello, World!")
 ```
 

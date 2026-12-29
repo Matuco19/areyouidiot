@@ -1,16 +1,16 @@
-# NeutronScript Docs: Built-In Modules: os: arch
+# AYI Docs: Built-In Modules: os: arch
 
 This function allows you to get the architecture of the operating system.
 
 ## arch
 
-```nnsp
+```ayi
 arch
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:os
 
 print(os.arch)

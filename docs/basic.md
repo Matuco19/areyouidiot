@@ -21,7 +21,7 @@ To learn more in depth about the language, please refer to the documentation of 
 
 - Use the equal sign (`=`) for assignments. For example:
 
-```nnsp
+```ayi
 x = 10
 message = "The value is ${x}"
 ```
@@ -32,7 +32,7 @@ NeutronScript also supports more complex assignment patterns, including chained 
 
 - **Chained Assignment:** You can assign values to nested data structures in a single line.
 
-```nnsp
+```ayi
 !# Assign to a nested list
 matrix = [[1, 2], [3, 4]]
 matrix[0][1] = 20   !# result: [[1, 20], [3, 4]]
@@ -44,7 +44,7 @@ data[0]["id"] = 100 !# result: [{"id": 100}, {"id": 2}]
 
 - **Multiple Assignment:** You can assign multiple values to multiple variables at once.
 
-```nnsp
+```ayi
 a, b = 10, 20
 
 !# You can also assign to indexed targets
@@ -66,7 +66,7 @@ items[0], items[1] = 7, 8 !# result: [7, 8, 0, 0]
 
 Use `if`, with optional `elif` and `else` branches. For example:
 
-```nnsp
+```ayi
 if[ x > 0 ][
     print("Positive")
 ], elif[ x == 0 ][
@@ -80,7 +80,7 @@ if[ x > 0 ][
 
 - **While Loop:**
 
-```nnsp
+```ayi
 while[ x < 10 ][
     print(x)
     x = x + 1
@@ -89,7 +89,7 @@ while[ x < 10 ][
 
 - **For Loop:** Iterate over lists:
 
-```nnsp
+```ayi
 for[item in list][
     print(item)
 ]
@@ -97,7 +97,7 @@ for[item in list][
 
 You can also iterate over key-value pairs in a dictionary using the `.items()` method and multi-variable assignment:
 
-```nnsp
+```ayi
 my_dict = {"a": 1, "b": 2}
 for[key, value in my_dict.items()][
     print("key: ${key}, value: ${value}")
@@ -109,21 +109,21 @@ List comprehensions provide a concise way to create lists. They consist of a `fo
 
 - **Basic List Comprehension:**
 
-```nnsp
+```ayi
 squares = [for[x in range(1, 6)][x * x]]
 !# squares is now [1, 4, 9, 16, 25]
 ```
 
 - **With a Conditional Filter:** You can filter items by adding an `if` condition.
 
-```nnsp
+```ayi
 evens = [for[x in range(1, 11)][if[x % 2 == 0][x]]]
 !# evens is now [2, 4, 6, 8, 10]
 ```
 
 - **With a Ternary Expression:** You can use a ternary `if/else` to transform items conditionally.
 
-```nnsp
+```ayi
 transformed = [for[x in range(1, 6)][if[x % 2 == 0][x * 10], else[x]]]
 !# transformed is now [1, 20, 3, 40, 5]
 ```
@@ -132,7 +132,7 @@ transformed = [for[x in range(1, 6)][if[x % 2 == 0][x * 10], else[x]]]
 
 Define functions using `function:`. Functions support parameters (with optional default values) and may return a value using `return`.
 
-```nnsp
+```ayi
 function:add(a, b)[
     return a + b
 ]
@@ -147,7 +147,7 @@ Anonymous functions (lambdas) are also supported using the same syntax without a
 
 Define classes with `class:`. Classes take parameters and have a body that can initialize fields or define methods.
 
-```nnsp
+```ayi
 class:Person(name, age)[
     print("Created person: " + name)
 ]
@@ -157,7 +157,7 @@ class:Person(name, age)[
 
 Import modules or external NeutronScript files using `import:`. You can assign an alias:
 
-```nnsp
+```ayi
 import:os
 import:mymodule.nnsp as mod
 ```
@@ -166,7 +166,7 @@ import:mymodule.nnsp as mod
 
 Use a try-catch construct to handle errors gracefully:
 
-```nnsp
+```ayi
 try[
     !# Code that might throw an error
     riskyCode()
@@ -190,7 +190,7 @@ NeutronScript includes a rich set of built-in functions and modules:
 
 Below is an example script demonstrating various language features:
 
-```nnsp
+```ayi
 !# This is a single-line comment
 
 x = 5

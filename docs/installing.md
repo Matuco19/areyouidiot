@@ -1,4 +1,4 @@
-# NeutronScript Docs: Installing
+# AYI Docs: Installing
 
 First, install the interpreter in releases, execute the command:
 

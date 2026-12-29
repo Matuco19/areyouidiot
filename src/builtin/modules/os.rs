@@ -20,7 +20,7 @@ pub(super) fn build(rt: &Runtime) -> Rc<Module> {
     m.set("stderr", Value::Module(stderr_module()));
     m.set("stdin", Value::Module(stdin_module()));
     let funcs: &[NativeEntry] = &[
-        ("getcwd", os_getcwd),
+        ("cwd", os_cwd),
         ("exit", os_exit),
         ("exists", os_exists),
         ("chdir", os_chdir),
@@ -69,7 +69,7 @@ fn stdout_module() -> Rc<Module> {
     m.set("flush", nf("os.stdout.flush", stdout_flush));
     m.set("isAtty", nf("os.stdout.isAtty", stdout_isatty));
     m.set("write", nf("os.stdout.write", stdout_write));
-    m.set("writelines", nf("os.stdout.writelines", stdout_writelines));
+    m.set("writeLines", nf("os.stdout.writeLines", stdout_writelines));
     m.set("terminalSize", nf("os.stdout.terminalSize", stdout_terminal_size));
     m
 }
@@ -79,7 +79,7 @@ fn stderr_module() -> Rc<Module> {
     m.set("flush", nf("os.stderr.flush", stderr_flush));
     m.set("isAtty", nf("os.stderr.isAtty", stderr_isatty));
     m.set("write", nf("os.stderr.write", stderr_write));
-    m.set("writelines", nf("os.stderr.writelines", stderr_writelines));
+    m.set("writeLines", nf("os.stderr.writeLines", stderr_writelines));
     m
 }
 
@@ -91,9 +91,9 @@ fn stdin_module() -> Rc<Module> {
     m
 }
 
-fn os_getcwd(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
-    exact(rt, "os.getcwd", &args, 0)?;
-    let p = env::current_dir().map_err(|e| rt.fail(format!("os.getcwd: {}", e)))?;
+fn os_cwd(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "os.cwd", &args, 0)?;
+    let p = env::current_dir().map_err(|e| rt.fail(format!("os.cwd: {}", e)))?;
     Ok(Value::str(p.to_string_lossy().into_owned()))
 }
 
@@ -293,16 +293,16 @@ fn stdout_write(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
 }
 
 fn stdout_writelines(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
-    exact(rt, "os.stdout.writelines", &args, 1)?;
+    exact(rt, "os.stdout.writeLines", &args, 1)?;
     let items = collect_iterable(rt, &args[0])?;
     let mut buffer = String::new();
     for item in &items {
-        buffer.push_str(&want_str(rt, item, "os.stdout.writelines item")?);
+        buffer.push_str(&want_str(rt, item, "os.stdout.writeLines item")?);
     }
     let mut out = std::io::stdout().lock();
     out.write_all(buffer.as_bytes())
         .and_then(|_| out.flush())
-        .map_err(|e| rt.fail(format!("os.stdout.writelines: {}", e)))?;
+        .map_err(|e| rt.fail(format!("os.stdout.writeLines: {}", e)))?;
     Ok(Value::Null)
 }
 
@@ -377,16 +377,16 @@ fn stderr_write(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
 }
 
 fn stderr_writelines(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
-    exact(rt, "os.stderr.writelines", &args, 1)?;
+    exact(rt, "os.stderr.writeLines", &args, 1)?;
     let items = collect_iterable(rt, &args[0])?;
     let mut buffer = String::new();
     for item in &items {
-        buffer.push_str(&want_str(rt, item, "os.stderr.writelines item")?);
+        buffer.push_str(&want_str(rt, item, "os.stderr.writeLines item")?);
     }
     let mut out = std::io::stderr().lock();
     out.write_all(buffer.as_bytes())
         .and_then(|_| out.flush())
-        .map_err(|e| rt.fail(format!("os.stderr.writelines: {}", e)))?;
+        .map_err(|e| rt.fail(format!("os.stderr.writeLines: {}", e)))?;
     Ok(Value::Null)
 }
 
@@ -405,11 +405,11 @@ fn stdin_read(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
 }
 
 fn stdin_read_lines(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
-    exact(rt, "os.stdin.readlines", &args, 0)?;
+    exact(rt, "os.stdin.readLines", &args, 0)?;
     let mut line = String::new();
     let n = std::io::stdin()
         .read_line(&mut line)
-        .map_err(|e| rt.fail(format!("os.stdin.readlines: {}", e)))?;
+        .map_err(|e| rt.fail(format!("os.stdin.readLines: {}", e)))?;
     if n == 0 {
         return Ok(Value::Null);
     }

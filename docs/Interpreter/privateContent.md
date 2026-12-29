@@ -6,7 +6,7 @@ In the Neutronscript Interpreter, private content is used to define internal fun
 
 Private content can be defined using the `_` keyword followed by the function or variable name. For example:
 
-```nnsp
+```ayi
 test1 = "test1" !# This isnt a private variable
 
 _test2 = "test2" !# This is a private variable
@@ -22,7 +22,7 @@ In this example, `test1` is a public variable, while `_test2` is a private varia
 
 Private content can be accessed from within the same file or module without any special syntax. For example:
 
-```nnsp
+```ayi
 print(_test2)
 _testFunction()
 ```

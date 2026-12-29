@@ -1,16 +1,18 @@
-# NeutronScript Docs: Built-In Modules: math: floor
+# AYI Docs: Built-In Modules: math: floor
 
 This function allows you to return the largest integer less than or equal to a given number.
 
 ## floor
 
-```nnsp
-math.floor(x)
+```ayi
+floor(x)
 ```
 
 ## Example
 
-```nnsp
+```ayi
+import:math
+
 print(math.floor(3.7))
 ```
 

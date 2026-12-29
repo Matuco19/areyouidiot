@@ -1,16 +1,16 @@
-# NeutronScript Docs: Built-In Modules: math: cos
+# AYI Docs: Built-In Modules: math: cos
 
 This function allows you to return the cosine of a number.
 
 ## cos
 
-```nnsp
-math.cos()
+```ayi
+cos()
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:math
 
 print(math.cos(0.5))

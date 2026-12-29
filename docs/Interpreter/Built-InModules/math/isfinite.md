@@ -1,16 +1,18 @@
-# NeutronScript Docs: Built-In Modules: math: isfinite
+# AYI Docs: Built-In Modules: math: isfinite
+
+[NON-EXISTENT]
 
 This function allows you to return whether a value is finite.
 
 ## isfinite
 
-```nnsp
-math.isfinite()
+```ayi
+isfinite()
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:math
 
 print(math.isfinite(0.5))

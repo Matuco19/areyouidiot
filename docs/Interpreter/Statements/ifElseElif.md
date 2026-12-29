@@ -20,7 +20,7 @@ Conditional statements allow you to execute different blocks of code depending o
 
 The `if` statement is the most basic conditional statement. It executes a block of code only if the specified condition is true.
 
-```nnsp
+```ayi
 x = 10
 if[x > 5][
     print("x is greater than 5")
@@ -31,7 +31,7 @@ if[x > 5][
 
 The `else` statement can be used in conjunction with an `if` statement to execute a block of code when the `if` condition is false.
 
-```nnsp
+```ayi
 x = 3
 if[x > 5][
     print("x is greater than 5")
@@ -44,7 +44,7 @@ if[x > 5][
 
 The `elif` statement allows you to check multiple conditions. It is short for "else if".
 
-```nnsp
+```ayi
 x = 5
 if[x > 5][
     print("x is greater than 5")
@@ -61,13 +61,13 @@ The ternary operator is a concise way to write a conditional expression. It is a
 
 ### Syntax
 
-```nnsp
+```ayi
 if[<condition>][<true_expression>], else[<false_expression>]
 ```
 
 ### Example
 
-```nnsp
+```ayi
 x = 10
 result = if[x > 5]["x is greater than 5"], else["x is not greater than 5"]
 print(result) !# will print "x is greater than 5"

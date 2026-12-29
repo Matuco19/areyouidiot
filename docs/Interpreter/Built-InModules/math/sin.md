@@ -1,16 +1,16 @@
-# NeutronScript Docs: Built-In Modules: math: sin
+# AYI Docs: Built-In Modules: math: sin
 
 This function allows you to return the sine of a number.
 
 ## sin
 
-```nnsp
-math.sin()
+```ayi
+sin()
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:math
 
 print(math.sin(0.5))

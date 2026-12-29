@@ -1,16 +1,18 @@
-# NeutronScript Docs: Built-In Modules: json: dump
+# AYI Docs: Built-In Modules: json: dump
+
+[NON-EXISTENT]
 
 This function converts a value to JSON and optionally writes it to a file. If one argument is provided, returns the JSON string. If two arguments are provided, writes JSON to the file (second argument) and returns None.
 
 ## dump
 
-```nnsp
+```ayi
 dump(dictionary, file_path)
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:json
 
 json.dump({"name": "John", "age": 30}, "data.json")

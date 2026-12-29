@@ -1,10 +1,12 @@
-# NeutronScript Docs: Built-In Modules: regex: match
+# AYI Docs: Built-In Modules: regex: match
+
+[NON-EXISTENT]
 
 This module allows you to match a string with a regex pattern.
 
 ## match
 
-```nnsp
+```ayi
 regex.match("pattern", "string")
 ```
 
@@ -12,7 +14,7 @@ This will match the string with the regex pattern.
 
 ## Example
 
-```nnsp
+```ayi
 import:regex
 
 result = regex.match("^[a-z]+$", "hello")

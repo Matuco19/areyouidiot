@@ -1,16 +1,18 @@
-# NeutronScript Docs: Built-In Modules: subprocess: kill
+# AYI Docs: Built-In Modules: subprocess: kill
+
+[NON-EXISTENT]
 
 This function allows you to kill a process.
 
 ## kill
 
-```nnsp
+```ayi
 kill(pid)
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:subprocess
 
 subprocess.kill(1234)
@@ -36,7 +38,7 @@ This function returns a dictionary data type with the following keys:
 
 ## Example 2
 
-```nnsp
+```ayi
 import:subprocess
 
 print(subprocess.kill(1234))

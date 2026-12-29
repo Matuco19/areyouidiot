@@ -1,10 +1,12 @@
-# NeutronScript Docs: Built-In Modules: cutils: stringAt
+# AYI Docs: Built-In Modules: cutils: stringAt
+
+[NON-EXISTENT]
 
 This function provides utilities for working with strings in a C-style format.
 
 ## stringAt
 
-```nnsp
+```ayi
 cutils.stringAt(buffer, index)
 ```
 
@@ -12,7 +14,7 @@ This will return the character at the specified index in the C-style string buff
 
 ## Example
 
-```nnsp
+```ayi
 import:cutils
 buffer = cutils.stringAt("Hello, world!", 7)
 ```

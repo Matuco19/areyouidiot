@@ -15,7 +15,7 @@ unless is a statement that allows you to execute a block of code if a condition 
 
 unless is a statement that allows you to execute a block of code if a condition is false.
 
-```nnsp
+```ayi
 a, b = 1, 2
 unless[ a > b ][
   print("a is not greater than b")

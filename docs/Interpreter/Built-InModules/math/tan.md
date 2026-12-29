@@ -1,16 +1,16 @@
-# NeutronScript Docs: Built-In Modules: math: tan
+# AYI Docs: Built-In Modules: math: tan
 
 This function allows you to return the tangent of a number.
 
 ## tan
 
-```nnsp
-math.tan()
+```ayi
+tan()
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:math
 
 print(math.tan(0.5))

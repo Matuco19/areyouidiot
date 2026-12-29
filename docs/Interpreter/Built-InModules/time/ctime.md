@@ -1,16 +1,16 @@
-# NeutronScript Docs: Built-In Modules: time: ctime
+# AYI Docs: Built-In Modules: time: ctime
 
 This function allows you to convert a time in seconds since the epoch to a readable format.
 
 ## ctime
 
-```nnsp
+```ayi
 ctime(epoch_seconds)
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:time
 
 print(time.ctime(1672215379))
@@ -21,5 +21,5 @@ This will print the current time in the readable format.
 ## Return Value
 
 ```bash
-Fri Apr 10 15:36:19 2020
+Wed Dec 28 05:16:19 2022
 ```

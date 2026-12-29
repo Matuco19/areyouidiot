@@ -1,16 +1,18 @@
-# NeutronScript Docs: Built-In Modules: math: degrees
+# AYI Docs: Built-In Modules: math: degrees
+
+[NON-EXISTENT]
 
 This function allows you to convert radians to degrees.
 
 ## degrees
 
-```nnsp
-math.degrees()
+```ayi
+degrees()
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:math
 
 print(math.degrees(0.5))

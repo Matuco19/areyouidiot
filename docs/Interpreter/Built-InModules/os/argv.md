@@ -1,16 +1,16 @@
-# NeutronScript Docs: Built-In Modules: os: argsv
+# AYI Docs: Built-In Modules: os: argsv
 
 this list allows you to get the command line arguments passed to the script.
 
 ## argsv
 
-```nnsp
+```ayi
 argsv
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:os
 
 for[arg in os.argv][
@@ -20,6 +20,6 @@ for[arg in os.argv][
 
 Usage:
 
-```nnsp
-neutronscript file.nnsp arg1 arg2 arg3
+```bash
+areyouidiot file.ayi arg1 arg2 arg3
 ```

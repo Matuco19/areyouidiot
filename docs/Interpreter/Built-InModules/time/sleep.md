@@ -1,16 +1,16 @@
-# NeutronScript Docs: Built-In Modules: time: sleep
+# AYI Docs: Built-In Modules: time: sleep
 
 This function allows you to sleep for a given number of seconds.
 
 ## sleep
 
-```nnsp
+```ayi
 sleep(seconds)
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:time
 
 time.sleep(2)

@@ -25,7 +25,7 @@ Note that in the examples below, we will use the `if` statement to evaluate the 
 
 The `==` operator is used to check if two values are equal.
 
-```nnsp
+```ayi
 if[1 == 1][
     print("1 is equal to 1")
 ]
@@ -37,7 +37,7 @@ This will return "1 is equal to 1".
 
 The `!=` operator is used to check if two values are not equal.
 
-```nnsp
+```ayi
 if[1 != 2][
     print("1 is not equal to 2")
 ]
@@ -49,7 +49,7 @@ This will return "1 is not equal to 2".
 
 The `>` operator is used to check if a value is greater than another value.
 
-```nnsp
+```ayi
 if[1 > 2][
     print("1 is greater than 2")
 ]
@@ -61,7 +61,7 @@ This will return "1 is greater than 2".
 
 The `<` operator is used to check if a value is less than another value.
 
-```nnsp
+```ayi
 if[1 < 2][
     print("1 is less than 2")
 ]
@@ -73,7 +73,7 @@ This will return "1 is less than 2".
 
 The `>=` operator is used to check if a value is greater than or equal to another value.
 
-```nnsp
+```ayi
 if[1 >= 1][
     print("1 is greater than or equal to 1")
 ]
@@ -85,7 +85,7 @@ This will return "1 is greater than or equal to 1".
 
 The `<=` operator is used to check if a value is less than or equal to another value.
 
-```nnsp
+```ayi
 if[1 <= 2][
     print("1 is less than or equal to 2")
 ]
@@ -97,7 +97,7 @@ This will return "1 is less than or equal to 2".
 
 The `&&` operator is used to check if two values are true.
 
-```nnsp
+```ayi
 if[1 == 1 && 2 == 2][
     print("1 is equal to 1 and 2 is equal to 2")
 ]
@@ -109,7 +109,7 @@ This will return "1 is equal to 1 and 2 is equal to 2".
 
 The `||` operator is used to check if one of the values is true.
 
-```nnsp
+```ayi
 if[1 == 1 || 2 == 3][   
     print("1 is equal to 1 or 2 is equal to 3")
 ]
@@ -121,7 +121,7 @@ This will return "1 is equal to 1 or 2 is equal to 3".
 
 The `??` operator is used to check if a value is null.
 
-```nnsp
+```ayi
 var1 = null ?? 1
 ```
 
@@ -131,7 +131,7 @@ This will return `1`.
 
 The `!` operator is used to negate a value.
 
-```nnsp
+```ayi
 if[!false][
     print("false is negated to true")
 ]

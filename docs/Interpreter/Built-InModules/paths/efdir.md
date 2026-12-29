@@ -1,16 +1,18 @@
-# NeutronScript Docs: Built-In Modules: paths: efdir
+# AYI Docs: Built-In Modules: paths: efdir
+
+[NON-EXISTENT]
 
 This function returns the directory of the current file.
 
 ## efdir
 
-```nnsp
+```ayi
 paths.efdir()
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:paths
 print(paths.efdir())
 ```

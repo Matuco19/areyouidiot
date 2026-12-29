@@ -1,16 +1,16 @@
-# NeutronScript Docs: Built-In Modules: time: now
+# AYI Docs: Built-In Modules: time: now
 
 This function allows you to get the current time.
 
 ## now
 
-```nnsp
+```ayi
 now()
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:time
 
 print(time.now())

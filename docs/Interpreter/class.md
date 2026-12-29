@@ -19,7 +19,7 @@ Classes are used to create objects in Neutronscript.
 
 Classes are defined using the `class` keyword.
 
-```nnsp
+```ayi
 class:ClassName()[
     !# class body
 ]
@@ -29,7 +29,7 @@ class:ClassName()[
 
 Classes can inherit from other classes by adding the parent class name after the class name, separated by a colon.
 
-```nnsp
+```ayi
 class:ClassName(ParentClass)[
     !# class body
 ]
@@ -39,7 +39,7 @@ class:ClassName(ParentClass)[
 
 Methods are defined using the `function` keyword.
 
-```nnsp
+```ayi
 class:ClassName()[
     function:methodName(parameters)[
         !# method body
@@ -54,7 +54,7 @@ className.methodName(parameters)
 
 Variables are defined using the `=` operator and can be defined using .self.
 
-```nnsp
+```ayi
 class:ClassName()[
     self.variableName = value
 ]
@@ -64,7 +64,7 @@ class:ClassName()[
 
 The constructor is a method that is called when a class is instantiated.
 
-```nnsp
+```ayi
 class:ClassName()[
     function:__init__(parameters)[
         !# constructor body
@@ -74,7 +74,7 @@ class:ClassName()[
 
 Full example using all these features:
 
-```nnsp
+```ayi
 class:Animal()[
     function:__init__(self, name)[
         self.name = name

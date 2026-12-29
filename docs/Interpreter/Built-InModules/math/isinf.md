@@ -1,16 +1,16 @@
-# NeutronScript Docs: Built-In Modules: math: isinf
+# AYI Docs: Built-In Modules: math: isinf
 
 This function allows you to return whether a value is infinite.
 
 ## isinf
 
-```nnsp
-math.isinf()
+```ayi
+isinf()
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:math
 
 print(math.isinf(5))

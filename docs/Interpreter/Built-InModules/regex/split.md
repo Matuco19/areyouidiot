@@ -1,10 +1,12 @@
-# NeutronScript Docs: Built-In Modules: regex: split
+# AYI Docs: Built-In Modules: regex: split
+
+[NON-EXISTENT]
 
 This module allows you to split a string with a regex pattern.
 
 ## split
 
-```nnsp
+```ayi
 regex.split("pattern", "string")
 ```
 
@@ -12,7 +14,7 @@ This will split the string with the regex pattern.
 
 ## Example
 
-```nnsp
+```ayi
 import:regex
 
 result_split = regex.split("\\s+", "split this text")

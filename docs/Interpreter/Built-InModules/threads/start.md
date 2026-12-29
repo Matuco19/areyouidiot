@@ -1,16 +1,18 @@
-# NeutronScript Docs: Built-In Modules: threads: start
+# AYI Docs: Built-In Modules: threads: start
+
+[NON-EXISTENT]
 
 This function allows you to start a thread.
 
 ## start
 
-```nnsp
+```ayi
 start()
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:threads
 
 thread1 = threads.thread(my_func())

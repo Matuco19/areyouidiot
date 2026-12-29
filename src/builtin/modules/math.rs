@@ -1,8 +1,9 @@
-use super::super::helpers::{NativeEntry, set_functions, exact, want_float, arity, float_to_i64, collect_iterable};
+use super::super::helpers::{NativeEntry, set_functions, exact, want_float, arity, float_to_i64, collect_iterable, want_int};
 use crate::runtime::{Runtime, ExecResult};
 use crate::value::*;
 use std::rc::Rc;
 use std::cmp::Ordering;
+use crate::bigint::BigInt;
 
 pub(super) fn build(_rt: &Runtime) -> Rc<Module> {
     let m = Module::new("math");
@@ -29,6 +30,8 @@ pub(super) fn build(_rt: &Runtime) -> Rc<Module> {
         ("floor", math_floor),
         ("ceil", math_ceil),
         ("median", math_median),
+        ("factorial", math_factorial),
+        ("trunc", math_trunc),
     ];
     set_functions(&m, funcs);
     m
@@ -167,4 +170,36 @@ fn math_median(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         let b = want_float(rt, &nums[n / 2], "math.median")?;
         Ok(Value::Float((a + b) / 2.0))
     }
+}
+
+fn math_factorial(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "math.factorial", &args, 1)?;
+    let n = want_int(rt, &args[0], "math.factorial argument")?;
+    if n < 0 {
+        return Err(rt.fail("math.factorial() expects a non-negative integer"));
+    }
+    if n > 5000 {
+        return Err(rt.fail("math.factorial() argument is too large (limit 5000)"));
+    }
+    if n <= 20 {
+        let mut acc: i64 = 1;
+        for i in 2..=n {
+            acc *= i;
+        }
+        return Ok(Value::Int(acc));
+    }
+    let mut acc = BigInt::from_i64(1);
+    for i in 2..=n {
+        acc = acc.mul(&BigInt::from_i64(i));
+    }
+    Ok(Value::Big(Rc::new(acc)))
+}
+
+fn math_trunc(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "math.trunc", &args, 1)?;
+    let x = want_float(rt, &args[0], "math.trunc")?.trunc();
+    Ok(match float_to_i64(x) {
+        Some(i) => Value::Int(i),
+        None => Value::Float(x),
+    })
 }

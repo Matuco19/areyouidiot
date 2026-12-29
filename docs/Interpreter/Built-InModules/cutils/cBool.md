@@ -1,10 +1,12 @@
-# NeutronScript Docs: Built-In Modules: cutils: cBool
+# AYI Docs: Built-In Modules: cutils: cBool
+
+[NON-EXISTENT]
 
 This module provides utilities for working with boolean values for C-style programming.
 
 ## cBool
 
-```nnsp
+```ayi
 cutils.cBool(value)
 ```
 
@@ -12,7 +14,7 @@ This will cast the given value to a C-style boolean type.
 
 ## Example
 
-```nnsp
+```ayi
 import:cutils
 isTrue = cutils.cBool(true)
 isFalse = cutils.cBool(false)

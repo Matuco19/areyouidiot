@@ -1,16 +1,18 @@
-# NeutronScript Docs: Built-In Modules: json: parse
+# AYI Docs: Built-In Modules: json: parse
+
+[NON-EXISTENT]
 
 This function allows you to parse a JSON string and return a dictionary.
 
 ## parse
 
-```nnsp
+```ayi
 parse(json_string)
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:json
 
 print(json.parse("{\"name\": \"John\", \"age\": 30}"))

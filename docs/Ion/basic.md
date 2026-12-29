@@ -6,7 +6,7 @@
 
 To create a package, you need to create a `setup.nnsp` file in the root of your package.
 
-```nnsp
+```ayi
 import:setup
 
 setup.set("MyPackage", "Author Name", "Short description", "Long description", ["keyword1", "keyword2"], {"homepage": "https://example.com"}, "main.nnsp", "1.0.0")

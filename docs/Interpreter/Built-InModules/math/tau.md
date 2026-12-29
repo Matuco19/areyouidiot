@@ -1,16 +1,16 @@
-# NeutronScript Docs: Built-In Modules: math: tau
+# AYI Docs: Built-In Modules: math: tau
 
 This function allows you to return the value of tau.
 
 ## tau
 
-```nnsp
-math.tau
+```ayi
+tau
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:math
 
 print(math.tau)

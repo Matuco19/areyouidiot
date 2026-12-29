@@ -24,7 +24,7 @@ This section provides an overview of the functions type available in the Neutron
 
 Normal functions are defined using the `function` keyword.
 
-```nnsp
+```ayi
 function:add(a, b)[
     return a + b
 ]
@@ -36,7 +36,7 @@ add(1, 2)
 
 Anonymous functions are defined using a variable.
 
-```nnsp
+```ayi
 testvar = function(a, b)[
     return a + b
 ]
@@ -50,7 +50,7 @@ The "testvar" variable is now a function that can be called. This is useful for 
 
 Async functions are defined using the `async` keyword.
 
-```nnsp
+```ayi
 async:function:add(a, b)[
     return a + b
 ]
@@ -62,7 +62,7 @@ await:add(1, 2)
 
 Arguments can be defined in functions using optional types.
 
-```nnsp
+```ayi
 function:add(a:int, b:int)[
     return a + b
 ]
@@ -72,7 +72,7 @@ add(1, 2) !# will return 3
 
 If the argument is a value that is not a integer, the function will return an error.
 
-```nnsp
+```ayi
 add(1, "2") !# will return an error
 ```
 
@@ -82,7 +82,7 @@ For more advanced typing features, see the [Optional Typing](./optionalTyping.md
 
 Default arguments can be defined in functions using the `=` operator.
 
-```nnsp
+```ayi
 function:add(a = 1, b = 2)[
     return a + b
 ]
@@ -96,7 +96,7 @@ The default argument is optional, so if you don't pass any arguments, the functi
 
 Variable arguments can be defined in functions using the `...` operator.
 
-```nnsp
+```ayi
 function:add(...args)[
     return sum(args)
 ]
@@ -110,7 +110,7 @@ The "args" defined in the function is a list data type. In this case the args va
 
 Functions can be called inside other functions.
 
-```nnsp
+```ayi
 function:add(a, b)[
     return a + b
 ]
@@ -122,7 +122,7 @@ function:add2(a, b)[
 
 Other example is the fibonacci sequence.
 
-```nnsp
+```ayi
 function:fibonacci(n)[
     if[n <= 1][
         return n
@@ -137,7 +137,7 @@ fibonacci(10) !# will return 55
 
 Functions can return multiple values using the `return` keyword.
 
-```nnsp
+```ayi
 function:add(a, b)[
     sum = a + b
     diff = a - b
@@ -154,7 +154,7 @@ result[1] !# will return 5
 
 Closures are functions that capture the environment in which they were created. This allows them to access variables from their surrounding scope even after that scope has finished executing.
 
-```nnsp
+```ayi
 function:createMultiplicator(n)[
     function:multiplicator(x)[
         return x * n !# 'n' is the closure variable
@@ -171,7 +171,7 @@ In this example, `createMultiplicator` returns a function that multiplies its ar
 
 Partial application is a feature that allows you to create new functions by pre-filling some of the arguments of an existing function. This is done by using an underscore (`_`) as a placeholder for arguments that will be provided later.
 
-```nnsp
+```ayi
 function:add(a, b)[
     return a + b
 ]

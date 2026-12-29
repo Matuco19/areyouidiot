@@ -2,7 +2,7 @@
 
 Integer is a immutable whole number and can be defined using the `int` keyword.
 
-```nnsp
+```ayi
 var1:int = 123
 ```
 
@@ -10,7 +10,7 @@ var1:int = 123
 
 To improve readability, you can use underscores (`_`) as visual separators within integer literals. These separators are ignored by the interpreter and do not affect the numeric value.
 
-```nnsp
+```ayi
 large_number = 1_000_000  !# Parsed as 1000000
 another_example = 1_234_567
 
@@ -22,21 +22,21 @@ hex_value = 0xDEAD_BEEF
 
 Hexadecimal is a base-16 number system that is represented using the `0x` prefix. It is treated as an integer data type.
 
-```nnsp
+```ayi
 x = 0x10
 print(x) !# 16
 ```
 
 Hexadecimal numbers can be converted to their decimal equivalents.
 
-```nnsp
+```ayi
 h = 0x1A
 print(h) !# 26
 ```
 
 Hexadecimal numbers are immutable and support all standard integer operations.
 
-```nnsp
+```ayi
 a = 0x1A     !# 26 decimal
 b = 0xFF     !# 255 decimal
 c = 0x00     !# 0 decimal
@@ -50,7 +50,7 @@ mod = 0xF % 0x5           !# 15 % 5 = 0
 
 You can also compare hexadecimal numbers:
 
-```nnsp
+```ayi
 if[0x1A > 0x10][
     print("0x1A is greater than 0x10") !# This will print
 ],else[
@@ -60,7 +60,7 @@ if[0x1A > 0x10][
 
 And you can convert base-10 integers to hexadecimal:
 
-```nnsp
+```ayi
 var1:int = 123
 var2:int = hex(var1) !# '0x7b'
 ```
@@ -69,7 +69,7 @@ var2:int = hex(var1) !# '0x7b'
 
 `hex()` is a built-in function that converts an integer into its hexadecimal string representation.
 
-```nnsp
+```ayi
 var1:int = 123
 var2:str = hex(var1) !# '0x7b'
 ```
@@ -78,19 +78,19 @@ var2:str = hex(var1) !# '0x7b'
 
 int() is a function that converts a value to a integer. This can manipulate a integer and change their base.
 
-```nnsp
+```ayi
 var1:int = int("123")
 ```
 
 This will return the integer `123`. But if you pass a base, the function will return the integer in the specified base.
 
-```nnsp
+```ayi
 var1:int = int("123", 16)
 ```
 
 This will return the integer `123` in base `16`. The base is optional, if you don't pass any, the default base is `10`.
 The minimum base is `2` and the maximum base is `36`. So if you pass a base outside of this range, the function will return an error.
 
-```nnsp
+```ayi
 var1:int = int("123", 37) !# will return an error
 ```

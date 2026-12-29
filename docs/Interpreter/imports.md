@@ -17,7 +17,7 @@ Imports are used to import modules into the current file.
 
 ## Importing a Module
 
-```nnsp
+```ayi
 import:modulename
 ```
 
@@ -25,7 +25,7 @@ This will import the module "modulename" into the current file.
 
 ## Importing a Module From a File
 
-```nnsp
+```ayi
 import:./path/to/module/main/file.nnsp as mod
 
 mod.function1()
@@ -35,7 +35,7 @@ This will import the module from the file "./path/to/module/main/file.nnsp" into
 
 ## Importing a Module From a File With a Specific Name
 
-```nnsp
+```ayi
 import:modulename as module1
 
 module1.function1()
@@ -45,7 +45,7 @@ This will import the module "modulename" into the current file and rename it to 
 
 ## Importing a Module From a File With a Specific Function
 
-```nnsp
+```ayi
 import:modulename[function1(), variable1, Class1()]
 ```
 
@@ -55,7 +55,7 @@ This will import only the function "function1()", the variable "variable1" and t
 
 All the modules downloaded from the Ion Package Manager are located in the `ion_packages` folder. You can import them by using only the module name.
 
-```nnsp
+```ayi
 import:modulename
 
 modulename.function1()

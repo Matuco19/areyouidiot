@@ -1,16 +1,16 @@
-# NeutronScript Docs: Built-In Modules: math: exp
+# AYI Docs: Built-In Modules: math: exp
 
 This function allows you to return the exponential value of a number.
 
 ## exp
 
-```nnsp
-math.exp()
+```ayi
+exp()
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:math
 
 print(math.exp(0.5))

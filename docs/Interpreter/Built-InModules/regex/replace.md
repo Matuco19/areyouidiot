@@ -1,10 +1,12 @@
-# NeutronScript Docs: Built-In Modules: regex: replace
+# AYI Docs: Built-In Modules: regex: replace
+
+[NON-EXISTENT]
 
 This module allows you to replace a string with a regex pattern.
 
 ## replace
 
-```nnsp
+```ayi
 regex.replace("pattern", "string", "replacement", flags)
 ```
 
@@ -12,7 +14,7 @@ This will replace the string with the regex pattern.
 
 ## Example
 
-```nnsp
+```ayi
 import:regex
 
 result_replace = regex.replace("(\\d+)", "abc123def", "X")

@@ -1,13 +1,19 @@
-# NeutronScript Docs: Built-In Modules: os: stdout.writelines
+# AYI Docs: Built-In Modules: os: stdout.writeLines
 
 This function allows you to write multiple strings to the standard output (stdout).
 
+## stdout.writeLines
+
+```ayi
+stdout.writeLines(content: list)
+```
+
 ## Example
 
-```nnsp
+```ayi
 import:os
 
-os.stdout.writelines(["This is a test\\n", "of the writelines method.\\n"])
+os.stdout.writeLines(["This is a test\\n", "of the writeLines function.\\n"])
 os.stdout.flush()
 ```
 

@@ -1,16 +1,16 @@
-# NeutronScript Docs: Built-In Modules: math: e
+# AYI Docs: Built-In Modules: math: e
 
 This function allows you to return the value of Euler's number.
 
 ## e
 
-```nnsp
-math.e
+```ayi
+e
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:math
 
 print(math.e)

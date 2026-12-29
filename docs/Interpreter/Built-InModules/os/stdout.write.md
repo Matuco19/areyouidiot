@@ -1,13 +1,19 @@
-# NeutronScript Docs: Built-In Modules: os: stdout.write
+# AYI Docs: Built-In Modules: os: stdout.write
 
 This function allows you to write a string to the standard output (stdout).
 
+## stdout.write
+
+```ayi
+stdout.write(content: str)
+```
+
 ## Example
 
-```nnsp
+```ayi
 import:os
 
-os.stdout.write("Hello, world!\\n")
+os.stdout.write("Hello, world!\n")
 os.stdout.flush()
 ```
 

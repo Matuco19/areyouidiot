@@ -1,10 +1,12 @@
-# NeutronScript Docs: Built-In Modules: regex: find
+# AYI Docs: Built-In Modules: regex: find
+
+[NON-EXISTENT]
 
 This module allows you to find a string in a string.
 
 ## find
 
-```nnsp
+```ayi
 regex.find("pattern", "string")
 ```
 
@@ -12,7 +14,7 @@ This will find the string in the string.
 
 ## Example
 
-```nnsp
+```ayi
 import:regex
 
 result_find = regex.find("(\\d+)", "abc123def")

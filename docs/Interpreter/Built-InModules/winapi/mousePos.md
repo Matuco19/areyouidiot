@@ -1,16 +1,18 @@
-# NeutronScript Docs: Built-In Modules: winapi: mousePos
+# AYI Docs: Built-In Modules: winapi: mousePos
+
+[NON-EXISTENT]
 
 This function returns the current mouse position in the format `{x: int, y: int}`.
 
 ## mousePos
 
-```nnsp
+```ayi
 mousePos()
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:winapi
 
 print(winapi.mousePos())

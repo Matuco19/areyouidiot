@@ -1,19 +1,19 @@
-# NeutronScript Docs: Built-In Modules: os: isDebuggerPresent
+# AYI Docs: Built-In Modules: os: isDebuggerPresent
 
 This function allows you to check if a debugger is currently attached to the running process.
 
 ## isDebuggerPresent
 
-```nnsp
+```ayi
 isDebuggerPresent()
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:os
 
-if[os.isDebuggerPresent()][
+if[os.isDebuggerPresent()][ !# return a bool
     print("A debugger is attached to this process.")
 ], else[
     print("No debugger is attached to this process.")

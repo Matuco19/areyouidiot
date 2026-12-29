@@ -1,16 +1,16 @@
-# NeutronScript Docs: Built-In Modules: math: pi
+# AYI Docs: Built-In Modules: math: pi
 
 This function allows you to return the value of pi.
 
 ## pi
 
-```nnsp
-math.pi
+```ayi
+pi
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:math
 
 print(math.pi)

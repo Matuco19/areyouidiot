@@ -26,7 +26,7 @@ You can specify the expected return type of a function using square brackets `[]
 
 If a function is expected to return a single type, you can specify it like this:
 
-```nnsp
+```ayi
 function:get_greeting(name: str) [str] [
     return "Hello, " + name
 ]
@@ -36,7 +36,7 @@ get_greeting("World") !# Correct: returns a string
 
 If the function returns a value that does not match the annotated type, the interpreter will raise a runtime error.
 
-```nnsp
+```ayi
 function:get_age(name: str) [int] [
     return "twenty" !# Incorrect: returns a string instead of an integer
 ]
@@ -48,7 +48,7 @@ get_age("John") !# Error: Type mismatch for return value: expected type int, got
 
 You can also specify that a function can return one of several possible types (a union type) by listing them, separated by commas.
 
-```nnsp
+```ayi
 function:parse_value(val) [int, float] [
     if[type(val) == "str"][
         return float(val)
@@ -62,7 +62,7 @@ parse_value(123)      !# Correct: returns an int
 
 If the function returns a value that is not in the list of specified types, a runtime error will occur.
 
-```nnsp
+```ayi
 function:process_data(data) [str, bool] [
     return len(data) !# Incorrect: returns an integer
 ]
@@ -78,7 +78,7 @@ You can specify the expected type of elements within a list using the `list[type
 
 This is useful for ensuring that a list only contains elements of a specific type.
 
-```nnsp
+```ayi
 function:sum_integers(numbers: list[int]) [int] [
     return sum(numbers)
 ]
@@ -88,7 +88,7 @@ sum_integers([1, 2, 3]) !# Correct: all elements are integers
 
 If any element in the list does not match the specified type, a runtime error will be raised when the function is called.
 
-```nnsp
+```ayi
 sum_integers([1, 2.5, 3]) !# Error: Type mismatch for argument 'numbers': expected type list[int], got list
 ```
 
@@ -96,7 +96,7 @@ sum_integers([1, 2.5, 3]) !# Error: Type mismatch for argument 'numbers': expect
 
 You can allow multiple types within a list by separating them with commas.
 
-```nnsp
+```ayi
 function:sum_numbers(numbers: list[int, float]) [float] [
     return sum(numbers)
 ]
@@ -108,7 +108,7 @@ sum_numbers([1, 2.5, 3]) !# Correct: elements can be int or float
 
 The list typing syntax also supports nested lists, allowing you to define complex data structures.
 
-```nnsp
+```ayi
 function:process_matrix(matrix: list[list[int]]) [
     !# ...
 ]
@@ -124,7 +124,7 @@ process_matrix(matrix_b) !# Error: Type mismatch for argument 'matrix': expected
 
 It is important to remember that Neutronscript's typing system is dynamic and optional. If you do not provide a type annotation, no type checking will be performed, and the code will be executed as in a traditional dynamically-typed language.
 
-```nnsp
+```ayi
 function:add(a, b) [
     return a + b
 ]

@@ -21,7 +21,7 @@ Partial application is a powerful feature in NeutronScript that allows you to cr
 
 To create a partially applied function, you call a function as you normally would, but you use an underscore (`_`) as a placeholder for any arguments you want to leave unspecified.
 
-```nnsp
+```ayi
 new_function = original_function(arg1, _, arg3, ...)
 ```
 
@@ -31,7 +31,7 @@ The result is a new function that, when called, will fill in the placeholders wi
 
 Consider a simple `add` function that takes two arguments:
 
-```nnsp
+```ayi
 function:add(a, b)[
     return a + b
 ]
@@ -39,20 +39,20 @@ function:add(a, b)[
 
 You can create a new function that always adds `5` to its argument by partially applying `add`:
 
-```nnsp
+```ayi
 add5 = add(5, _)
 ```
 
 Now, `add5` is a new function that takes a single argument and adds `5` to it.
 
-```nnsp
+```ayi
 result = add5(10) !# result is 15
 print("5 + 10 =", result)
 ```
 
 You can also use placeholders for any argument position:
 
-```nnsp
+```ayi
 add_to_20 = add(_, 20)
 result = add_to_20(7) !# result is 27
 print("7 + 20 =", result)
@@ -68,7 +68,7 @@ When you later call this new partial function, the arguments you provide are use
 
 You can also create new partial functions from existing ones. This allows you to build up complex functions in a series of simple steps.
 
-```nnsp
+```ayi
 function:process(a, b, c, d)[
     return a + b * c - d
 ]
@@ -92,7 +92,7 @@ Partial application is a versatile feature with many practical applications.
 
 You can create more specialized, readable functions from general-purpose ones. For example, if you have a generic `log` function, you can create specialized versions for different log levels:
 
-```nnsp
+```ayi
 function:log(level, message)[
     print("[${level}] ${message}")
 ]
@@ -110,7 +110,7 @@ error("This is an error message.")
 
 Partial application is also very useful when working with functions that take other functions as arguments, such as event listeners or callbacks.
 
-```nnsp
+```ayi
 function:handle_click(element, event)[
     print("Clicked on ${element} with event: ${event}")
 ]

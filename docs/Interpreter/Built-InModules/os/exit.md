@@ -1,22 +1,22 @@
-# NeutronScript Docs: Built-In Modules: os: abort
+# AYI Docs: Built-In Modules: os: exit
 
 This function allows you to abort the current running process.
 
-## abort
+## exit
 
-```nnsp
-abort()
+```ayi
+exit()
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:os
 
 print("Process abort after printing this line")
 
 !# Abort the current running process
-os.abort()
+os.exit()
 
 print("Process abort before printing this line")
 ```

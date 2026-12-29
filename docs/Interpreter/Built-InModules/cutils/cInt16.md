@@ -1,10 +1,12 @@
-# NeutronScript Docs: Built-In Modules: cutils: cInt16
+# AYI Docs: Built-In Modules: cutils: cInt16
+
+[NON-EXISTENT]
 
 This module provides utilities for working with 16-bit integers.
 
 ## cInt16
 
-```nnsp
+```ayi
 cutils.cInt16(value)
 ```
 
@@ -12,7 +14,7 @@ This will create a new C-style 16-bit integer from the given value.
 
 ## Example
 
-```nnsp
+```ayi
 import:cutils
 value = cutils.cInt16(42)
 ```

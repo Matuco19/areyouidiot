@@ -1,10 +1,12 @@
-# NeutronScript Docs: Built-In Modules: cutils: createStrBuffer
+# AYI Docs: Built-In Modules: cutils: createStrBuffer
+
+[NON-EXISTENT]
 
 This module provides utilities for working with strings and buffers.
 
 ## createStrBuffer
 
-```nnsp
+```ayi
 cutils.createStrBuffer(size)
 ```
 
@@ -12,7 +14,7 @@ This will create a new string buffer of the given size.
 
 ## Example
 
-```nnsp
+```ayi
 import:cutils
 buffer = cutils.createStrBuffer(1024)
 ```

@@ -1,4 +1,6 @@
-# NeutronScript Docs: Built-In Modules: paths: openDir
+# AYI Docs: Built-In Modules: paths: openDir
+
+[NON-EXISTENT]
 
 ## OpenDir Overview
 
@@ -6,7 +8,7 @@ The `openDir` function is used to open a directory and return all the files and 
 
 ## openDir
 
-```nnsp
+```ayi
 var1 = paths.openDir("./test/")
 ```
 

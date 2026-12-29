@@ -16,7 +16,7 @@ You can use slicing to get sublists, reverse lists, or get elements at specific 
 
 ### List Examples
 
-```nnsp
+```ayi
 list = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
 !# Get elements from index 2 up to (but not including) index 5
@@ -50,7 +50,7 @@ Slicing works similarly for strings, allowing you to extract substrings.
 
 ### String Examples
 
-```nnsp
+```ayi
 text = "Hello, NeutronScript!"
 
 !# Get a substring from index 7 to 13

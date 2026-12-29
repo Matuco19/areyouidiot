@@ -20,7 +20,7 @@ The ANSI escape codes will deprecated the `markedup` built-in module in the futu
 
 ### Example of ANSI Codes in NeutronScript
 
-```nnsp
+```ayi
 print("\x1b[31mRed\x1b[0m")  !# Red text
 print("\x1b[32mGreen\x1b[0m")  !# Green text
 print("\x1b[1;34mBlue Bold\x1b[0m")  !# Blue bold text
@@ -29,7 +29,7 @@ print("\x1b[1;34mBlue Bold\x1b[0m")  !# Blue bold text
 You can use these codes in the `print` function to format your output in the terminal. The `\x1b` sequence is the escape character, followed by the formatting code and ending with `m`. The `\x1b[0m` resets the formatting back to normal.
 Note that we used hexadecimal escape codes (`\x1b`) for the escape character in this example, which is more readable and less error-prone than octal codes. But you can also use unicode characters for the same purpose, like `\u{...}` for the escape character.
 
-```nnsp
+```ayi
 print("\u{1b}[31mRed\u{1b}[0m")
 print("\u{1b}[32mGreen\u{1b}[0m")
 print("\u{1b}[1;34mBlue Bold\u{1b}[0m")

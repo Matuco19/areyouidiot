@@ -1,10 +1,12 @@
-# NeutronScript Docs: Built-In Modules: cutils: cast
+# AYI Docs: Built-In Modules: cutils: cast
+
+[NON-EXISTENT]
 
 This module provides utilities for working with casting values between different types.
 
 ## cast
 
-```nnsp
+```ayi
 cutils.cast(value, target_type)
 ```
 
@@ -12,7 +14,7 @@ This will cast the given value to the specified target type.
 
 ## Example
 
-```nnsp
+```ayi
 import:cutils
 buffer = cutils.cast("Hello, world!", "cChar")
 ```

@@ -10,7 +10,7 @@ The environment variable functions are used to get and set environment variables
 
 The `env` function returns the value of an environment variable. This can return the value of the system environment variables or the .env file variables.
 
-```nnsp
+```ayi
 secret = env.TMP
 print(secret) 
 ```
@@ -21,7 +21,7 @@ This will return the value of the `TMP` system environment variable.
 TEST=secrets
 ```
 
-```nnsp
+```ayi
 secret2 = env.TEST
 ```
 
@@ -31,7 +31,7 @@ This will return the value of the `TEST` environment variable from the .env file
 
 The env value can be changed or set using the `setenv` function.
 
-```nnsp
+```ayi
 setenv("TEST", "new_value", true)
 ```
 

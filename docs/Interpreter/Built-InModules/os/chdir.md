@@ -1,19 +1,19 @@
-# NeutronScript Docs: Built-In Modules: os: chdir
+# AYI Docs: Built-In Modules: os: chdir
 
 This function allows you to change the current working directory.
 
 ## chdir
 
-```nnsp
+```ayi
 chdir(path: str)
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:os
 
-os.chdir("C:\\Users\\User\\Desktop")
+os.chdir("C:\\Users")
 
 print(os.cwd())
 ```

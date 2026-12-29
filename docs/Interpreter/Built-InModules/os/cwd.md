@@ -1,16 +1,16 @@
-# NeutronScript Docs: Built-In Modules: os: cwd
+# AYI Docs: Built-In Modules: os: cwd
 
 This function allows you to get the current working directory.
 
 ## cwd
 
-```nnsp
+```ayi
 cwd()
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:os
 
 print(os.cwd())

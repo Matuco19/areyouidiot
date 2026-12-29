@@ -36,7 +36,7 @@ Variables are used to store data in the interpreter. In Neutronscript, the varia
 
 Variables are defined using the `=` operator.
 
-```nnsp
+```ayi
 var1 = 19
 ```
 
@@ -47,13 +47,13 @@ Note that you can't define a variable with a name starting with a number, or wit
 
 You can define a data type to a variable using the `:` operator.
 
-```nnsp
+```ayi
 var1:int = 1
 ```
 
 The variable "var1" is now a integer variable. If you try to assign a value that is not a integer, the interpreter will return an error.
 
-```nnsp
+```ayi
 var1:int = "1" !# will return an error
 ```
 
@@ -61,7 +61,7 @@ var1:int = "1" !# will return an error
 
 You can make a expression to a variable using the `=` operator.
 
-```nnsp
+```ayi
 var1 = 1 + 2 + (3 * 4)
 ```
 
@@ -71,7 +71,7 @@ The variable "var1" is now a integer variable. The expression is evaluated from 
 
 You can make multiple variables in one line using the `,` operator.
 
-```nnsp
+```ayi
 var1, var2 = 1, 2
 
 print(var1) !# will return 1
@@ -86,7 +86,7 @@ Assignment operators are used to assign a value to a variable. The most common a
 
 The assignment operator `=` is used to assign a value to a variable.
 
-```nnsp
+```ayi
 var1 = 1
 ```
 
@@ -96,7 +96,7 @@ This will assign the value `1` to the variable "var1". If the variable "var1" al
 
 The addition assignment operator `+=` is used to add a value to a variable and assign the result back to the variable.
 
-```nnsp
+```ayi
 var1 = 1
 var1 += 2
 ```
@@ -107,7 +107,7 @@ This will add `2` to the value of "var1", resulting in `3`. If "var1" does not e
 
 The subtraction assignment operator `-=` is used to subtract a value from a variable and assign the result back to the variable.
 
-```nnsp
+```ayi
 var1 = 1
 var1 -= 2
 ```
@@ -122,7 +122,7 @@ Expression operators are used to make a expression to a variable.
 
 Addition is a operator that adds two values.
 
-```nnsp
+```ayi
 var1 = 1 + 2
 ```
 
@@ -132,7 +132,7 @@ This will return the integer `3`.
 
 Subtraction is a operator that subtracts two values.
 
-```nnsp
+```ayi
 var1 = 1 - 2
 ```
 
@@ -142,7 +142,7 @@ This will return the integer `-1`.
 
 Multiplication is a operator that multiplies two values.
 
-```nnsp
+```ayi
 var1 = 1 * 2
 ```
 
@@ -152,7 +152,7 @@ This will return the integer `2`.
 
 Division is a operator that divides two values.
 
-```nnsp
+```ayi
 var1 = 1 / 2
 ```
 
@@ -162,7 +162,7 @@ This will return the float `0.5`.
 
 Modulus is a operator that returns the remainder of a division.
 
-```nnsp
+```ayi
 var1 = 1 % 2
 ```
 
@@ -174,14 +174,14 @@ The increment operator increments (adds one to) its operand and returns the valu
 If used postfix, with operator after operand (for example, `x++`), the increment operator increments and returns the value before incrementing.
 If used prefix, with operator before operand (for example, `++x`), the increment operator increments and returns the value after incrementing.
 
-```nnsp
+```ayi
 var1 = 1
 var2 = var1++
 ```
 
 This will return the integer `2` for "var1" and `1` for "var2".
 
-```nnsp
+```ayi
 var1 = 1
 var2 = ++var1
 ```
@@ -194,14 +194,14 @@ The decrement operator decrements (subtracts one from) its operand and returns t
 If used postfix, with operator after operand (for example, `x--`), the decrement operator decrements and returns the value before decrementing.
 If used prefix, with operator before operand (for example, `--x`), the decrement operator decrements and returns the value after decrementing.
 
-```nnsp
+```ayi
 var1 = 1
 var2 = var1--
 ```
 
 This will return the integer `0` for "var1" and `1` for "var2".
 
-```nnsp
+```ayi
 var1 = 1
 var2 = --var1
 ```
@@ -212,7 +212,7 @@ This will return the integer `0` for "var1" and `0` for "var2".
 
 Exponentiation is a operator that raises a value to the power of another value.
 
-```nnsp
+```ayi
 var1 = 2 ** 3
 ```
 
@@ -222,7 +222,7 @@ This will return the integer `8`.
 
 Floor division is a operator that divides two values and returns the floor of the result.
 
-```nnsp
+```ayi
 var1 = 1 // 2
 ```
 
@@ -232,13 +232,13 @@ This will return the integer `0`.
 
 Default value is a value that is used if a variable is not defined.
 
-```nnsp
+```ayi
 var1 = 10 || 1
 ```
 
 This will return the integer `10` because 10 is not `null`, `0` or `None`. If the variable is `null`, `0` or `None`, the default value will be used.
 
-```nnsp
+```ayi
 var1 = null || 1
 ```
 
@@ -254,7 +254,7 @@ Chained assignments allow you to directly modify nested data structures, such as
 
 **Example with nested lists:**
 
-```nnsp
+```ayi
 !# Define a 2x2 matrix
 matrix = [[1, 2], [3, 4]]
 
@@ -266,7 +266,7 @@ print(matrix) !# will return [[1, 20], [3, 4]]
 
 **Example with dictionaries in a list:**
 
-```nnsp
+```ayi
 !# A list of dictionaries
 users = [{"name": "Alice", "id": 1}, {"name": "Bob", "id": 2}]
 
@@ -283,7 +283,7 @@ print(users) !# will return [{"name": "Alicia", "id": 1}, {"name": "Bob", "id": 
 
 You can also combine multiple assignments with indexed targets, allowing you to modify multiple parts of a data structure in a single line.
 
-```nnsp
+```ayi
 !# A simple list
 data = [0, 0, 0, 0]
 

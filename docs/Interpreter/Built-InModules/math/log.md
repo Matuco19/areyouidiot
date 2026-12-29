@@ -1,16 +1,16 @@
-# NeutronScript Docs: Built-In Modules: math: log
+# AYI Docs: Built-In Modules: math: log
 
 This function allows you to return the natural logarithm of a number.
 
 ## log
 
-```nnsp
-math.log()
+```ayi
+log()
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:math
 
 print(math.log(0.5))

@@ -1,10 +1,12 @@
-# NeutronScript Docs: Built-In Modules: cutils: allocate
+# AYI Docs: Built-In Modules: cutils: allocate
+
+[NON-EXISTENT]
 
 This function provides utilities for allocating memory buffers of various types.
 
 ## allocate
 
-```nnsp
+```ayi
 cutils.allocate(size)
 ```
 
@@ -12,7 +14,7 @@ This will allocate a memory buffer of the specified size.
 
 ## Example
 
-```nnsp
+```ayi
 import:cutils
 buffer = cutils.allocate(1024)
 ```

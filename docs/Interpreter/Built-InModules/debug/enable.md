@@ -1,10 +1,12 @@
-# NeutronScript Docs: Built-In Modules: debug: enable
+# AYI Docs: Built-In Modules: debug: enable
+
+[NON-EXISTENT]
 
 This module allows you to enable debug mode.
 
 ## enable
 
-```nnsp
+```ayi
 debug.enable()
 ```
 
@@ -12,7 +14,7 @@ This will enable debug mode.
 
 ## Example
 
-```nnsp
+```ayi
 import:debug
 
 debug.enable()
@@ -26,7 +28,7 @@ When debug mode is enabled, you can see the debug logs in the console when your 
 
 When the script finishes running, the return value will be in the console:
 
-```nnsp
+```ayi
 Debug mode enabled.
 Hello, World!
 Debug: Execution time: 411.1µs

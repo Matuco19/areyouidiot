@@ -1,19 +1,19 @@
-# NeutronScript Docs: Built-In Modules: os: mkdir
+# AYI Docs: Built-In Modules: os: mkdir
 
 This function allows you to create a new directory.
 
 ## mkdir
 
-```nnsp
+```ayi
 mkdir(path: str)
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:os
 
-os.mkdir("C:\\Users\\User\\Desktop\\test")
+os.mkdir("C:\\ayi_test")
 ```
 
-This will create a new directory called "test" in the Desktop.
+This will create a new directory called "ayi_test" in the C:/.

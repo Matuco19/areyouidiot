@@ -15,7 +15,7 @@ Error Treatment is a statement that allows you to handle errors.
 
 try/catch is a statement that allows you to handle errors.
 
-```nnsp
+```ayi
 try[
     riskyCode()
 ], catch[error][

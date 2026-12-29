@@ -1,16 +1,16 @@
-# NeutronScript Docs: Built-In Modules: math: acos
+# AYI Docs: Built-In Modules: math: acos
 
 This function allows you to return the arc cosine of a number.
 
 ## acos
 
-```nnsp
-math.acos()
+```ayi
+acos()
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:math
 
 print(math.acos(0.5))

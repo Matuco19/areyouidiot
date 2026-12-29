@@ -1,10 +1,12 @@
-# NeutronScript Docs: Built-In Modules: winapi: messageBox
+# AYI Docs: Built-In Modules: winapi: messageBox
+
+[NON-EXISTENT]
 
 This function allows you to create a message box.
 
 ## messageBox
 
-```nnsp
+```ayi
 messageBox(title, message, [icon])
 ```
 
@@ -17,7 +19,7 @@ The `icon` parameter is optional. If not provided, the message box will have no 
 
 ## Example
 
-```nnsp
+```ayi
 import:winapi
 
 winapi.messageBox("Hello", "World", "info")

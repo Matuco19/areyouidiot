@@ -1,16 +1,18 @@
-# NeutronScript Docs: Built-In Modules: threads: thread
+# AYI Docs: Built-In Modules: threads: thread
+
+[NON-EXISTENT]
 
 This function allows you to create a new thread.
 
 ## thread
 
-```nnsp
+```ayi
 thread(target)
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:threads
 
 thread1 = threads.thread(my_func())

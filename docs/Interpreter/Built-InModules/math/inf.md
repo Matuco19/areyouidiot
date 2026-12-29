@@ -1,16 +1,16 @@
-# NeutronScript Docs: Built-In Modules: math: inf
+# AYI Docs: Built-In Modules: math: inf
 
 This function returns the infinite value.
 
 ## inf
 
-```nnsp
-math.inf
+```ayi
+inf
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:math
 
 print(math.inf)

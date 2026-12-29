@@ -1,16 +1,18 @@
-# NeutronScript Docs: Built-In Modules: paths: getSize
+# AYI Docs: Built-In Modules: paths: getSize
+
+[NON-EXISTENT]
 
 This function allows you to get the size in bytes of a file.
 
 ## getSize
 
-```nnsp
+```ayi
 paths.getSize(path)
 ```
 
 ## Example
 
-```nnsp
+```ayi
 print(paths.getSize("example.txt"))
 ```
 

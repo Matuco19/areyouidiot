@@ -1,10 +1,16 @@
-# NeutronScript Docs: Built-In Modules: os: stdin.isAtty
+# AYI Docs: Built-In Modules: os: stdin.isAtty
 
 This function allows you to check if the standard input stream is connected to a TTY.
 
+## stdin.isAtty
+
+```ayi
+stdin.isAtty()
+```
+
 ## Example
 
-```nnsp
+```ayi
 import:os
 
 if[os.stdin.isAtty()][

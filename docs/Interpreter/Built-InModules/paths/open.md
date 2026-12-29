@@ -1,4 +1,6 @@
-# NeutronScript Docs: Built-In Modules: paths: open
+# AYI Docs: Built-In Modules: paths: open
+
+[NON-EXISTENT]
 
 ## Open Overview
 
@@ -6,7 +8,7 @@ The `open` function is used to open a file and return its content.
 
 ## open
 
-```nnsp
+```ayi
 var1 = paths.open("file.txt")
 ```
 

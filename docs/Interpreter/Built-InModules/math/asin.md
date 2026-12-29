@@ -1,16 +1,16 @@
-# NeutronScript Docs: Built-In Modules: math: asin
+# AYI Docs: Built-In Modules: math: asin
 
 This function allows you to return the arc sine of a number.
 
 ## asin
 
-```nnsp
-math.asin()
+```ayi
+asin()
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:math
 
 print(math.asin(0.5))

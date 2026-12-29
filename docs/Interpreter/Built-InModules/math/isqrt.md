@@ -1,16 +1,18 @@
-# NeutronScript Docs: Built-In Modules: math: isqrt
+# AYI Docs: Built-In Modules: math: isqrt
+
+[NON-EXISTENT]
 
 This function allows you to return the integer square root of a number.
 
 ## isqrt
 
-```nnsp
-math.isqrt()
+```ayi
+isqrt()
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:math
 
 print(math.isqrt(4))

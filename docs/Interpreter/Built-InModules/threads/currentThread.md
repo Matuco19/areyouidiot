@@ -1,16 +1,18 @@
-# NeutronScript Docs: Built-In Modules: threads: currentThread
+# AYI Docs: Built-In Modules: threads: currentThread
+
+[NON-EXISTENT]
 
 This function allows you to get information about the current thread.
 
 ## currentThread
 
-```nnsp
+```ayi
 currentThread()
 ```
 
 ## Example
 
-```nnsp
+```ayi
 thread = threads.thread(function() [
     print(threads.currentThread())
 ])

@@ -49,7 +49,7 @@ The newline character (`\n`) is used to represent the end of a line of text and 
 
 #### Example
 
-```nnsp
+```ayi
 print("Hello, World!\nWelcome to Neutronscript.")
 ```
 
@@ -59,7 +59,7 @@ The tab character (`\t`) is used to represent horizontal tabulation in text. In 
 
 #### Example
 
-```nnsp
+```ayi
 print("Hello,\tWorld!")
 print("Column1\tColumn2\tColumn3")
 print("Data1\tData2\tData3")
@@ -71,7 +71,7 @@ The backspace character (`\b`) is used to represent the deletion of the previous
 
 #### Example
 
-```nnsp
+```ayi
 print("Hello, World!\b!")
 print("This will overwrite the last character\b")
 ```
@@ -82,7 +82,7 @@ The bell character (`\a`) is used to trigger an alert sound in the terminal. In 
 
 #### Example
 
-```nnsp
+```ayi
 print("This will trigger an alert sound\a")
 ```
 
@@ -92,7 +92,7 @@ The carriage return character (`\r`) is used to move the cursor back to the begi
 
 #### Example
 
-```nnsp
+```ayi
 print("Hello, World!\rNeutronscript.")
 ```
 
@@ -102,7 +102,7 @@ The null character (`\0`) is used to represent the end of a string in Neutronscr
 
 #### Example
 
-```nnsp
+```ayi
 print("Hello, World!\0")
 ```
 
@@ -112,7 +112,7 @@ The double quote (`\"`) and backslash (`\\`) escape sequences are used to includ
 
 #### Example
 
-```nnsp
+```ayi
 print("This is a double quote: \" and this is a backslash: \\")
 ```
 
@@ -122,7 +122,7 @@ The Unicode character escape sequence (`\uXXXX`) is used to represent Unicode ch
 
 #### Example
 
-```nnsp
+```ayi
 print("This is a Unicode character: \u03A9")  !# Prints: This is a Unicode character: Ω
 print("Unicode heart: \u2665")  !# Prints: Unicode heart: ♥
 ```
@@ -133,7 +133,7 @@ In Neutronscript, you can use escape sequences within interpolated strings. This
 
 #### Example
 
-```nnsp
+```ayi
 name = "World"
 print("Hello, \nWelcome to Neutronscript, ${name}!")
 ```

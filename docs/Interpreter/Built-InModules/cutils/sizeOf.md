@@ -1,10 +1,12 @@
-# NeutronScript Docs: Built-In Modules: cutils: sizeOf
+# AYI Docs: Built-In Modules: cutils: sizeOf
+
+[NON-EXISTENT]
 
 This module provides utilities for working with sizes of different types.
 
 ## sizeOf
 
-```nnsp
+```ayi
 cutils.sizeOf(type)
 ```
 
@@ -12,7 +14,7 @@ This will return the size of the specified type in bytes.
 
 ## Example
 
-```nnsp
+```ayi
 import:cutils
 size = cutils.sizeOf("cChar")
 ```

@@ -1,10 +1,16 @@
-# NeutronScript Docs: Built-In Modules: os: stdout.flush
+# AYI Docs: Built-In Modules: os: stdout.flush
 
 This function allows you to flush the standard output (stdout).
 
+## stdout.flush
+
+```ayi
+stdout.flush()
+```
+
 ## Example
 
-```nnsp
+```ayi
 import:os
 
 os.stdout.flush()

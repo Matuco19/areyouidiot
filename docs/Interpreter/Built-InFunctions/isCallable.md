@@ -20,7 +20,7 @@ It returns `false` for values such as integers, strings, lists, and objects/dict
 
 ### Usage
 
-```nnsp
+```ayi
 print(isCallable(print))      !# true
 print(isCallable(1))          !# false
 print(isCallable(len))        !# true

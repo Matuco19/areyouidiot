@@ -22,7 +22,7 @@ loop statement is a statement that allows you to execute a block of code multipl
 
 while is a statement that allows you to execute a block of code while a condition is true.
 
-```nnsp
+```ayi
 while[1 == 1][
     print("1 is equal to 1")
 ]
@@ -34,7 +34,7 @@ This will return "1 is equal to 1" and never stop because the condition is alway
 
 for is a statement that allows you to execute a block of code a specific number of times or iterate over a list.
 
-```nnsp
+```ayi
 fruits = ["apple", "banana", "cherry"] 
 for[x in fruits][ 
     print(x) 
@@ -48,7 +48,7 @@ This will return "apple banana cherry".
 
 The `for` loop also supports multi-variable assignment, which is useful for iterating over a list of lists or the key-value pairs of a dictionary.
 
-```nnsp
+```ayi
 data = [["a", 1], ["b", 2]]
 for[key, value in data][
     print("key: ${key}, value: ${value}")
@@ -65,7 +65,7 @@ for[key, value in my_dict.items()][
 
 break is a statement that allows you to stop the loop.
 
-```nnsp
+```ayi
 x = 1
 y = 2
 while[x < y][
@@ -88,13 +88,13 @@ List comprehensions are a concise and powerful feature for creating lists. They 
 
 The basic syntax for a list comprehension is:
 
-```nnsp
+```ayi
 [for[<variable> in <iterable>][<expression>]]
 ```
 
 Here's an example that creates a list of squares:
 
-```nnsp
+```ayi
 squares = [for[x in range(1, 6)][x * x]]
 print(squares) !# will print [1, 4, 9, 16, 25]
 ```
@@ -103,13 +103,13 @@ print(squares) !# will print [1, 4, 9, 16, 25]
 
 You can add a conditional filter to a list comprehension to include only the items that satisfy a certain condition. The `if` statement is placed after the expression.
 
-```nnsp
+```ayi
 [for[<variable> in <iterable>][if[<condition>][<expression>]]]
 ```
 
 For example, to create a list of even numbers from a range:
 
-```nnsp
+```ayi
 evens = [for[x in range(1, 11)][if[x % 2 == 0][x]]]
 print(evens) !# will print [2, 4, 6, 8, 10]
 ```
@@ -120,13 +120,13 @@ If the condition is false, the item is simply omitted from the new list.
 
 You can also use a ternary `if/else` expression to transform the items in the list conditionally.
 
-```nnsp
+```ayi
 [for[<variable> in <iterable>][if[<condition>][<true_expression>], else[<false_expression>]]]
 ```
 
 In this example, even numbers are multiplied by 10, while odd numbers are kept as they are:
 
-```nnsp
+```ayi
 transformed = [for[x in range(1, 6)][if[x % 2 == 0][x * 10], else[x]]]
 print(transformed) !# will print [1, 20, 3, 40, 5]
 ```

@@ -1,10 +1,14 @@
-# NeutronScript Docs: Built-In Modules: winapi: ffiCall
+# AYI Docs: Built-In Modules: winapi: ffiCall
+
+[NON-EXISTENT]
+
+[DEPRECATE]
 
 This function allows you to call a function from a DLL.
 
 ## ffiCall
 
-```nnsp
+```ayi
 ffiCall("some.dll", "SomeFunction", [param1, param2, ...], "i32")
 ```
 
@@ -17,7 +21,7 @@ ffiCall("some.dll", "SomeFunction", [param1, param2, ...], "i32")
 
 ## Example
 
-```nnsp
+```ayi
 import:winapi
 
 winapi.ffiCall("user32.dll", "MessageBoxW", [1, 0, 0, 0], "i32")

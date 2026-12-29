@@ -1,10 +1,12 @@
-# NeutronScript Docs: Built-In Modules: ffi: call
+# AYI Docs: Built-In Modules: ffi: call
+
+[NON-EXISTENT]
 
 This module allows you to call a function from a shared library.
 
 ## call
 
-```nnsp
+```ayi
 ffi.call(function_name, ...args)
 ```
 
@@ -12,7 +14,7 @@ This will call the function with the given name and arguments of the loaded file
 
 ## Example
 
-```nnsp
+```ayi
 import:ffi
 file = ffi.load("path/to/ffi/file.rs")
 

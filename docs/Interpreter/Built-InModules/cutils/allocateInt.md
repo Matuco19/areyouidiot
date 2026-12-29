@@ -1,10 +1,12 @@
-# NeutronScript Docs: Built-In Modules: cutils: allocateInt
+# AYI Docs: Built-In Modules: cutils: allocateInt
+
+[NON-EXISTENT]
 
 This function provides utilities for allocating memory buffers specifically for integers.
 
 ## allocateInt
 
-```nnsp
+```ayi
 cutils.allocateInt(size)
 ```
 
@@ -12,7 +14,7 @@ This will allocate a memory buffer of the specified size for integers.
 
 ## Example
 
-```nnsp
+```ayi
 import:cutils
 buffer = cutils.allocateInt(1024)
 ```

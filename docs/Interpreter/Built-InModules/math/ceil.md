@@ -1,16 +1,16 @@
-# NeutronScript Docs: Built-In Modules: math: ceil
+# AYI Docs: Built-In Modules: math: ceil
 
 This function allows you to return the ceiling of a number.
 
 ## ceil
 
-```nnsp
-math.ceil()
+```ayi
+ceil()
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:math
 
 print(math.ceil(0.5))

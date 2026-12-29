@@ -1,16 +1,18 @@
-# NeutronScript Docs: Built-In Modules: json: stringify
+# AYI Docs: Built-In Modules: json: stringify
+
+[NON-EXISTENT]
 
 This function allows you to convert a dictionary to a JSON string.
 
 ## stringify
 
-```nnsp
+```ayi
 stringify(dictionary)
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:json
 
 print(json.stringify({"name": "John", "age": 30}))

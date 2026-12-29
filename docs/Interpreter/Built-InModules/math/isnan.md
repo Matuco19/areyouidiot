@@ -1,16 +1,16 @@
-# NeutronScript Docs: Built-In Modules: math: isnan
+# AYI Docs: Built-In Modules: math: isnan
 
 This function allows you to return whether a value is NaN (Not a Number).
 
 ## isnan
 
-```nnsp
-math.isnan()
+```ayi
+isnan()
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:math
 
 print(math.isnan(5))

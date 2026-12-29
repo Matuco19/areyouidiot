@@ -19,7 +19,7 @@ The `delete` keyword is used to delete variables, functions, classes, and other 
 
 ## Deleting Variables
 
-```nnsp
+```ayi
 x = 10
 del[x]
 ```
@@ -30,7 +30,7 @@ This will delete the variable `x` and make it inaccessible in the current scope 
 
 You can also delete values in a list by using the `del` keyword specifying the index of the value you want to delete.
 
-```nnsp
+```ayi
 list = [1, 2, 3, 4, 5]
 del[list[0]]
 print(list) !# prints [2, 3, 4, 5]
@@ -42,7 +42,7 @@ This will delete the first element of the list and make it inaccessible in the c
 
 Also, you can delete values in a dictionary by using the `del` keyword specifying the key of the value you want to delete.
 
-```nnsp
+```ayi
 dict = {"a": 1, "b": 2, "c": 3}
 del[dict["a"]]
 print(dict) !# prints {"b": 2, "c": 3}
@@ -54,7 +54,7 @@ This will delete the variable `a` in the dictionary and make it inaccessible in 
 
 Finally, you can delete multiple variables by using the `del` keyword specifying the variables you want to delete.
 
-```nnsp
+```ayi
 x, y, z = 1, 2, 3
 del[x, y]
 ```
@@ -63,7 +63,7 @@ This will delete the variables `x` and `y` and make them inaccessible in the cur
 
 ## Deleting Functions
 
-```nnsp
+```ayi
 function:foo()[
     print("Hello, World!")
 ]
@@ -74,13 +74,13 @@ del[foo()]
 This will delete the function `foo()` and make it inaccessible in the current scope (after the deletion).
 Note that you can't delete a function by calling with arguments. Example:
 
-```nnsp
+```ayi
 del[foo(1)] !# makes error
 ```
 
 ## Deleting Classes
 
-```nnsp
+```ayi
 class:Test()[
     print("Hello, World!")
 ]
@@ -92,7 +92,7 @@ This will delete the class `Test()` and make it inaccessible in the current scop
 
 ## Deleting Imports
 
-```nnsp
+```ayi
 import:os
 del[os]
 os.name !# makes error
@@ -101,7 +101,7 @@ os.name !# makes error
 This will delete the module `os` and make all the contents of the module inaccessible in the current scope (after the deletion).
 Note that this doesn't delete the module from the file system. Just make it inaccessible in the current scope.
 
-```nnsp
+```ayi
 import:custom_module
 del[custom_module] !# This doesn't uninstall the module, just make it inaccessible in the current scope.
 ```

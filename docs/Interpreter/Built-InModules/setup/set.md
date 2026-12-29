@@ -1,10 +1,14 @@
-# NeutronScript Docs: Built-In Modules: setup: set
+# AYI Docs: Built-In Modules: setup: set
+
+[NON-EXISTENT]
+
+[DEPRECATE]
 
 This module allows you to set the name, author, description, keywords, package URL, main script, and version of your package.
 
 ## set
 
-```nnsp
+```ayi
 setup.set("MyPackage", "Author Name", "Short description", "Long description", ["keyword1", "keyword2"], {"homepage": "https://example.com"}, "main.nnsp", "1.0.0")
 ```
 
@@ -21,7 +25,7 @@ setup.set("MyPackage", "Author Name", "Short description", "Long description", [
 
 ## Example
 
-```nnsp
+```ayi
 import:setup
 
 setup.set("MyPackage", "Author Name", "Short description", "Long description", ["keyword1", "keyword2"], {"homepage": "https://example.com"}, "main.nnsp", "1.0.0")

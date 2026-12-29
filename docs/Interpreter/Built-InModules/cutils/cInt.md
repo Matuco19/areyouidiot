@@ -1,10 +1,12 @@
-# NeutronScript Docs: Built-In Modules: cutils: cInt
+# AYI Docs: Built-In Modules: cutils: cInt
+
+[NON-EXISTENT]
 
 This module provides utilities for working with integers.
 
 ## cInt
 
-```nnsp
+```ayi
 cutils.cInt(value)
 ```
 
@@ -12,7 +14,7 @@ This will create a new C-style integer from the given value.
 
 ## Example
 
-```nnsp
+```ayi
 import:cutils
 value = cutils.cInt(42)
 ```

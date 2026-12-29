@@ -16,7 +16,7 @@ Decorators are a way to modify the behavior of functions or classes.
 
 @decorator is a way to apply a decorator to a function or class.
 
-```nnsp
+```ayi
 function:decorator1(f)[
     print("Decorating function")
     return f
@@ -33,7 +33,7 @@ test()
 This will return "Decorating function" and "Hello, World!", this can be userful to make a log system or a cache system or something more complex that need to be applied to a function.
 Decorators can return only a function, a object or null.
 
-```nnsp
+```ayi
 function:decorator2(f)[
     return null
 ]
@@ -48,7 +48,7 @@ test2()
 This will make an error because test2 is not defined, this is because the decorator returned null, so the function was not defined.
 Decorators can also return information about the function, like the name, the params, if is async, etc.
 
-```nnsp
+```ayi
 function:decorator3(f)[
     print(f.name)
     print(f.params)
@@ -76,7 +76,7 @@ false
 
 Decorators can also accept parameters, allowing for more flexible behavior.
 
-```nnsp
+```ayi
 function:decorator4(func, param1, param2)[
     print("Decorator with parameters")
     print("Param1:", param1)

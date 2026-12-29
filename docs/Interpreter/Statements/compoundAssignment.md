@@ -24,7 +24,7 @@ The `+=` operator adds the value of the right operand to a variable and assigns 
 
 ### Variables
 
-```nnsp
+```ayi
 x = 5
 x += 3 !# x is now 8
 print(x)
@@ -36,7 +36,7 @@ print(s)
 
 ### Lists
 
-```nnsp
+```ayi
 my_list = [1, 2, 3]
 my_list[1] += 5 !# my_list is now [1, 7, 3]
 print(my_list)
@@ -44,7 +44,7 @@ print(my_list)
 
 ### Dictionaries
 
-```nnsp
+```ayi
 my_dict = {"a": 10}
 my_dict["a"] += 5 !# my_dict is now {"a": 15}
 print(my_dict)
@@ -56,7 +56,7 @@ The `-=` operator subtracts the value of the right operand from a variable and a
 
 ### Variables
 
-```nnsp
+```ayi
 x = 5
 x -= 3 !# x is now 2
 print(x)
@@ -64,7 +64,7 @@ print(x)
 
 ### Lists
 
-```nnsp
+```ayi
 my_list = [1, 2, 3]
 my_list[1] -= 5 !# my_list is now [1, -3, 3]
 print(my_list)
@@ -72,7 +72,7 @@ print(my_list)
 
 ### Dictionaries
 
-```nnsp
+```ayi
 my_dict = {"a": 10}
 my_dict["a"] -= 5 !# my_dict is now {"a": 5}
 print(my_dict)

@@ -1,16 +1,18 @@
-# NeutronScript Docs: Built-In Modules: threads: join
+# AYI Docs: Built-In Modules: threads: join
+
+[NON-EXISTENT]
 
 This function allows you to wait for a thread to finish.
 
 ## join
 
-```nnsp
+```ayi
 join()
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:threads
 
 thread1 = threads.thread(my_func())

@@ -1,17 +1,17 @@
-# NeutronScript Docs: Built-In Modules: os: interpreter: name
+# AYI Docs: Built-In Modules: os: interpreter: name
 
-This object provides information about the name of the NeutronScript interpreter.
+This object provides information about the name of the areyou(an)idiot(?) interpreter.
 
 ## name
 
-```nnsp
-os.interpreter.name
+```ayi
+interpreter.name
 ```
 
 ## Example
 
-```nnsp
-print(os.interpreter.name)
+```ayi
+print(os.interpreter.name) !# will return "areyouidiot"
 ```
 
-This will print the name of the installed NeutronScript interpreter. This can be useful for debugging or ensuring compatibility with specific features of the language.
+This will print the name of the installed AYI interpreter. This can be useful for debugging or ensuring compatibility with specific features of the language.

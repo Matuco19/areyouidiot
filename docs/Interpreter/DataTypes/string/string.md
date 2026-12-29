@@ -2,7 +2,7 @@
 
 String is a sequence of characters, can be defined using double quotes or template literals. All of these are valid to make a multiple line string.
 
-```nnsp
+```ayi
 var1:str = "Hello, World!"
 
 var2:str = "
@@ -18,7 +18,7 @@ World!
 
 Strings can be interpolated using the `${}` operator.
 
-```nnsp
+```ayi
 var1:str = "World"
 var2:str = "Hello, ${var1}!"
 ```
@@ -26,7 +26,7 @@ var2:str = "Hello, ${var1}!"
 This will return the string `"Hello, World!"`. Interpolation can be used by double quotes or template literals, this no make any difference.
 The interpolation key can be ignored if you put `\` before the `${}` operator.
 
-```nnsp
+```ayi
 var1:str = "World"
 var2:str = "Hello, \${var1}!"
 ```
@@ -35,7 +35,7 @@ This will return the string `"Hello, ${var1}!"`.
 
 Strings can be indexed using the `[]` operator.
 
-```nnsp
+```ayi
 var1 = "Hello, World!"
 print(var1[0]) !# 'H'
 print(var1[7]) !# 'W'
@@ -58,7 +58,7 @@ You can align values within a specified width using the alignment operators:
 
 You can also specify a fill character to be used for padding.
 
-```nnsp
+```ayi
 print("|${42:<5}|")   !# '|42   |'
 print("|${42:>5}|")   !# '|   42|'
 print("|${42:^5}|")   !# '| 42  |'
@@ -76,7 +76,7 @@ The `#` option enables the "alternate form" for formatting.
 For integers, it adds the `0x`, `0b`, or `0o` prefix for hexadecimal, binary, and octal formats.
 For floats, it ensures that a decimal point is always present.
 
-```nnsp
+```ayi
 print("${42:#x}")   !# '0x2a'
 print("${3.0:#f}")  !# '3.000000'
 ```
@@ -85,7 +85,7 @@ print("${3.0:#f}")  !# '3.000000'
 
 The `0` option enables zero-padding for numeric types. This is equivalent to a fill character of `0` with an alignment of `=`.
 
-```nnsp
+```ayi
 print("${42:05}")   !# '00042'
 ```
 
@@ -93,7 +93,7 @@ print("${42:05}")   !# '00042'
 
 You can use `,` or `_` as a thousands separator for large numbers.
 
-```nnsp
+```ayi
 print("${1000000:,}")  !# '1,000,000'
 print("${1000000:_}")  !# '1_000_000'
 ```
@@ -106,7 +106,7 @@ You can control the precision of floating-point numbers and the length of string
 
 For floating-point numbers, you can specify the number of digits after the decimal point.
 
-```nnsp
+```ayi
 score = 95.55555
 print("Score: ${score:.2f}") !# 'Score: 95.56'
 ```
@@ -115,7 +115,7 @@ print("Score: ${score:.2f}") !# 'Score: 95.56'
 
 For strings, you can specify the maximum number of characters to be used.
 
-```nnsp
+```ayi
 print("|${'abcdef':.3}|")  !# '|abc|'
 ```
 
@@ -125,7 +125,7 @@ print("|${'abcdef':.3}|")  !# '|abc|'
 
 You can use the `.split()` method to split a string into a list.
 
-```nnsp
+```ayi
 var1 = "Hello, World!"
 
 var2 = var1.split(",")
@@ -139,7 +139,7 @@ This also works with input() function. See [input() Documentation](./Built-InFun
 
 You can use the `.replace()` method to replace a substring in a string with another substring.
 
-```nnsp
+```ayi
 var1 = "Hello, World!"
 var2 = var1.replace("World", "NeutronScript")
 
@@ -150,7 +150,7 @@ print(var2) !# will return "Hello, NeutronScript!"
 
 You can use the `.startsWith()` method to check if a string starts with a specific substring.
 
-```nnsp
+```ayi
 var1 = "Hello, World!"
 var2 = var1.startsWith("Hello")
 
@@ -161,7 +161,7 @@ print(var2) !# will return true
 
 You can use the `.capitalize()` method to capitalize the first letter of a string.
 
-```nnsp
+```ayi
 var1 = "hello, world!"
 var2 = var1.capitalize()
 
@@ -172,7 +172,7 @@ print(var2) !# will return "Hello, world!"
 
 You can use the `.center()` method to center a string within a specified width.
 
-```nnsp
+```ayi
 var1 = "Hello"
 var2 = var1.center(10)
 
@@ -183,7 +183,7 @@ print(var2) !# will return "  Hello   "
 
 You can use the `.lower()` method to convert a string to lowercase.
 
-```nnsp
+```ayi
 var1 = "Hello, World!"
 var2 = var1.lower()
 
@@ -194,7 +194,7 @@ print(var2) !# will return "hello, world!"
 
 You can use the `.upper()` method to convert a string to uppercase.
 
-```nnsp
+```ayi
 var1 = "Hello, World!"
 var2 = var1.upper()
 print(var2) !# will return "HELLO, WORLD!"
@@ -204,7 +204,7 @@ print(var2) !# will return "HELLO, WORLD!"
 
 You can use the `.strip()` method to remove leading and trailing whitespace from a string.
 
-```nnsp
+```ayi
 var1 = "   Hello, World!   "
 var2 = var1.strip()
 
@@ -215,7 +215,7 @@ print(var2) !# will return "Hello, World!"
 
 You can use the `.removePrefix()` method to remove a specified prefix from a string.
 
-```nnsp
+```ayi
 var1 = "Hello, World!"
 var2 = var1.removePrefix("Hello, ")
 
@@ -226,7 +226,7 @@ print(var2) !# will return "World!"
 
 You can use the `.removeSuffix()` method to remove a specified suffix from a string.
 
-```nnsp
+```ayi
 var1 = "Hello, World!"
 var2 = var1.removeSuffix(", World!")
 
@@ -237,7 +237,7 @@ print(var2) !# will return "Hello"
 
 You can use the `.isDecimal()` method to check if a string is a valid decimal number.
 
-```nnsp
+```ayi
 var1 = "123.45"
 var2 = var1.isDecimal()
 
@@ -248,7 +248,7 @@ print(var2) !# will return true
 
 You can use the `.isUpper()` method to check if a string is in uppercase.
 
-```nnsp
+```ayi
 var1 = "HELLO, WORLD!"
 var2 = var1.isUpper()
 
@@ -259,7 +259,7 @@ print(var2) !# will return true
 
 You can use the `.isLower()` method to check if a string is in lowercase.
 
-```nnsp
+```ayi
 var1 = "hello, world!"
 var2 = var1.isLower()
 
@@ -270,7 +270,7 @@ print(var2) !# will return true
 
 You can use the `.isNumeric()` method to check if a string is numeric.
 
-```nnsp
+```ayi
 var1 = "12345"
 var2 = var1.isNumeric()
 
@@ -281,7 +281,7 @@ print(var2) !# will return true
 
 You can use the `.join()` method to join a list of strings into a single string.
 
-```nnsp
+```ayi
 var1 = "Hello"
 var2 = var1.join(["World!"])
 
@@ -292,7 +292,7 @@ print(var2) !# will return "HelloWorld!"
 
 str() is a function that converts a value to a string. This can manipulate a string and change encoding and errors.
 
-```nnsp
+```ayi
 var1:str = str("Hello, World!", "utf-8", "ignore")
 ```
 
@@ -315,7 +315,7 @@ And all possible errors to this function are:
 
 strPtr() is a function that converts a value to a string pointer.
 
-```nnsp
+```ayi
 var1 = strPtr("Hello, World!")
 ```
 

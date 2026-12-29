@@ -1,16 +1,18 @@
-# NeutronScript Docs: Built-In Modules: subprocess: exec
+# AYI Docs: Built-In Modules: subprocess: exec
+
+[NON-EXISTENT]
 
 This function allows you to execute a command in the terminal.
 
 ## exec
 
-```nnsp
+```ayi
 exec("command", {env_vars})
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:subprocess
 
 subprocess.exec("echo Hello, World!")
@@ -37,7 +39,7 @@ The output of the exec function is a dictionary data type with the following key
 
 ## Example 2: Basic Usage
 
-```nnsp
+```ayi
 import:subprocess
 
 print(subprocess.exec("echo Hello, World!"))
@@ -57,7 +59,7 @@ This will print a dictionary similar to this (output may vary slightly):
 
 You can pass a dictionary of environment variables to the `exec` function.
 
-```nnsp
+```ayi
 import:subprocess
 
 !# Note: The command syntax for accessing environment variables

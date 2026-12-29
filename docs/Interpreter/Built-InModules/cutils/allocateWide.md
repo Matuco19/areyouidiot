@@ -1,10 +1,12 @@
-# NeutronScript Docs: Built-In Modules: cutils: allocateWide
+# AYI Docs: Built-In Modules: cutils: allocateWide
+
+[NON-EXISTENT]
 
 This function provides utilities for allocating memory buffers specifically for wide characters (UTF-16).
 
 ## allocateWide
 
-```nnsp
+```ayi
 cutils.allocateWide(size)
 ```
 
@@ -12,7 +14,7 @@ This will allocate a memory buffer of the specified size for wide characters (UT
 
 ## Example
 
-```nnsp
+```ayi
 import:cutils
 buffer = cutils.allocateWide(1024)
 ```

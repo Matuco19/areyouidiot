@@ -2,7 +2,7 @@
 
 Float is a floating point number and can be defined using the `float` keyword.
 
-```nnsp
+```ayi
 var1:float = 123.456
 ```
 
@@ -10,7 +10,7 @@ var1:float = 123.456
 
 To improve readability, you can use underscores (`_`) as visual separators within float literals. These separators are ignored by the interpreter and do not affect the numeric value.
 
-```nnsp
+```ayi
 large_float = 1_000_000.5  !# Parsed as 1000000.5
 another_example = 1_234.567_890
 
@@ -22,7 +22,7 @@ scientific_notation = 1.23e_4_0
 
 float() is a function that converts a value to a float.
 
-```nnsp
+```ayi
 var1:float = float("123.456")
 ```
 
@@ -30,7 +30,7 @@ var1:float = float("123.456")
 
 NeutronScript supports scientific notation for floats, allowing you to represent very large or very small numbers in a more compact form. You can use the `e` or `E` character to denote the exponent.
 
-```nnsp
+```ayi
 var1:float = 1.23e4  !# 1.23 * 10^4
 var2:float = 5.67E-8  !# 5.67 * 10^-8
 ```

@@ -8,7 +8,7 @@ The `upper` function returns a string with all characters converted to uppercase
 
 ## upper()
 
-```nnsp
+```ayi
 var1 = "Hello, World!"
 print(upper(var1)) !# will return "HELLO, WORLD!"
 ```

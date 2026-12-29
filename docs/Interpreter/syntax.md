@@ -23,13 +23,13 @@ Neutronscript Interpreter is a programming language that uses a syntax similar t
 
 Comments are used to explain the code. They are not executed by the interpreter.
 
-```nnsp
+```ayi
 !# This is a comment
 ```
 
 Neutronscript Interpreter supports multi-line comments.
 
-```nnsp
+```ayi
 <# This is a
 multi-line comment
 #>
@@ -39,7 +39,7 @@ multi-line comment
 
 Variables are used to store data. They are dynamic typed, so you don't need to specify the type of the variable. See [Variable Documentation](./variable.md) to learn more.
 
-```nnsp
+```ayi
 var1 = 10
 ```
 
@@ -47,7 +47,7 @@ var1 = 10
 
 Functions are used to store code that can be reused. See [Function Documentation](./function.md) to learn more.
 
-```nnsp
+```ayi
 function:my_function()[
     return 10
 ]
@@ -57,7 +57,7 @@ function:my_function()[
 
 Classes are used to create objects. See [Class Documentation](./class.md) to learn more.
 
-```nnsp
+```ayi
 class:MyClass[
     var1 = 10
 ]
@@ -67,7 +67,7 @@ class:MyClass[
 
 Imports are used to import modules. See [Imports Documentation](./imports.md) to learn more.
 
-```nnsp
+```ayi
 import:module_name
 ```
 
@@ -75,7 +75,7 @@ import:module_name
 
 Decorators are used to modify the behavior of functions or classes. See [Decorator Documentation](./decorator.md) to learn more.
 
-```nnsp
+```ayi
 function:decorator_name(f)[
     print("Decorating function")
     return f
@@ -91,7 +91,7 @@ function:my_function()[
 
 Match is used to match a value against a pattern. See [Pattern Matching Documentation](./patternMatching.md) to learn more.
 
-```nnsp
+```ayi
 match(value)[
     int = print("Integer value: " + value),
     float = print("Float value: " + value),
@@ -113,7 +113,7 @@ if[match(x)[int]][
 
 The ternary operator provides a concise way to write conditional expressions. See [Conditional Statements Documentation](./Statements/ifElseElif.md) for more details.
 
-```nnsp
+```ayi
 result = if[x > 0]["Positive"], else["Non-positive"]
 ```
 
@@ -121,6 +121,6 @@ result = if[x > 0]["Positive"], else["Non-positive"]
 
 List comprehensions offer a compact syntax for creating lists from iterables. See the [Loops Documentation](./Statements/loop.md) to learn more.
 
-```nnsp
+```ayi
 squares = [for[x in range(1, 6)][x * x]]
 ```

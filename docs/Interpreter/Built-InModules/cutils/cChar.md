@@ -1,10 +1,12 @@
-# NeutronScript Docs: Built-In Modules: cutils: cChar
+# AYI Docs: Built-In Modules: cutils: cChar
+
+[NON-EXISTENT]
 
 This module provides utilities for working with characters.
 
 ## cChar
 
-```nnsp
+```ayi
 cutils.cChar(value)
 ```
 
@@ -12,7 +14,7 @@ This will create a new C-style character from the given value.
 
 ## Example
 
-```nnsp
+```ayi
 import:cutils
 value = cutils.cChar("a")
 ```

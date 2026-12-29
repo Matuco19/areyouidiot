@@ -2,7 +2,7 @@
 
 Boolean is a logical value and can be defined using the `bool` keyword.
 
-```nnsp
+```ayi
 var1:bool = true
 ```
 
@@ -10,6 +10,6 @@ var1:bool = true
 
 bool() is a function that converts a value to a boolean.
 
-```nnsp
+```ayi
 var1:bool = bool("true")
 ```

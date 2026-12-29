@@ -1,16 +1,18 @@
-# NeutronScript Docs: Built-In Modules: math: tanh
+# AYI Docs: Built-In Modules: math: tanh
+
+[NON-EXISTENT]
 
 This function allows you to return the hyperbolic tangent of a number.
 
 ## tanh
 
-```nnsp
-math.tanh()
+```ayi
+tanh()
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:math
 
 print(math.tanh(0.5))

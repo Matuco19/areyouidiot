@@ -19,7 +19,7 @@ Neutronscript Interpreter has a built-in introspection system that allows you to
 
 type() is a function that returns the type of a value.
 
-```nnsp
+```ayi
 print(type(1))
 ```
 
@@ -29,7 +29,7 @@ This will return "int".
 
 methods() is a function that returns the methods of a value.
 
-```nnsp
+```ayi
 class:Vector()[
     x:int = 0
     y:int = 0
@@ -50,7 +50,7 @@ This will return `["__init__"]`.
 
 attributes() is a function that returns the attributes of a value.
 
-```nnsp
+```ayi
 print(attributes(Vector(1,3,45)))
 ```
 
@@ -60,13 +60,13 @@ This will return `["self", "__init__", "x", "y", "z"]` because the `Vector` clas
 
 range() is a function that returns a range of numbers in a list using a start, end and step.
 
-```nnsp
+```ayi
 print(range(1, 10))
 ```
 
 This will return `[1, 2, 3, 4, 5, 6, 7, 8, 9]`.
 
-```nnsp
+```ayi
 print(range(1, 10, 2))
 ```
 
@@ -76,7 +76,7 @@ This will return `[1, 3, 5, 7, 9]` because the step is 2, so it will return ever
 
 The `isCallable()` built-in can be used to determine if a value is callable (function, class, bound method, or object with a `__call__` attribute).
 
-```nnsp
+```ayi
 print(isCallable(print))      !# true
 print(isCallable(1))          !# false
 obj = {"__call__": print}

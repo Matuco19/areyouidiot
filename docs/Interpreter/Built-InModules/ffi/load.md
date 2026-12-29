@@ -1,10 +1,12 @@
-# NeutronScript Docs: Built-In Modules: ffi: load
+# AYI Docs: Built-In Modules: ffi: load
+
+[NON-EXISTENT]
 
 This module allows you to load a shared library.
 
 ## load
 
-```nnsp
+```ayi
 ffi.load(path)
 ```
 
@@ -12,7 +14,7 @@ This will load the shared library at the given path.
 
 ## Example
 
-```nnsp
+```ayi
 import:ffi
 
 ffi.load("path/to/ffi/file.rs")

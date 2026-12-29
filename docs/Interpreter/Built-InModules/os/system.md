@@ -1,16 +1,18 @@
-# NeutronScript Docs: Built-In Modules: os: system
+# AYI Docs: Built-In Modules: os: system
+
+[NON-EXISTENT]
 
 This function allows you to run a shell command and returns the command's exit status as an integer. It behaves similarly to Python's `os.system()` function: the command is executed inside a platform shell (`cmd /C` on Windows and `sh -c` on Unix-like platforms).
 
 ## system
 
-```nnsp
+```ayi
 system(command: str)
 ```
 
 ## Example: Run a simple command
 
-```nnsp
+```ayi
 import:os
 
 os.system("echo Hello from system")
@@ -20,7 +22,7 @@ This will run the `echo` command using the system shell and will print `Hello fr
 
 ## Example: Get the exit code
 
-```nnsp
+```ayi
 import:os
 
 exit_code = os.system("exit 42")

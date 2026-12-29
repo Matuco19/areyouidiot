@@ -1,16 +1,16 @@
-# NeutronScript Docs: Built-In Modules: os: name
+# AYI Docs: Built-In Modules: os: name
 
 This function allows you to get the name of the operating system.
 
 ## name
 
-```nnsp
+```ayi
 name
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:os
 
 print(os.name)

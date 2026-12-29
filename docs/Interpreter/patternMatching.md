@@ -16,7 +16,7 @@ Pattern Matching is a statement that allows you to match a type or value against
 
 ## match
 
-```nnsp
+```ayi
 function:some_function()[
     return 19
 ]
@@ -38,7 +38,7 @@ The match statement will check the type of the value and execute the correspondi
 
 Match can also be used inside an if or while statement to check the type of a value and execute the corresponding block.
 
-```nnsp
+```ayi
 x = 12
 
 if[match(x)[int]][
@@ -60,7 +60,7 @@ This will return "Is an integer: 12" and start the loop of "Still an integer: 12
 
 Match can also be used to match a value against a specific value.
 
-```nnsp
+```ayi
 x = 12
 
 match(x)[
@@ -75,7 +75,7 @@ This will return "x is 12".
 
 Match can also be used inside a while statement to check the type of a value and execute the corresponding block.
 
-```nnsp
+```ayi
 x = 12
 
 while[match(x)[int]][

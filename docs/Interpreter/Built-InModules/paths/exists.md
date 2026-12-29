@@ -1,16 +1,18 @@
-# NeutronScript Docs: Built-In Modules: paths: exists
+# AYI Docs: Built-In Modules: paths: exists
+
+[NON-EXISTENT]
 
 This function checks if a file or directory exists.
 
 ## exists
 
-```nnsp
+```ayi
 paths.exists(path)
 ```
 
 ## Example
 
-```nnsp
+```ayi
 print(paths.exists("./example.txt"))
 ```
 

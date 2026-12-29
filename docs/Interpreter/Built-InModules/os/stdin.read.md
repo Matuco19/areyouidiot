@@ -1,10 +1,16 @@
-# NeutronScript Docs: Built-In Modules: os: stdin.read
+# AYI Docs: Built-In Modules: os: stdin.read
 
 This function allows you to read the entire standard input stream.
 
+## stdin.read
+
+```ayi
+stdin.read()
+```
+
 ## Example
 
-```nnsp
+```ayi
 import:os
 
 data = os.stdin.read()

@@ -1,16 +1,18 @@
-# NeutronScript Docs: Built-In Modules: math: cosh
+# AYI Docs: Built-In Modules: math: cosh
+
+[NON-EXISTENT]
 
 This function allows you to return the hyperbolic cosine of a number.
 
 ## cosh
 
-```nnsp
-math.cosh()
+```ayi
+cosh()
 ```
 
 ## Example
 
-```nnsp
+```ayi
 import:math
 
 print(math.cosh(0.5))

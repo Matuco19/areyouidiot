@@ -1,13 +1,19 @@
-# NeutronScript Docs: Built-In Modules: os: stdin.readLine
+# AYI Docs: Built-In Modules: os: stdin.readLines
 
 This function allows you to read a single line from the standard input stream.
 
+## stdin.readLines
+
+```ayi
+stdin.readLines()
+```
+
 ## Example
 
-```nnsp
+```ayi
 import:os
 
-line = os.stdin.readLine()
+line = os.stdin.readLines()
 print(line)
 ```
 

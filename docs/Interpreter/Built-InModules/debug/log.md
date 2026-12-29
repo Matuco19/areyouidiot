@@ -1,10 +1,12 @@
-# NeutronScript Docs: Built-In Modules: debug: log
+# AYI Docs: Built-In Modules: debug: log
+
+[NON-EXISTENT]
 
 This module allows you to log a message to the console.
 
 ## log
 
-```nnsp
+```ayi
 debug.log("message")
 ```
 
@@ -12,7 +14,7 @@ This will log the message to the console.
 
 ## Example
 
-```nnsp
+```ayi
 import:debug
 
 debug.log("Hello, World!")
@@ -24,6 +26,6 @@ This will log the message "Hello, World!" to the console.
 
 When the script finishes running, the return value will be in the console:
 
-```nnsp
+```ayi
 DEBUG: Hello, World!
 ```
