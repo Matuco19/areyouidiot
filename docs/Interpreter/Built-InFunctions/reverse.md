@@ -1,4 +1,4 @@
-# Neutronscript Interpreter Built-in: Reverse
+# AYI Interpreter Built-in: Reverse
 
 ## Reverse Overview
 
@@ -6,7 +6,7 @@ The `reverse` function returns the reverse of a list or a string.
 
 ## reverse()
 
-```nnsp
+```ayi
 list = [1, 2, 3, 4, 5]
 
 print(reverse(list)) !# will return [5, 4, 3, 2, 1]

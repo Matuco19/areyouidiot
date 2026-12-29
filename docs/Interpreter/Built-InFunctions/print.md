@@ -1,4 +1,4 @@
-# Neutronscript Interpreter Built-in: Print
+# AYI Interpreter Built-in: Print
 
 ## Print Overview
 
@@ -6,21 +6,23 @@ The `print` function is used to print a message to the console.
 
 ## print()
 
-```nnsp
+```ayi
 print("Hello, World!")
 ```
 
 This will print the message `Hello, World!` to the console.
 Print can handle multiple arguments:
 
-```nnsp
+```ayi
 print("Hello", "World", 123)
 ```
+
+[NON-EXISTENT]
 
 This will print `Hello World 123` to the console, with each argument separated by a space.
 Also, you can define a custom end character to replace the default newline character:
 
-```nnsp
+```ayi
 print("Hello, World!", end=" ")
 print("This is on the same line.")
 ```
@@ -29,7 +31,9 @@ This will print `Hello, World! This is on the same line.` on the same line.
 
 You can also use the `flush` keyword argument to control the output buffering:
 
-```nnsp
+[NON-EXISTENT]
+
+```ayi
 import:time
 
 print("This will be flushed immediately.", flush=true)
@@ -43,7 +47,7 @@ When `flush` is set to `true`, the output is written to the console immediately 
 
 The `err` function is used to print an error message to the console.
 
-```nnsp
+```ayi
 err("Error: Failed to open file")
 ```
 

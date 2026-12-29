@@ -1,5 +1,7 @@
 # Neutronscript Interpreter Built-in: isCallable
 
+[NON-EXISTENT]
+
 ## isCallable Overview
 
 The `isCallable()` function returns `true` when the given value can be called (invoked) as a function. This function is useful for runtime introspection to determine if a value can be invoked with parentheses.

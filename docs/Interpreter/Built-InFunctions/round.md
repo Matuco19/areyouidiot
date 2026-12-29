@@ -1,4 +1,4 @@
-# Neutronscript Interpreter Built-in: Round
+# AYI Interpreter Built-in: Round
 
 ## Round Overview
 
@@ -6,7 +6,7 @@ The `round` function returns the rounded value of a number.
 
 ## round()
 
-```nnsp
+```ayi
 print(round(1.23856789, 2)) !# will return 1.24
 print(round(1.23856789, 3)) !# will return 1.239
 ```

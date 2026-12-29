@@ -1,4 +1,4 @@
-# Neutronscript Interpreter Built-in: Sum
+# AYI Interpreter Built-in: Sum
 
 ## Sum Overview
 
@@ -6,7 +6,7 @@ The `sum` function returns the sum of all the numbers in a list.
 
 ## sum()
 
-```nnsp
+```ayi
 var1 = sum([1, 2, 3, 4, 5])
 var2 = sum([-1, 21, 3])
 

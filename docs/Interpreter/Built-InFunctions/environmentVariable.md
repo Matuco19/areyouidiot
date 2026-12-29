@@ -1,5 +1,7 @@
 # Neutronscript Interpreter Built-in: Environment Variable
 
+[NON-EXISTENT]
+
 ## Environment Variable Overview
 
 The environment variable functions are used to get and set environment variables.

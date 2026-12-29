@@ -1,4 +1,4 @@
-# Neutronscript Interpreter Built-in: Abs
+# AYI Interpreter Built-in: Abs
 
 ## Abs Overview
 
@@ -6,7 +6,7 @@ The `abs` function returns the absolute value of a number.
 
 ## abs()
 
-```nnsp
+```ayi
 var1 = -10
 print(abs(var1)) !# will return 10
 ```

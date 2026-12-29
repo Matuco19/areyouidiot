@@ -1,5 +1,7 @@
 # Neutronscript Interpreter Built-in: Dir
 
+[NON-EXISTENT]
+
 ## Dir Overview
 
 The `dir` function returns a list of attributes and methods of an object.

@@ -1,5 +1,7 @@
 # Neutronscript Interpreter Built-in: Fetch
 
+[NON-EXISTENT]
+
 ## Fetch Overview
 
 The `fetch` function is used to fetch a value from a URL.

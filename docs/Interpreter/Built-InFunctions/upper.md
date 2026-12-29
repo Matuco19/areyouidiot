@@ -1,5 +1,7 @@
 # Neutronscript Interpreter Built-in: Upper
 
+[NON-EXISTENT]
+
 ## Upper Overview
 
 The `upper` function returns a string with all characters converted to uppercase.
