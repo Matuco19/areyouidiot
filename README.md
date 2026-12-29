@@ -28,6 +28,8 @@ What we have on current `master` branch:
 - [syntax.md](./docs/Interpreter/syntax.md)
 - [imports.md](./docs/Interpreter/imports.md)
 - [patternMatching.md](./docs/Interpreter/patternMatching.md)
+- [ANSICodes.md](./docs/Interpreter/ANSICodes.md)
+- [slicing.md](./docs/Interpreter/slicing.md)
 
 >[!WARNING]
 > Note that an official CLI, binaries or others still doesnt exist yet, so be aware of that.

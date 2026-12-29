@@ -2,10 +2,10 @@
 
 An import loads a built-in module or a local `.ayi` module and binds it to a name in the current scope. AYI does not support importing selected functions, variables, or classes directly for now; access module exports through the module value.
 
-## Contents
+## Table of Contents
 
 - [areyou(an)idiot(?) Imports \& Modules](#areyouanidiot-imports--modules)
-  - [Contents](#contents)
+  - [Table of Contents](#table-of-contents)
   - [Import a built-in module](#import-a-built-in-module)
   - [Import a local module](#import-a-local-module)
   - [Choose an import name](#choose-an-import-name)
