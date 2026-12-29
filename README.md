@@ -26,6 +26,8 @@ What we have on current `master` branch:
 
 - [variable.md](./docs/Interpreter/variable.md)
 - [syntax.md](./docs/Interpreter/syntax.md)
+- [imports.md](./docs/Interpreter/imports.md)
+- [patternMatching.md](./docs/Interpreter/patternMatching.md)
 
 >[!WARNING]
 > Note that an official CLI, binaries or others still doesnt exist yet, so be aware of that.

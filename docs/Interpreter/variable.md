@@ -21,7 +21,7 @@ Variables hold values that a program can read and update. AYI does not require a
 
 ## Variable Overview
 
-Variables are used to store data in the interpreter. In AYI, the variables are dynamicly typed, but you can optionally define a data type to a variable. To see all supported data types, see [Data Types Documentation](./DataTypes/index.md).
+Variables are used to store data in the interpreter. In AYI, the variables are dynamicly typed, but you can optionally define a data type to a variable. To see all supported data types, see [Data Types Documentation](./DataTypes/).
 
 ## Defining and Updating Variables
 

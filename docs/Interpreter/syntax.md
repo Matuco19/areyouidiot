@@ -178,4 +178,4 @@ description = match(value)[
 print(description)
 ```
 
-See [Pattern Matching](patternMatching.md) for the supported patterns and behavior.
+See [Language Pattern Matching](patternMatching.md) for the supported patterns and behavior.
