@@ -342,11 +342,6 @@ impl Runtime {
                 }
                 result
             }
-            StmtKind::Throw(e) => {
-                let v = self.eval_expr(e, env)?;
-                self.last_error.replace(None);
-                Err(Signal::Error(v))
-            }
             StmtKind::Return(e, line) => {
                 if self.fn_depth == 0 {
                     return Err(self.fail_at(*line, "'return' outside function"));

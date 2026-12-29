@@ -235,11 +235,6 @@ impl Parser {
             TokenKind::For => self.parse_for(line),
             TokenKind::While => self.parse_while(line),
             TokenKind::Try => self.parse_try(line),
-            TokenKind::Throw => {
-                self.bump();
-                let e = self.parse_expr()?;
-                Ok(Stmt { kind: StmtKind::Throw(e), line })
-            }
             TokenKind::Return => {
                 self.bump();
                 let value = if matches!(

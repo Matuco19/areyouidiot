@@ -55,7 +55,7 @@ fn integer_addition_promotes_overflow_to_bigint() {
 #[test]
 fn runtime_call_depth_is_restored_after_a_failed_call() {
     let mut runtime = Runtime::new(Vec::new(), None);
-    let source = "fn:fail()[ throw \"failure\" ]\nfail()\n";
+    let source = "fn:fail()[ err(\"failure\") ]\nfail()\n";
     runtime.set_source("call.ayi", source);
     let statements = parse_program_all(source, 1).unwrap();
     assert!(runtime.exec_program(&statements).is_err());

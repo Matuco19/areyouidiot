@@ -183,7 +183,6 @@ fn resolve_stmts(stmts: &mut [Stmt], params: &[(Sym, u16)]) {
                     resolve_stmts(body, params);
                 }
             }
-            StmtKind::Throw(e) => resolve_expr(e, params),
             StmtKind::Return(Some(e), _) => resolve_expr(e, params),
             StmtKind::Return(None, _) | StmtKind::Break(_) | StmtKind::Continue(_) => {}
         }

@@ -671,7 +671,6 @@ impl Parser {
                     | TokenKind::Unless
                     | TokenKind::For
                     | TokenKind::While
-                    | TokenKind::Throw
                     | TokenKind::Try
                     | TokenKind::Import
                     | TokenKind::Class

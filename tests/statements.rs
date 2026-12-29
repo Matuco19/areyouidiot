@@ -17,9 +17,9 @@ fn conditionals_choose_if_elif_else_branch() {
 }
 
 #[test]
-fn try_catch_finally_and_throw() {
+fn try_catch_finally_and_err() {
     common::assert_stdout(
-        "try[\n throw \"problem\"\n], catch[err][\n print(\"caught\")\n], finally[\n print(\"cleaned\")\n]\n",
+        "try[\n err(\"problem\")\n], catch[err][\n print(\"caught\")\n], finally[\n print(\"cleaned\")\n]\n",
         "caught\ncleaned\n",
     );
 }

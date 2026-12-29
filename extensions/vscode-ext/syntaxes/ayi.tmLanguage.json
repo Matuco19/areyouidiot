@@ -73,7 +73,7 @@
     },
     "keywords": {
       "name": "keyword.control.ayi",
-      "match": "\\b(?:import|as|if|unless|elif|else|for|in|while|try|catch|finally|throw|fn|class|return|break|continue|and|or|not|match)\\b"
+      "match": "\\b(?:import|as|if|unless|elif|else|for|in|while|try|catch|finally|fn|class|return|break|continue|and|or|not|match)\\b"
     },
     "types": {
       "name": "support.type.ayi",

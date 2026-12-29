@@ -61,7 +61,6 @@ pub(super) fn describe(kind: &TokenKind) -> String {
         TokenKind::Try => "'try'".into(),
         TokenKind::Catch => "'catch'".into(),
         TokenKind::Finally => "'finally'".into(),
-        TokenKind::Throw => "'throw'".into(),
         TokenKind::Fn => "'fn'".into(),
         TokenKind::Class => "'class'".into(),
         TokenKind::Return => "'return'".into(),

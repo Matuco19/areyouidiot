@@ -23,7 +23,9 @@ What we have on current `master` branch:
 - And others
 
 *: im writing and redoing (because i imported the NeutronScript docs into the repo btw) the documentation, and so far we only have these files ready:
+
 - [variable.md](./docs/Interpreter/variable.md)
+- [syntax.md](./docs/Interpreter/syntax.md)
 
 >[!WARNING]
 > Note that an official CLI, binaries or others still doesnt exist yet, so be aware of that.

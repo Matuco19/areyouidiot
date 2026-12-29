@@ -1,8 +1,10 @@
-# areyou(an)idiot(?) Interpreter Variable
+# areyou(an)idiot(?) Language Variables & Assignment
+
+Variables hold values that a program can read and update. AYI does not require a declaration keyword. Assign to a name with `=` to create or update a variable.
 
 ## Table of Contents
 
-- [areyou(an)idiot(?) Interpreter Variable](#areyouanidiot-interpreter-variable)
+- [areyou(an)idiot(?) Language Variables \& Assignment](#areyouanidiot-language-variables--assignment)
   - [Table of Contents](#table-of-contents)
   - [Variable Overview](#variable-overview)
   - [Defining and Updating Variables](#defining-and-updating-variables)

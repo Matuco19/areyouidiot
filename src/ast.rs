@@ -289,7 +289,6 @@ pub enum StmtKind {
         catch: Option<(Option<String>, Vec<Stmt>)>,
         finally_body: Option<Vec<Stmt>>,
     },
-    Throw(Expr),
     Return(Option<Expr>, usize),
     Break(usize),
     Continue(usize),
