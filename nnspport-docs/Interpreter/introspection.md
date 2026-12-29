@@ -1,8 +1,8 @@
-# Neutronscript Interpreter Introspection
+# areyou(an)idiot(?) Interpreter Introspection
 
 ## Table of Contents
 
-- [Neutronscript Interpreter Introspection](#neutronscript-interpreter-introspection)
+- [areyou(an)idiot(?) Interpreter Introspection](#areyouanidiot-interpreter-introspection)
   - [Table of Contents](#table-of-contents)
   - [Introspection Overview](#introspection-overview)
   - [type()](#type)

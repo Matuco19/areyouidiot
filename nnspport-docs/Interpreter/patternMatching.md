@@ -1,8 +1,8 @@
-# Neutronscript Interpreter Pattern Matching
+# areyou(an)idiot(?) Interpreter Pattern Matching
 
 ## Table of Contents
 
-- [Neutronscript Interpreter Pattern Matching](#neutronscript-interpreter-pattern-matching)
+- [areyou(an)idiot(?) Interpreter Pattern Matching](#areyouanidiot-interpreter-pattern-matching)
   - [Table of Contents](#table-of-contents)
   - [Pattern Matching Overview](#pattern-matching-overview)
   - [match](#match)

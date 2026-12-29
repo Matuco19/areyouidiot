@@ -5,30 +5,14 @@
 - [areyou(an)idiot(?) Interpreter Variable](#areyouanidiot-interpreter-variable)
   - [Table of Contents](#table-of-contents)
   - [Variable Overview](#variable-overview)
-  - [Defining a variable](#defining-a-variable)
-  - [Defining a data type to a variable](#defining-a-data-type-to-a-variable)
+  - [Defining and Updating Variables](#defining-and-updating-variables)
+  - [Type Annotations](#type-annotations)
   - [Making a Expression](#making-a-expression)
-  - [Making multiple variables in one line](#making-multiple-variables-in-one-line)
+  - [Multiple-target Assignment](#multiple-target-assignment)
   - [Assignment Operators](#assignment-operators)
-    - [Compound Assignment](#compound-assignment)
-    - [Addition Assignment](#addition-assignment)
-    - [Subtraction Assignment](#subtraction-assignment)
-    - [Multiplication Assignment](#multiplication-assignment)
-    - [Exponentiation Assignment](#exponentiation-assignment)
-    - [Division Assignment](#division-assignment)
-    - [Floor division Assignment](#floor-division-assignment)
-    - [Modulo Assignment](#modulo-assignment)
-  - [Expression Operators](#expression-operators)
-    - [Addition](#addition)
-    - [Subtraction](#subtraction)
-    - [Multiplication](#multiplication)
-    - [Division](#division)
-    - [Modulo](#modulo)
-    - [Increment \[NON-EXISTENT\]](#increment-non-existent)
-    - [Decrement \[NON-EXISTENT\]](#decrement-non-existent)
-    - [Exponentiation](#exponentiation)
-    - [Floor Division](#floor-division)
-  - [Default Value](#default-value)
+    - [Assignment to Collections and Attributes](#assignment-to-collections-and-attributes)
+  - [Expression operators](#expression-operators)
+  - [Logical Defaults With `or`](#logical-defaults-with-or)
   - [Complex Assignments](#complex-assignments)
     - [Chained Assignments](#chained-assignments)
     - [Multiple Assignments with Complex Targets](#multiple-assignments-with-complex-targets)
@@ -37,38 +21,56 @@
 
 Variables are used to store data in the interpreter. In AYI, the variables are dynamicly typed, but you can optionally define a data type to a variable. To see all supported data types, see [Data Types Documentation](./DataTypes/index.md).
 
-## Defining a variable
+## Defining and Updating Variables
 
-Variables are defined using the `=` operator.
+Use `=` to create a variable or replace the value of an existing variable:
 
 ```ayi
-var1 = 19
+count = 19
+count = count + 1
+print(count) !# 20
 ```
+
+Names start with a letter or underscore. The remaining characters can include letters, digits, and underscores. A name cannot start with a digit, and language keywords cannot be used as variable names.
 
 Look that you don't need to define a variable keyword, like `let`, `const`, etc.
-Note that you can't define a variable with a name starting with a number, or with a special character. The variable name must start with a letter or an underscore.
 
-## Defining a data type to a variable
-
-You can define a data type to a variable using the `:` operator.
+AYI variables are dynamically typed by default. A variable can hold values of different types over time:
 
 ```ayi
-var1:int = 1
+value = 10
+value = "ten"
 ```
 
-The variable "var1" is now a integer (i64) variable. If you try to assign a value that is not a integer, the interpreter will return an error.
+Assignment updates the nearest existing user binding in the current scope chain. If no such binding exists, AYI creates the name in the current scope.
+
+## Type Annotations
+
+Add `:type` after a variable name to check the value against a type:
 
 ```ayi
-var1:int = "1" !# will return an error
+count:i64 = 10
+count = 11       !# valid: count remains an i64 binding
+count = "eleven" !# runtime type error
 ```
 
-Typed declarations cannot use compound assignment:
+An annotation is checked when the value is assigned. The binding stays type-checked on later assignments. Annotating an existing name again replaces its annotation:
 
 ```ayi
-x:i64 += 1     !# syntax error
+value:i64 = 10
+value:str = "ten" !# value now has a str annotation
 ```
 
-See [/DataTypes/](DataTypes/) for all type names.
+AYI also applies annotations to function parameters and return values. Integer annotations enforce their ranges; for example, assigning `128` to an `i8` variable raises an error. Float annotations such as `f32`, `f16`, and `f8` round values to their supported precision on assignment.
+
+Use a type name supported by AYI, such as `i64`, `i32`, `u8`, `f64`, `str`, `bool`, `array`, `dict`, `bigint`, or `any`. The [/DataTypes/](DataTypes/) lists the supported type names and their behavior.
+
+Typed declarations use plain `=`. Compound assignment with an annotation, such as `count:i64 += 1`, is a syntax error. Declare first and then update:
+
+```ayi
+count:i64 = 0
+count += 1
+```
 
 ## Making a Expression
 
@@ -78,255 +80,122 @@ You can make a expression to a variable using the `=` operator.
 var1 = 1 + 2 + (3 * 4)
 ```
 
-The variable "var1" is now a integer variable. The expression is evaluated from left to right.
+AYI applies its operator precedence rules, so multiplication binds more tightly than addition and parentheses make grouping explicit.
 
-## Making multiple variables in one line
+## Multiple-target Assignment
 
-You can make multiple variables in one line using the `,` operator.
+Separate targets and values with commas to assign several names in one statement:
 
 ```ayi
-var1, var2 = 1, 2
-
-print(var1) !# will return 1
-print(var2) !# will return 2
+first, second = 1, 2
+first, second = second, first !# swap the values
 ```
+
+The right-hand side may instead be one array. Its length must match the number of targets:
+
+```ayi
+red, green, blue = [255, 128, 0]
+```
+
+With one target and a comma-separated right-hand side, AYI creates an array:
+
+```ayi
+coordinates = 4, 9
+print(coordinates) !# [4, 9]
+```
+
+Nested destructuring patterns are not supported. Compound assignment requires exactly one target and one right-hand value.
 
 ## Assignment Operators
 
-Assignment operators are used to assign a value to a variable. The most common assignment operator is `=`, but there are other assignment operators that can be used to perform operations on the variable and assign the result back to the variable.
+Assignment operators update a variable or an assignable collection target. Compound assignment reads the current value, applies the corresponding arithmetic operation, and writes the result back. The target must already have a value for compound assignment.
 
-### Compound Assignment
+| Operator | Meaning | Example |
+|---|---|---|
+| `=` | Assign a value | `x = 5` |
+| `+=` | Add, then assign | `x += 2` |
+| `-=` | Subtract, then assign | `x -= 2` |
+| `*=` | Multiply, then assign | `x *= 2` |
+| `/=` | Divide, then assign | `x /= 2` |
+| `//=` | Floor-divide, then assign | `x //= 2` |
+| `%=` | Take the remainder, then assign | `x %= 2` |
+| `**=` | Raise to a power, then assign | `x **= 2` |
 
-The assignment operator `=` is used to assign a value to a variable.
-
-```ayi
-var1 = 1
-```
-
-This will assign the value `1` to the variable "var1". If the variable "var1" already exists, its value will be updated to `1`. If it does not exist, it will be created with the value `1`.
-
-### Addition Assignment
-
-The addition assignment operator `+=` is used to add a value to a variable and assign the result back to the variable.
-
-```ayi
-var1 = 1
-var1 += 2
-```
-
-This will add `2` to the value of "var1", resulting in `3`. If "var1" does not exist, it will raise an error.
-
-### Subtraction Assignment
-
-The subtraction assignment operator `-=` is used to subtract a value from a variable and assign the result back to the variable.
+For example:
 
 ```ayi
-var1 = 1
-var1 -= 2
+x = 15
+x //= 2
+x += 3
+print(x) !# 10
 ```
 
-This will subtract `2` from the value of "var1", resulting in `-1`. If "var1" does not exist, it will raise an error.
-
-### Multiplication Assignment
-
-The multiplication assignment operator `*=` is used to multiply a variable by a value and assign the result back to the variable.
+`/=` uses division and can produce a float. `//=` uses floor division. Compound assignment does not create an undefined name:
 
 ```ayi
-var1 = 10
-var1 *= 2
+missing += 1 !# error: undefined variable 'missing'
 ```
 
-This will multiply the value of "var1" by `2`, resulting in `20`. If "var1" does not exist, it will raise an error.
+### Assignment to Collections and Attributes
 
-### Exponentiation Assignment
-
-The exponentiation assignment operator `**=` is used to raise a variable to a specified power and assign the result back to the variable.
+Assignment targets can be variable names, indexed values, and dictionary attributes. Targets can be chained:
 
 ```ayi
-var1 = 10
-var1 **= 3
+matrix = [[1, 2], [3, 4]]
+matrix[0][1] = 20
+
+users = [{"name": "Jong"}, {"name": "Bob"}]
+users[0]["name"] = "Matuco19"
+users[1]["status"] = "active"
 ```
 
-This will raise the value of "var1" to the power of `3`, resulting in `1000`. If "var1" does not exist, it will raise an error.
-
-### Division Assignment
-
-The division assignment operator `/=` is used to divide a variable by a value and assign the result back to the variable.
+Multiple targets can include indexes or attributes:
 
 ```ayi
-var1 = 10
-var1 /= 2
+values = [0, 0, 0]
+values[0], values[2] = 10, 30
 ```
 
-This will divide the value of "var1" by `2`, resulting in `5.0`. If "var1" does not exist, it will raise an error.
+Strings are immutable and cannot be assignment targets. Slice assignment is not supported. Index or attribute assignment fails at runtime if the target value does not support that operation.
 
-### Floor division Assignment
+## Expression operators
 
-The floor division assignment operator `//=` is used to perform floor division of a value using the variable value and assign the result back to the variable.
+The arithmetic operators can be used inside expressions and in compound assignments.
+
+| Operator | Operation | Example result |
+|---|---|---|
+| `+` | Addition | `1 + 2` is `3` |
+| `-` | Subtraction | `1 - 2` is `-1` |
+| `*` | Multiplication | `3 * 4` is `12` |
+| `/` | Division | `1 / 2` is `0.5` |
+| `//` | Floor Division | `1 // 2` is `0` |
+| `%` | Remainder | `10 % 3` is `1` |
+| `**` | Exponentiation | `2 ** 3` is `8` |
+
+The division operators can raise an error when the divisor is zero. Integer `+`, `-`, `*`, and `**` promote to `bigint` if the result exceeds the ordinary integer range.
+
+## Logical Defaults With `or`
+
+The `or` and `||` operators short-circuit and return one of their operands. They are often used to provide a fallback when the first value is falsy:
 
 ```ayi
-var1 = 15
-var1 //= 2
+configuredLimit = 0
+limit = configuredLimit || 100
+print(limit) !# 100
 ```
 
-This will divide "var1" by `2` and round the result down to the nearest number, resulting in `7`. If "var1" does not exist, it will raise an error.
-
-### Modulo Assignment
-
-The modulo assignment operator `%=` is used to calculate the remainder of dividing a variable by a value and assign the result back to the variable.
+AYI considers `false`, `0`, `0.0`, `0n`, `""`, `[]`, `{}`, and `null` falsy. Other values are truthy. The right operand is evaluated only if the left operand is falsy. If all operands in a chain are falsy, the final operand is returned:
 
 ```ayi
-var1 = 15
-var1 %= 2
+choice = null || false || "default"
+print(choice) !# default
 ```
 
-This calculate the remainder when dividing "var1" by `2`, resulting in `1`. If "var1" does not exist, it will raise an error.
-
-## Expression Operators
-
-Expression operators are used to make a expression to a variable.
-
-### Addition
-
-Addition is a operator that adds two values.
-
-```ayi
-var1 = 1 + 2
-```
-
-This will return the integer `3`.
-
-### Subtraction
-
-Subtraction is a operator that subtracts two values.
-
-```ayi
-var1 = 1 - 2
-```
-
-This will return the integer `-1`.
-
-### Multiplication
-
-Multiplication is a operator that multiplies two values.
-
-```ayi
-var1 = 1 * 2
-```
-
-This will return the integer `2`.
-
-### Division
-
-Division is a operator that divides two values.
-
-```ayi
-var1 = 1 / 2
-```
-
-This will return the float `0.5`.
-
-### Modulo
-
-Modulo is a operator that returns the remainder of a division.
-
-```ayi
-var1 = 10 % 3
-```
-
-This will return the integer `1`.
-
-### Increment [NON-EXISTENT]
-
-The increment operator increments (adds one to) its operand and returns the value before or after the increment, depending on where the operator is placed.
-If used postfix, with operator after operand (for example, `x++`), the increment operator increments and returns the value before incrementing.
-If used prefix, with operator before operand (for example, `++x`), the increment operator increments and returns the value after incrementing.
-
-```ayi
-var1 = 1
-var2 = var1++
-```
-
-This will return the integer `2` for "var1" and `1` for "var2".
-
-```ayi
-var1 = 1
-var2 = ++var1
-```
-
-This will return the integer `2` for "var1" and `2` for "var2".
-
-### Decrement [NON-EXISTENT]
-
-The decrement operator decrements (subtracts one from) its operand and returns the value before or after the decrement, depending on where the operator is placed.
-If used postfix, with operator after operand (for example, `x--`), the decrement operator decrements and returns the value before decrementing.
-If used prefix, with operator before operand (for example, `--x`), the decrement operator decrements and returns the value after decrementing.
-
-```ayi
-var1 = 1
-var2 = var1--
-```
-
-This will return the integer `0` for "var1" and `1` for "var2".
-
-```ayi
-var1 = 1
-var2 = --var1
-```
-
-This will return the integer `0` for "var1" and `0` for "var2".
-
-### Exponentiation
-
-Exponentiation is a operator that raises a value to the power of another value.
-
-```ayi
-var1 = 2 ** 3
-```
-
-This will return the integer `8`.
-
-### Floor Division
-
-Floor division is a operator that divides two values and returns the floor of the result.
-
-```ayi
-var1 = 1 // 2
-```
-
-This will return the integer `0`.
-
-## Default Value
-
-A default value is a fallback used when an expression evaluates to a falsy value.
-
-```ayi
-var1 = 10 || 1
-```
-
-The `||` operator uses short-circuit evaluation, meaning that subsequent operands are evaluated only when necessary.
-
-The right-hand operand is evaluated only if the left-hand operand is falsy. Otherwise, the left-hand operand is returned. This expression evaluates to `10` because it is not a falsy value.
-
-```ayi
-var1 = null || 1
-```
-
-This expression evaluates to `1` because null is considered a falsy value, causing the right-hand operand to be returned.
-
-The following values are considered falsy: `0`, `null`, empty list `[]`, empty dictionary `{}`, empty string `""`, or `false`.
-
-In AYI `||` is left-associative, so `a || b || c` groups as `(a || b) || c`. Since `||` short-circuits and returns an operand, the first truthy value is returned; if all are falsy, the last operand is returned. See:
-
-```ayi
-var1 = null || false || 10
-```
-
-This expression evaluates to `10` if `null` and `false` are falsy.
+`or` and `||` have the same behavior. `and` and `&&` are the corresponding short-circuit conjunction operators.
 
 ## Complex Assignments
 
-Beyond simple assignments, NeutronScript supports more advanced patterns for assigning values, which can make your code more concise and readable.
+Beyond simple assignments, AYI supports more advanced patterns for assigning values, which can make your code more concise and readable.
 
 ### Chained Assignments
 

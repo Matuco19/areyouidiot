@@ -1,8 +1,8 @@
-# Neutronscript Interpreter Syntax
+# areyou(an)idiot(?) Interpreter Syntax
 
 ## Table of Contents
 
-- [Neutronscript Interpreter Syntax](#neutronscript-interpreter-syntax)
+- [areyou(an)idiot(?) Interpreter Syntax](#areyouanidiot-interpreter-syntax)
   - [Table of Contents](#table-of-contents)
   - [Syntax Overview](#syntax-overview)
   - [Comments](#comments)
@@ -17,7 +17,7 @@
 
 ## Syntax Overview
 
-Neutronscript Interpreter is a programming language that uses a syntax similar to Python or JavaScript.
+areyou(an)idiot(?) Interpreter is a programming language that uses a syntax similar to Python or JavaScript.
 
 ## Comments
 

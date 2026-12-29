@@ -17,10 +17,13 @@ What we have on current `master` branch:
 - Basic REPL and code runner
 - Basic builtin modules (for now `os` `math` and `time`)
 - Basic builtin functions
-- Still no documentation
+- Still no documentation*
 - Few code examples in `/examples/`
 - Simple syntax highlighter-based vscode extension
 - And others
+
+*: im writing and redoing (because i imported the NeutronScript docs into the repo btw) the documentation, and so far we only have these files ready:
+- [variable.md](./docs/Interpreter/variable.md)
 
 >[!WARNING]
 > Note that an official CLI, binaries or others still doesnt exist yet, so be aware of that.

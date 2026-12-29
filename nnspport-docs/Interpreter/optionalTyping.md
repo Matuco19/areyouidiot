@@ -1,8 +1,8 @@
-# Neutronscript Interpreter Optional Typing
+# areyou(an)idiot(?) Interpreter Optional Typing
 
 ## Table of Contents
 
-- [Neutronscript Interpreter Optional Typing](#neutronscript-interpreter-optional-typing)
+- [areyou(an)idiot(?) Interpreter Optional Typing](#areyouanidiot-interpreter-optional-typing)
   - [Table of Contents](#table-of-contents)
   - [Overview](#overview)
   - [Function Return Types](#function-return-types)
