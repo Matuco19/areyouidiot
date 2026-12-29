@@ -9,6 +9,7 @@ mod fastvm;
 mod runtime;
 mod builtin;
 mod format;
+mod json;
 
 use std::env;
 use std::io::{self, Read, IsTerminal, Write};
