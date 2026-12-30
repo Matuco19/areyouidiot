@@ -88,4 +88,62 @@ impl CharClass {
     fn raw_matches(items: &[ClassAtom], c: char) -> bool {
         items.iter().any(|atom| atom.matches(c))
     }
+
+    fn matches(&self, c: char) -> bool {
+        let mut hit = Self::raw_matches(&self.items, c);
+        if !hit && self.case_insensitive {
+            let lower = c.to_ascii_lowercase();
+            if lower != c {
+                hit = Self::raw_matches(&self.items, lower);
+            }
+            if !hit {
+                let upper = c.to_ascii_uppercase();
+                if upper != c {
+                    hit = Self::raw_matches(&self.items, upper);
+                }
+            }
+            if !hit && !c.is_ascii() {
+                for variant in c.to_lowercase() {
+                    if variant != c && Self::raw_matches(&self.items, variant) {
+                        hit = true;
+                        break;
+                    }
+                }
+            }
+            if !hit && !c.is_ascii() {
+                for variant in c.to_uppercase() {
+                    if variant != c && Self::raw_matches(&self.items, variant) {
+                        hit = true;
+                        break;
+                    }
+                }
+            }
+        }
+        hit != self.negated
+    }
+}
+
+#[derive(Clone, Debug)]
+enum Node {
+    Empty,
+    Char { c: char, case_insensitive: bool },
+    Any { dot_all: bool },
+    Class(CharClass),
+    Anchor(Anchor),
+    Concat(Vec<Node>),
+    Alt(Vec<Node>),
+    Group { index: Option<usize>, node: Box<Node> },
+    Repeat { node: Box<Node>, min: u32, max: Option<u32>, lazy: bool },
+}
+
+#[derive(Clone, Debug)]
+enum Inst {
+    Char { c: char, case_insensitive: bool },
+    Any { dot_all: bool },
+    Class(CharClass),
+    Anchor(Anchor),
+    Save(usize),
+    Split(usize, usize),
+    Jmp(usize),
+    Match,
 }
