@@ -10,6 +10,7 @@ mod runtime;
 mod builtin;
 mod format;
 mod json;
+mod regex;
 
 use std::env;
 use std::io::{self, Read, IsTerminal, Write};

@@ -24,6 +24,8 @@ mod sym;
 mod value;
 #[path = "../src/json.rs"]
 mod json;
+#[path = "../src/regex.rs"]
+mod regex;
 
 #[path = "internals/bigint.rs"]
 mod bigint_tests;

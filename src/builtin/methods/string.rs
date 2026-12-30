@@ -8,7 +8,8 @@ pub(super) const METHODS: &[&str] = &[
     "splitLines", "replace", "contains", "startsWith", "join", 
     "endsWith", "find", "slice", "chars", "repeat", "isDigit", 
     "isAlpha", "rfind", "count", "isAlNum", "isNumeric", "center",
-    "isWhitespace", "isUpper", "isLower", "capitalize", "swapcase"
+    "isWhitespace", "isUpper", "isLower", "capitalize", "swapcase",
+    "title", "zfill",
 ];
 
 pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) -> Option<ExecResult<Value>> {
@@ -280,6 +281,49 @@ pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) 
                     out.push(c);
                 }
             }
+            Ok(Value::str(out))
+        }
+        "title" => {
+            exact(rt, "str.title", &args, 0)?;
+            let mut out = String::with_capacity(s.len());
+            let mut start_word = true;
+            for c in s.chars() {
+                if c.is_alphabetic() {
+                    if start_word {
+                        out.extend(c.to_uppercase());
+                    } else {
+                        out.extend(c.to_lowercase());
+                    }
+                    start_word = false;
+                } else {
+                    out.push(c);
+                    start_word = true;
+                }
+            }
+            Ok(Value::str(out))
+        }
+        "zfill" => {
+            exact(rt, "str.zfill", &args, 1)?;
+            let width = want_int(rt, &args[0], "width")?;
+            let len = s.chars().count() as i64;
+            if width <= len {
+                return Ok(Value::str(&**s));
+            }
+            let zeros = (width - len) as usize;
+            let mut out = String::with_capacity(s.len() + zeros);
+            let body = if let Some(rest) = s.strip_prefix('+') {
+                out.push('+');
+                rest
+            } else if let Some(rest) = s.strip_prefix('-') {
+                out.push('-');
+                rest
+            } else {
+                &**s
+            };
+            for _ in 0..zeros {
+                out.push('0');
+            }
+            out.push_str(body);
             Ok(Value::str(out))
         }
         _ => unreachable!(),

@@ -39,3 +39,6 @@ print("string chars: ", text.chars())
 print("string repeat 3 times: ", text.repeat(3))
 
 print("string center 25: ", "|${text.center(25)}|")
+print("string title: ", text.title())
+
+print("string zfill 30: ", text.zfill(30))
