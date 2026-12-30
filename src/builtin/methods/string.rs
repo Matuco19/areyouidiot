@@ -4,9 +4,10 @@ use crate::value::*;
 use std::rc::Rc;
 
 pub(super) const METHODS: &[&str] = &[
-    "upper", "lower", "trim", "strip", "split", "splitLines",
-    "replace", "contains", "startsWith", "join", "endsWith", 
-    "find", "slice", "chars", "repeat", "isDigit", "isAlpha",
+    "upper", "lower", "strip", "lstrip", "rstrip", "split", 
+    "splitLines", "replace", "contains", "startsWith", "join", 
+    "endsWith", "find", "slice", "chars", "repeat", "isDigit", 
+    "isAlpha", "rfind", "count",
 ];
 
 pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) -> Option<ExecResult<Value>> {
@@ -22,13 +23,30 @@ pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) 
             exact(rt, "str.lower", &args, 0)?;
             Ok(Value::str(s.to_lowercase()))
         }
-        "trim" | "strip" => {
-            arity(rt, "str.trim", &args, 0, 1)?;
+        "strip" => {
+            arity(rt, "str.strip", &args, 0, 1)?;
             let out = match args.first() {
                 None => s.trim().to_string(),
                 Some(v) => {
-                    let cut = want_str(rt, v, "trim characters")?;
+                    let cut = want_str(rt, v, "strip characters")?;
                     s.trim_matches(|c| cut.contains(c)).to_string()
+                }
+            };
+            Ok(Value::str(out))
+        }
+        "lstrip" | "rstrip" => {
+            let fname = if name == "lstrip" { "str.lstrip" } else { "str.rstrip" };
+            arity(rt, fname, &args, 0, 1)?;
+            let out = match args.first() {
+                None if name == "lstrip" => s.trim_start().to_string(),
+                None => s.trim_end().to_string(),
+                Some(v) => {
+                    let cut = want_str(rt, v, "strip characters")?;
+                    if name == "lstrip" {
+                        s.trim_start_matches(|c| cut.contains(c)).to_string()
+                    } else {
+                        s.trim_end_matches(|c| cut.contains(c)).to_string()
+                    }
                 }
             };
             Ok(Value::str(out))
@@ -142,6 +160,25 @@ pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) 
         "isAlpha" => {
             exact(rt, "str.isAlpha", &args, 0)?;
             Ok(Value::Bool(!s.is_empty() && s.chars().all(|c| c.is_alphabetic())))
+        }
+        "rfind" => {
+            exact(rt, "str.rfind", &args, 1)?;
+            let sub = want_str(rt, &args[0], "substring")?;
+            let idx = match s.rfind(&*sub) {
+                Some(byte_idx) => s[..byte_idx].chars().count() as i64,
+                None => -1,
+            };
+            Ok(Value::Int(idx))
+        }
+        "count" => {
+            exact(rt, "str.count", &args, 1)?;
+            let sub = want_str(rt, &args[0], "substring")?;
+            let n = if sub.is_empty() {
+                s.chars().count() + 1
+            } else {
+                s.matches(&*sub).count()
+            };
+            Ok(Value::Int(n as i64))
         }
         _ => unreachable!(),
     })())
