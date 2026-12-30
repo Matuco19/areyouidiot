@@ -57,3 +57,35 @@ impl Anchor {
         }
     }
 }
+
+#[derive(Clone, Debug)]
+enum ClassAtom {
+    Range(char, char),
+    Digit(bool),
+    Word(bool),
+    Space(bool),
+}
+
+impl ClassAtom {
+    fn matches(&self, c: char) -> bool {
+        match self {
+            ClassAtom::Range(a, b) => *a <= c && c <= *b,
+            ClassAtom::Digit(neg) => c.is_numeric() != *neg,
+            ClassAtom::Word(neg) => is_word_char(c) != *neg,
+            ClassAtom::Space(neg) => c.is_whitespace() != *neg,
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+struct CharClass {
+    items: Vec<ClassAtom>,
+    negated: bool,
+    case_insensitive: bool,
+}
+
+impl CharClass {
+    fn raw_matches(items: &[ClassAtom], c: char) -> bool {
+        items.iter().any(|atom| atom.matches(c))
+    }
+}

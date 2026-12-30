@@ -17,6 +17,8 @@ The first four nomenclatures are the most common everyday uses and identificatio
 
 The lang also officially uses only one file extension type, `.ayi`, with no other extension type supported.
 
+We also have an official Language Mark (or Language Emoji, or other) representing AYI: `⁉️` (Unicode sequence: `U+2049 U+FE0F`).
+
 ## When Releasing AYI
 
 This defines how areyou(an)idiot(?) should publish version tags and GitHub Releases.
