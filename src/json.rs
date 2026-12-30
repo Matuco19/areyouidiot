@@ -2,6 +2,7 @@
 use crate::bigint::BigInt;
 use crate::runtime::{ExecResult, Runtime};
 use crate::value::*;
+use std::fs;
 use std::rc::Rc;
 
 const MAX_DEPTH: usize = 128;
@@ -25,6 +26,26 @@ pub fn json_parse_builtin(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Valu
     parse_json(rt, &text)
 }
 
+fn indent_option(
+    rt: &Runtime,
+    arg: Option<&Value>,
+    func: &str,
+    position: &str,
+) -> ExecResult<Option<usize>> {
+    match arg {
+        None | Some(Value::Null) | Some(Value::Bool(false)) => Ok(None),
+        Some(Value::Bool(true)) => Ok(Some(2usize)),
+        Some(Value::Int(n)) if *n > 0 => Ok(Some((*n as usize).min(16))),
+        Some(Value::Int(_)) => Ok(None),
+        Some(other) => Err(rt.fail(format!(
+            "{}() {} argument must be a bool or indentation integer, got '{}'",
+            func,
+            position,
+            other.type_name()
+        ))),
+    }
+}
+
 pub fn json_stringify_builtin(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     if args.is_empty() || args.len() > 2 {
         return Err(rt.fail(format!(
@@ -32,21 +53,34 @@ pub fn json_stringify_builtin(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<
             args.len()
         )));
     }
-    let indent = match args.get(1) {
-        None | Some(Value::Null) | Some(Value::Bool(false)) => None,
-        Some(Value::Bool(true)) => Some(2usize),
-        Some(Value::Int(n)) if *n > 0 => Some((*n as usize).min(16)),
-        Some(Value::Int(_)) => None,
-        Some(other) => {
+    let indent = indent_option(rt, args.get(1), "json.stringify", "second")?;
+    let mut out = String::new();
+    stringify_value(rt, &args[0], indent, 0, 0, &mut out)?;
+    Ok(Value::str(out))
+}
+
+pub fn json_dump_builtin(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    if args.len() < 2 || args.len() > 3 {
+        return Err(rt.fail(format!(
+            "json.dump() takes 2 or 3 arguments, got {}",
+            args.len()
+        )));
+    }
+    let path = match &args[1] {
+        Value::Str(s) => s.clone(),
+        other => {
             return Err(rt.fail(format!(
-                "json.stringify() second argument must be a bool or indentation integer, got '{}'",
+                "json.dump() path must be a string, got '{}'",
                 other.type_name()
             )))
         }
     };
-    let mut out = String::new();
+    let indent = indent_option(rt, args.get(2), "json.dump", "third")?;
+    let mut out = String::with_capacity(64);
     stringify_value(rt, &args[0], indent, 0, 0, &mut out)?;
-    Ok(Value::str(out))
+    fs::write(&*path, out.as_bytes())
+        .map_err(|e| rt.fail(format!("json.dump('{}'): {}", path, e)))?;
+    Ok(Value::Null)
 }
 
 struct JsonParser<'a> {
@@ -338,6 +372,10 @@ fn escape_json_string(s: &str, out: &mut String) {
 }
 
 pub fn parse_json(rt: &Runtime, text: &str) -> ExecResult<Value> {
+    parse_json_named(rt, text, "json.parse()")
+}
+
+fn parse_json_named(rt: &Runtime, text: &str, label: &str) -> ExecResult<Value> {
     let mut p = JsonParser {
         bytes: text.as_bytes(),
         pos: 0,
@@ -345,10 +383,10 @@ pub fn parse_json(rt: &Runtime, text: &str) -> ExecResult<Value> {
     p.skip_ws();
     let v = p
         .parse_value(0)
-        .map_err(|e| rt.fail(format!("json.parse(): {}", e)))?;
+        .map_err(|e| rt.fail(format!("{}: {}", label, e)))?;
     p.skip_ws();
     if p.pos != p.bytes.len() {
-        return Err(rt.fail(format!("json.parse(): trailing data at byte {}", p.pos)));
+        return Err(rt.fail(format!("{}: trailing data at byte {}", label, p.pos)));
     }
     Ok(v)
 }

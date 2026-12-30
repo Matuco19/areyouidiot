@@ -11,5 +11,6 @@ pub(super) fn build(_rt: &Runtime) -> Rc<Module> {
         "stringify",
         nf("json.stringify", json::json_stringify_builtin),
     );
+    m.set("dump", nf("json.dump", json::json_dump_builtin));
     m
 }
