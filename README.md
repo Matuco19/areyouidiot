@@ -8,7 +8,7 @@ A toy programming language that im making for fun. Maybe it will be production-r
 
 If you want to contribute, feel free to do so. But please, read [CONTRIBUTING.md](CONTRIBUTING.md) first, then open a pull request, and i will be happy to review it. Also look [AI Use](CONTRIBUTING.md#ai-use) prohibition and exceptions before contributing.
 
-Documentation inside /docs/ is extremely wip and was imported directly from NeutronScript docs, so ignore things that may not yet exist or be different from AYI, i will rework the docs later
+Documentation inside `/docs/` is extremely wip and was imported directly from NeutronScript docs, so ignore things that may not yet exist or be different from AYI, i will rework the docs later
 
 ## Current Status
 
@@ -17,6 +17,8 @@ areyouidiot is still very experimental and under active devlopment.
 What we have on current `master` branch:
 
 - Basic REPL and code runner
+- Custom BigInt implementation
+- Custom Regex Engine implementation (still working on it; very wip)
 - Basic builtin modules (for now `os`, `json`, `math` and `time`)
 - Basic builtin functions
 - Still no documentation*

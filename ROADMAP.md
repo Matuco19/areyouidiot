@@ -41,5 +41,6 @@
 
 - [ ] Make docs about it
 - [ ] Add many examples
-- [ ] Improve Contributing guide with conventions, etc
+- [x] Improve Contributing guide with conventions, etc
+- [ ] Github CI & Actions
 - [x] Make an IDE extension primarily as a syntax highlighter (for now im thinking about making it for zed and vscode)

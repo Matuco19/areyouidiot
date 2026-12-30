@@ -292,4 +292,91 @@ impl Parser {
             self.parse_hex(4)
         }
     }
+
+    fn parse_escape_node(&mut self) -> Result<Node, String> {
+        self.bump(); // '\'
+        let Some(c) = self.bump() else {
+            return Err("trailing backslash in pattern".to_string());
+        };
+        let node = match c {
+            'd' => Node::Class(CharClass {
+                items: vec![ClassAtom::Digit(false)],
+                negated: false,
+                case_insensitive: false,
+            }),
+            'D' => Node::Class(CharClass {
+                items: vec![ClassAtom::Digit(true)],
+                negated: false,
+                case_insensitive: false,
+            }),
+            'w' => Node::Class(CharClass {
+                items: vec![ClassAtom::Word(false)],
+                negated: false,
+                case_insensitive: false,
+            }),
+            'W' => Node::Class(CharClass {
+                items: vec![ClassAtom::Word(true)],
+                negated: false,
+                case_insensitive: false,
+            }),
+            's' => Node::Class(CharClass {
+                items: vec![ClassAtom::Space(false)],
+                negated: false,
+                case_insensitive: false,
+            }),
+            'S' => Node::Class(CharClass {
+                items: vec![ClassAtom::Space(true)],
+                negated: false,
+                case_insensitive: false,
+            }),
+            'b' => Node::Anchor(Anchor::WordBoundary),
+            'B' => Node::Anchor(Anchor::NotWordBoundary),
+            'A' => Node::Anchor(Anchor::AbsStart),
+            'z' | 'Z' => Node::Anchor(Anchor::AbsEnd),
+            'n' => Node::Char {
+                c: '\n',
+                case_insensitive: false,
+            },
+            'r' => Node::Char {
+                c: '\r',
+                case_insensitive: false,
+            },
+            't' => Node::Char {
+                c: '\t',
+                case_insensitive: false,
+            },
+            'f' => Node::Char {
+                c: '\u{000C}',
+                case_insensitive: false,
+            },
+            'v' => Node::Char {
+                c: '\u{000B}',
+                case_insensitive: false,
+            },
+            '0' => Node::Char {
+                c: '\0',
+                case_insensitive: false,
+            },
+            'a' => Node::Char {
+                c: '\u{0007}',
+                case_insensitive: false,
+            },
+            'x' => Node::Char {
+                c: self.parse_hex(2)?,
+                case_insensitive: false,
+            },
+            'u' => Node::Char {
+                c: self.parse_unicode_escape()?,
+                case_insensitive: false,
+            },
+            '1'..='9' => {
+                return Err("backreferences are not supported".to_string());
+            }
+            other => Node::Char {
+                c: other,
+                case_insensitive: self.flags.case_insensitive,
+            },
+        };
+        Ok(node)
+    }
 }
