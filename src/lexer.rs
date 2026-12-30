@@ -496,7 +496,7 @@ impl Lexer {
         }
     }
 
-        fn lex_number(&mut self, line: usize) -> Result<TokenKind, LexError> {
+    fn lex_number(&mut self, line: usize) -> Result<TokenKind, LexError> {
         if self.peek() == Some('0') {
             if let Some(p) = self.peek_at(1) {
                 let radix = match p {

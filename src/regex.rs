@@ -212,7 +212,7 @@ impl Parser {
             group_count: 0,
         })
     }
-    
+
     #[inline]
     fn peek(&self) -> Option<char> {
         self.chars.get(self.pos).copied()
@@ -230,5 +230,53 @@ impl Parser {
             self.pos += 1;
         }
         c
+    }
+
+    fn parse_hex(&mut self, digits: usize) -> Result<char, String> {
+        let mut value: u32 = 0;
+        for _ in 0..digits {
+            let Some(c) = self.bump() else {
+                return Err("incomplete hex escape".to_string());
+            };
+            let Some(d) = c.to_digit(16) else {
+                return Err(format!("invalid hex digit '{}' in escape", c));
+            };
+            value = value * 16 + d;
+        }
+        char::from_u32(value).ok_or_else(|| "hex escape is not a valid character".to_string())
+    }
+
+    fn parse_unicode_escape(&mut self) -> Result<char, String> {
+        if self.peek() == Some('{') {
+            self.bump();
+            let mut value: u32 = 0;
+            let mut any = false;
+            loop {
+                match self.bump() {
+                    Some('}') => break,
+                    Some(c) => {
+                        let Some(d) = c.to_digit(16) else {
+                            return Err(format!("invalid unicode escape digit '{}'", c));
+                        };
+                        any = true;
+                        value = value
+                            .checked_mul(16)
+                            .and_then(|v| v.checked_add(d))
+                            .ok_or_else(|| "unicode escape is too large".to_string())?;
+                        if value > 0x10FFFF {
+                            return Err("unicode escape is out of range".to_string());
+                        }
+                    }
+                    None => return Err("unterminated unicode escape".to_string()),
+                }
+            }
+            if !any {
+                return Err("empty unicode escape".to_string());
+            }
+            char::from_u32(value)
+                .ok_or_else(|| "unicode escape is not a valid character".to_string())
+        } else {
+            self.parse_hex(4)
+        }
     }
 }
