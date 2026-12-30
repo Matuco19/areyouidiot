@@ -83,6 +83,27 @@ pub fn json_dump_builtin(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value
     Ok(Value::Null)
 }
 
+pub fn json_load_builtin(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    if args.len() != 1 {
+        return Err(rt.fail(format!(
+            "json.load() takes exactly 1 argument, got {}",
+            args.len()
+        )));
+    }
+    let path = match &args[0] {
+        Value::Str(s) => s.clone(),
+        other => {
+            return Err(rt.fail(format!(
+                "json.load() path must be a string, got '{}'",
+                other.type_name()
+            )))
+        }
+    };
+    let text =
+        fs::read_to_string(&*path).map_err(|e| rt.fail(format!("json.load('{}'): {}", path, e)))?;
+    parse_json_named(rt, &text, "json.load()")
+}
+
 struct JsonParser<'a> {
     bytes: &'a [u8],
     pos: usize,
