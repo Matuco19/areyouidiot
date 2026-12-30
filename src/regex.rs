@@ -466,4 +466,66 @@ impl Parser {
         };
         Ok(Some((min, max, lazy)))
     }
+
+    fn parse_class_piece(&mut self) -> Result<ClassPiece, String> {
+        let Some(c) = self.bump() else {
+            return Err("unterminated character class".to_string());
+        };
+        if c != '\\' {
+            return Ok(ClassPiece::Char(c));
+        }
+        let Some(esc) = self.bump() else {
+            return Err("trailing backslash in character class".to_string());
+        };
+        let piece = match esc {
+            'd' => ClassPiece::Atom(ClassAtom::Digit(false)),
+            'D' => ClassPiece::Atom(ClassAtom::Digit(true)),
+            'w' => ClassPiece::Atom(ClassAtom::Word(false)),
+            'W' => ClassPiece::Atom(ClassAtom::Word(true)),
+            's' => ClassPiece::Atom(ClassAtom::Space(false)),
+            'S' => ClassPiece::Atom(ClassAtom::Space(true)),
+            'b' => ClassPiece::Char('\u{0008}'),
+            'n' => ClassPiece::Char('\n'),
+            'r' => ClassPiece::Char('\r'),
+            't' => ClassPiece::Char('\t'),
+            'f' => ClassPiece::Char('\u{000C}'),
+            'v' => ClassPiece::Char('\u{000B}'),
+            '0' => ClassPiece::Char('\0'),
+            'a' => ClassPiece::Char('\u{0007}'),
+            'x' => ClassPiece::Char(self.parse_hex(2)?),
+            'u' => ClassPiece::Char(self.parse_unicode_escape()?),
+            other => ClassPiece::Char(other),
+        };
+        Ok(piece)
+    }
+
+    fn parse_group_name(&mut self) -> Result<(), String> {
+        let start = self.pos;
+        while let Some(c) = self.peek() {
+            if c == '>' {
+                if self.pos == start {
+                    return Err("capture group name cannot be empty".to_string());
+                }
+                self.bump();
+                return Ok(());
+            }
+            if !(c.is_alphanumeric() || c == '_') {
+                return Err(format!("invalid character '{}' in group name", c));
+            }
+            self.bump();
+        }
+        Err("unterminated group name".to_string())
+    }
+
+    fn expect_close(&mut self) -> Result<(), String> {
+        match self.bump() {
+            Some(')') => Ok(()),
+            _ => Err("missing ')' in pattern".to_string()),
+        }
+    }
+}
+
+enum ClassPiece {
+    Char(char),
+    Atom(ClassAtom),
 }
