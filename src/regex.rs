@@ -1,6 +1,7 @@
 //! extremely wip
 
 const MAX_PATTERN_CHARS: usize = 100_000;
+const MAX_REPEAT: u32 = 1_000;
 
 #[derive(Clone, Copy, Default, Debug)]
 struct Flags {
@@ -378,5 +379,91 @@ impl Parser {
             },
         };
         Ok(node)
+    }
+
+    fn parse_uint(&mut self) -> Result<Option<u32>, String> {
+        let start = self.pos;
+        let mut value: u64 = 0;
+        while let Some(c) = self.peek() {
+            if let Some(d) = c.to_digit(10) {
+                self.bump();
+                value = value
+                    .saturating_mul(10)
+                    .saturating_add(d as u64);
+                if value > u32::MAX as u64 {
+                    return Err("repeat count is too large".to_string());
+                }
+            } else {
+                break;
+            }
+        }
+        if self.pos == start {
+            Ok(None)
+        } else {
+            Ok(Some(value as u32))
+        }
+    }
+
+    fn parse_quantifier(&mut self) -> Result<Option<(u32, Option<u32>, bool)>, String> {
+        let (min, max) = match self.peek() {
+            Some('*') => {
+                self.bump();
+                (0, None)
+            }
+            Some('+') => {
+                self.bump();
+                (1, None)
+            }
+            Some('?') => {
+                self.bump();
+                (0, Some(1))
+            }
+            Some('{') => {
+                let save = self.pos;
+                self.bump();
+                let Some(min) = self.parse_uint()? else {
+                    self.pos = save;
+                    return Ok(None);
+                };
+                let max = if self.peek() == Some(',') {
+                    self.bump();
+                    if self.peek() == Some('}') {
+                        None
+                    } else {
+                        match self.parse_uint()? {
+                            Some(n) => Some(n),
+                            None => {
+                                self.pos = save;
+                                return Ok(None);
+                            }
+                        }
+                    }
+                } else {
+                    Some(min)
+                };
+                if self.peek() != Some('}') {
+                    self.pos = save;
+                    return Ok(None);
+                }
+                self.bump();
+                if let Some(top) = max {
+                    if min > top {
+                        return Err("repeat minimum is greater than maximum".to_string());
+                    }
+                }
+                if min > MAX_REPEAT || max.map_or(false, |n| n > MAX_REPEAT) {
+                    return Err(format!("repeat count is too large (limit {})", MAX_REPEAT));
+                }
+                (min, max)
+            }
+            _ => return Ok(None),
+        };
+        let lazy = if self.peek() == Some('?') {
+            self.bump();
+            true
+        } else {
+            false
+        };
+        Ok(Some((min, max, lazy)))
     }
 }
