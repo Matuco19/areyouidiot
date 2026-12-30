@@ -1,4 +1,7 @@
 //! extremely wip
+
+const MAX_PATTERN_CHARS: usize = 100_000;
+
 #[derive(Clone, Copy, Default, Debug)]
 struct Flags {
     case_insensitive: bool,
@@ -183,5 +186,49 @@ impl Match {
 
     pub fn group_count(&self) -> usize {
         self.spans.len().saturating_sub(1)
+    }
+}
+
+struct Parser {
+    chars: Vec<char>,
+    pos: usize,
+    flags: Flags,
+    group_count: usize,
+}
+
+impl Parser {
+    fn new(pattern: &str) -> Result<Parser, String> {
+        let chars: Vec<char> = pattern.chars().collect();
+        if chars.len() > MAX_PATTERN_CHARS {
+            return Err(format!(
+                "pattern is too long (limit {} characters)",
+                MAX_PATTERN_CHARS
+            ));
+        }
+        Ok(Parser {
+            chars,
+            pos: 0,
+            flags: Flags::default(),
+            group_count: 0,
+        })
+    }
+    
+    #[inline]
+    fn peek(&self) -> Option<char> {
+        self.chars.get(self.pos).copied()
+    }
+
+    #[inline]
+    fn peek_at(&self, offset: usize) -> Option<char> {
+        self.chars.get(self.pos + offset).copied()
+    }
+
+    #[inline]
+    fn bump(&mut self) -> Option<char> {
+        let c = self.peek();
+        if c.is_some() {
+            self.pos += 1;
+        }
+        c
     }
 }
