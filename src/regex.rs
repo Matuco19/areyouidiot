@@ -2,6 +2,7 @@
 
 const MAX_PATTERN_CHARS: usize = 100_000;
 const MAX_REPEAT: u32 = 1_000;
+const MAX_DEPTH: usize = 200;
 
 #[derive(Clone, Copy, Default, Debug)]
 struct Flags {
@@ -579,6 +580,117 @@ impl Parser {
             negated,
             case_insensitive: self.flags.case_insensitive,
         })
+    }
+
+    fn parse_alt(&mut self, depth: usize) -> Result<Node, String> {
+        todo!("parse alt")
+    }
+
+    fn parse_concat(&mut self, depth: usize) -> Result<Node, String> {
+        todo!()
+    }
+
+    fn parse_group(&mut self, depth: usize) -> Result<Option<Node>, String> {
+        if depth + 1 > MAX_DEPTH {
+            return Err(format!("pattern nesting is too deep (limit {})", MAX_DEPTH));
+        }
+        self.bump();
+        let saved_flags = self.flags;
+        if self.peek() == Some('?') {
+            self.bump();
+            match self.peek() {
+                Some(':') => {
+                    self.bump();
+                    let inner = self.parse_alt(depth + 1)?;
+                    self.expect_close()?;
+                    self.flags = saved_flags;
+                    return Ok(Some(Node::Group {
+                        index: None,
+                        node: Box::new(inner),
+                    }));
+                }
+                Some('P') => {
+                    self.bump();
+                    if self.peek() != Some('<') {
+                        return Err("expected '<' after '(?P'".to_string());
+                    }
+                    self.bump();
+                    self.parse_group_name()?;
+                    self.group_count += 1;
+                    let index = self.group_count;
+                    let inner = self.parse_alt(depth + 1)?;
+                    self.expect_close()?;
+                    self.flags = saved_flags;
+                    return Ok(Some(Node::Group {
+                        index: Some(index),
+                        node: Box::new(inner),
+                    }));
+                }
+                Some('<') => {
+                    self.bump();
+                    self.parse_group_name()?;
+                    self.group_count += 1;
+                    let index = self.group_count;
+                    let inner = self.parse_alt(depth + 1)?;
+                    self.expect_close()?;
+                    self.flags = saved_flags;
+                    return Ok(Some(Node::Group {
+                        index: Some(index),
+                        node: Box::new(inner),
+                    }));
+                }
+                _ => {
+                    let mut new_flags = self.flags;
+                    let mut negating = false;
+                    loop {
+                        match self.peek() {
+                            Some(':') | Some(')') => break,
+                            None => return Err("unterminated group flag".to_string()),
+                            Some(flag) => {
+                                self.bump();
+                                match flag {
+                                    '-' => negating = true,
+                                    'i' => new_flags.case_insensitive = !negating,
+                                    'm' => new_flags.multiline = !negating,
+                                    's' => new_flags.dot_all = !negating,
+                                    other => {
+                                        return Err(format!(
+                                            "unsupported group flag '{}' (supported: i, m, s)",
+                                            other
+                                        ))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if self.peek() == Some(':') {
+                        self.bump();
+                        self.flags = new_flags;
+                        let inner = self.parse_alt(depth + 1)?;
+                        self.expect_close()?;
+                        self.flags = saved_flags;
+                        Ok(Some(Node::Group {
+                            index: None,
+                            node: Box::new(inner),
+                        }))
+                    } else {
+                        self.bump();
+                        self.flags = new_flags;
+                        Ok(None)
+                    }
+                }
+            }
+        } else {
+            self.group_count += 1;
+            let index = self.group_count;
+            let inner = self.parse_alt(depth + 1)?;
+            self.expect_close()?;
+            self.flags = saved_flags;
+            Ok(Some(Node::Group {
+                index: Some(index),
+                node: Box::new(inner),
+            }))
+        }
     }
 }
 
