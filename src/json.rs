@@ -301,3 +301,88 @@ pub fn parse_json(rt: &Runtime, text: &str) -> ExecResult<Value> {
     }
     Ok(v)
 }
+
+fn push_indent(out: &mut String, indent: Option<usize>, level: usize) {
+    if let Some(n) = indent {
+        out.push('\n');
+        for _ in 0..n * level {
+            out.push(' ');
+        }
+    }
+}
+
+fn stringify_value(rt: &Runtime, v: &Value, indent: Option<usize>, level: usize, depth: usize, out: &mut String) -> ExecResult<()> {
+    if depth > MAX_DEPTH {
+        return Err(rt.fail("json.stringify(): value is too deeply nested or contains a cycle (limit 128)"));
+    }
+    match v {
+        Value::Null => out.push_str("null"),
+        Value::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
+        Value::Int(i) => {
+            use std::fmt::Write as _;
+            let _ = write!(out, "{}", i);
+        }
+        Value::Big(b) => {
+            use std::fmt::Write as _;
+            let _ = write!(out, "{}", b);
+        }
+        Value::Float(f) => {
+            if !f.is_finite() {
+                return Err(rt.fail("json.stringify(): NaN and Infinity are not valid JSON numbers"));
+            }
+            use std::fmt::Write as _;
+            let _ = write!(out, "{}", f);
+        }
+        Value::Str(s) => escape_json_string(s, out),
+        Value::Array(a) => {
+            let items = a.borrow();
+            if items.is_empty() {
+                out.push_str("[]");
+                return Ok(());
+            }
+            out.push('[');
+            for (i, item) in items.iter().enumerate() {
+                if i > 0 {
+                    out.push(',');
+                }
+                push_indent(out, indent, level + 1);
+                stringify_value(rt, item, indent, level + 1, depth + 1, out)?;
+            }
+            push_indent(out, indent, level);
+            out.push(']');
+        }
+        Value::Dict(d) => {
+            let dict = d.borrow();
+            if dict.is_empty() {
+                out.push_str("{}");
+                return Ok(());
+            }
+            out.push('{');
+            for (i, (k, val)) in dict.iter().enumerate() {
+                if i > 0 {
+                    out.push(',');
+                }
+                push_indent(out, indent, level + 1);
+                let key_text = match k {
+                    Key::Str(s) => s.to_string(),
+                    other => key_to_value(other).display(),
+                };
+                escape_json_string(&key_text, out);
+                out.push(':');
+                if indent.is_some() {
+                    out.push(' ');
+                }
+                stringify_value(rt, val, indent, level + 1, depth + 1, out)?;
+            }
+            push_indent(out, indent, level);
+            out.push('}');
+        }
+        other => {
+            return Err(rt.fail(format!(
+                "json.stringify(): '{}' object is not JSON serializable",
+                other.type_name()
+            )))
+        }
+    }
+    Ok(())
+}
