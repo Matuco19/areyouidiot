@@ -51,6 +51,7 @@ pub struct Runtime {
     pub max_call_depth: usize,
     pub loop_depth: usize,
     pub fn_depth: usize,
+    pub regex_cache: HashMap<String, Rc<crate::regex::Regex>>,
     call_lines: Vec<usize>,
     scope_pool: Vec<Env>,
     vm_stack: Vec<Value>,
@@ -148,6 +149,7 @@ impl Runtime {
             vm_stack: Vec::with_capacity(256),
             source_stack: Vec::new(),
             last_error: RefCell::new(None),
+            regex_cache: HashMap::new(),
         }
     }
 

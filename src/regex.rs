@@ -147,3 +147,41 @@ enum Inst {
     Jmp(usize),
     Match,
 }
+
+pub struct Regex {
+    prog: Vec<Inst>,
+    group_count: usize,
+}
+
+#[derive(Clone, Debug)]
+pub struct Match {
+    /// all capture spans; ind 0 is the whole match; ind 1.. are groups
+    spans: Vec<Option<(usize, usize)>>,
+}
+
+impl Match {
+    #[inline]
+    pub fn start(&self) -> usize {
+        self.spans[0].map(|(s, _)| s).unwrap_or(0)
+    }
+    #[inline]
+    pub fn end(&self) -> usize {
+        self.spans[0].map(|(_, e)| e).unwrap_or(0)
+    }
+
+    #[inline]
+    pub fn text<'a>(&self, text: &'a str) -> &'a str {
+        &text[self.start()..self.end()]
+    }
+
+    pub fn group<'a>(&self, text: &'a str, index: usize) -> Option<&'a str> {
+        self.spans
+            .get(index)
+            .and_then(|span| *span)
+            .map(|(s, e)| &text[s..e])
+    }
+
+    pub fn group_count(&self) -> usize {
+        self.spans.len().saturating_sub(1)
+    }
+}

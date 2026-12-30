@@ -10,7 +10,7 @@ Thanks for your interest in contributing to areyou(an)idiot(?). Contributions ar
 
 ## Internal conventions
 
-Read [CONVENTIONS-internal.md](CONVENTIONS-internal.md) and follow its guidance when contributing. Adopt the relevant conventions in your changes, including project naming, file extensions, and release practices.
+Read [CONVENTIONS-internal.md](CONVENTIONS-internal.md) and follow its guidance when contributing. Adopt the relevant conventions in your changes, including project naming, file extensions, branch naming, and release practices.
 
 ## Changes and pull requests
 
