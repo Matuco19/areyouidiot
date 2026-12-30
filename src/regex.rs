@@ -387,9 +387,7 @@ impl Parser {
         while let Some(c) = self.peek() {
             if let Some(d) = c.to_digit(10) {
                 self.bump();
-                value = value
-                    .saturating_mul(10)
-                    .saturating_add(d as u64);
+                value = value.saturating_mul(10).saturating_add(d as u64);
                 if value > u32::MAX as u64 {
                     return Err("repeat count is too large".to_string());
                 }
@@ -522,6 +520,65 @@ impl Parser {
             Some(')') => Ok(()),
             _ => Err("missing ')' in pattern".to_string()),
         }
+    }
+
+    fn parse_class(&mut self) -> Result<CharClass, String> {
+        self.bump();
+        let negated = if self.peek() == Some('^') {
+            self.bump();
+            true
+        } else {
+            false
+        };
+        let mut items = Vec::new();
+        let mut first = true;
+        loop {
+            match self.peek() {
+                None => return Err("unterminated character class".to_string()),
+                Some(']') if !first => {
+                    self.bump();
+                    break;
+                }
+                _ => {}
+            }
+            first = false;
+            let start = self.parse_class_piece()?;
+            match start {
+                ClassPiece::Atom(atom) => items.push(atom),
+                ClassPiece::Char(c) => {
+                    let is_range = self.peek() == Some('-')
+                        && self.peek_at(1).is_some()
+                        && self.peek_at(1) != Some(']');
+                    if is_range {
+                        self.bump();
+                        match self.parse_class_piece()? {
+                            ClassPiece::Char(end) => {
+                                if end < c {
+                                    return Err(format!(
+                                        "character class range '{}-{}' is reversed",
+                                        c, end
+                                    ));
+                                }
+                                items.push(ClassAtom::Range(c, end));
+                            }
+                            ClassPiece::Atom(_) => {
+                                return Err(
+                                    "character class ranges cannot end with an escape class"
+                                        .to_string(),
+                                );
+                            }
+                        }
+                    } else {
+                        items.push(ClassAtom::Range(c, c));
+                    }
+                }
+            }
+        }
+        Ok(CharClass {
+            items,
+            negated,
+            case_insensitive: self.flags.case_insensitive,
+        })
     }
 }
 

@@ -46,7 +46,7 @@ See [ROADMAP.md](ROADMAP.md)
 
 ### What do you need
 
-- Rust (Stable) (Nightly is not supported in this repo)
+- Rust Stable (min rustc version: `1.98`) (Nightly is not supported in this repo)
 - Cargo
 
 For now, AYI does not use any third-party dependencies, so it can be compiled completely offline 👍
