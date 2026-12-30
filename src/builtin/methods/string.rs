@@ -7,7 +7,8 @@ pub(super) const METHODS: &[&str] = &[
     "upper", "lower", "strip", "lstrip", "rstrip", "split", 
     "splitLines", "replace", "contains", "startsWith", "join", 
     "endsWith", "find", "slice", "chars", "repeat", "isDigit", 
-    "isAlpha", "rfind", "count",
+    "isAlpha", "rfind", "count", "isAlNum", "isNumeric", 
+    "isWhitespace", "isUpper", "isLower", "capitalize",
 ];
 
 pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) -> Option<ExecResult<Value>> {
@@ -179,6 +180,58 @@ pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) 
                 s.matches(&*sub).count()
             };
             Ok(Value::Int(n as i64))
+        }
+        "isAlNum" => {
+            exact(rt, "str.isAlNum", &args, 0)?;
+            Ok(Value::Bool(!s.is_empty() && s.chars().all(|c| c.is_alphanumeric())))
+        }
+        "isNumeric" => {
+            exact(rt, "str.isNumeric", &args, 0)?;
+            Ok(Value::Bool(!s.is_empty() && s.chars().all(|c| c.is_numeric())))
+        }
+        "isWhitespace" => {
+            exact(rt, "str.is_space", &args, 0)?;
+            Ok(Value::Bool(!s.is_empty() && s.chars().all(|c| c.is_whitespace())))
+        }
+        "isUpper" => {
+            exact(rt, "str.isUpper", &args, 0)?;
+            let mut cased = false;
+            let mut ok = true;
+            for c in s.chars() {
+                if c.is_uppercase() {
+                    cased = true;
+                } else if c.is_lowercase() {
+                    ok = false;
+                    break;
+                }
+            }
+            Ok(Value::Bool(cased && ok))
+        }
+        "isLower" => {
+            exact(rt, "str.isLower", &args, 0)?;
+            let mut cased = false;
+            let mut ok = true;
+            for c in s.chars() {
+                if c.is_lowercase() {
+                    cased = true;
+                } else if c.is_uppercase() {
+                    ok = false;
+                    break;
+                }
+            }
+            Ok(Value::Bool(cased && ok))
+        }
+        "capitalize" => {
+            exact(rt, "str.capitalize", &args, 0)?;
+            let mut out = String::with_capacity(s.len());
+            let mut chars = s.chars();
+            if let Some(first) = chars.next() {
+                out.extend(first.to_uppercase());
+                for c in chars {
+                    out.extend(c.to_lowercase());
+                }
+            }
+            Ok(Value::str(out))
         }
         _ => unreachable!(),
     })())

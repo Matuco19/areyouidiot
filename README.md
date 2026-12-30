@@ -2,6 +2,8 @@
 
 # areyou(an)idiot (?)
 
+[![Rust](https://img.shields.io/badge/rust-stable-orange.svg)](https://www.rust-lang.org) ![MATCO-OSS 2.0 LICENSE](https://img.shields.io/badge/Status-Experimental_InDev-red.svg)
+
 A toy programming language that im making for fun. Maybe it will be production-ready one day, but hey, its just for fun for now. 
 
 If you want to contribute, feel free to do so. But please, read [CONTRIBUTING.md](CONTRIBUTING.md) first, then open a pull request, and i will be happy to review it. Also look [AI Use](CONTRIBUTING.md#ai-use) prohibition and exceptions before contributing.
@@ -15,7 +17,7 @@ areyouidiot is still very experimental and under active devlopment.
 What we have on current `master` branch:
 
 - Basic REPL and code runner
-- Basic builtin modules (for now `os` `math` and `time`)
+- Basic builtin modules (for now `os`, `json`, `math` and `time`)
 - Basic builtin functions
 - Still no documentation*
 - Few code examples in `/examples/`

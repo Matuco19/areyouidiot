@@ -8,7 +8,7 @@
 - [ ] Add builtin modules
   - [x] Add os
   - [x] Add time
-  - [ ] Add json
+  - [x] Add json
   - [ ] Add regex
   - [x] Add math
   - [ ] Add threads

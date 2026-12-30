@@ -1,0 +1,38 @@
+text = "hello
+world of AYI!"
+
+print("string capitalize: ", text.capitalize())
+print("string lower: ", text.lower())
+print("string upper: ", text.upper())
+
+print("string is lower?: ", text.isLower())
+print("string is upper?: ", text.isUpper())
+
+print("string is numeric?: ", text.isNumeric())
+print("string is digit?: ", text.isDigit())
+print("string is alphanumeric?: ", text.isAlNum())
+print("string is alpha?: ", text.isAlpha())
+print("string is whitespace?: ", text.isWhitespace())
+
+print("string starts with 'he'?: ", text.startsWith("he"))
+print("string ends with 'AYI!'?: ", text.endsWith("AYI!"))
+print("string contains 'hello'?: ", text.contains("hello"))
+
+print("string strip: ", text.strip("hello"))
+print("string left strip: ", text.lstrip("he"))
+print("string right strip: ", text.rstrip("AYI!"))
+
+print("string split: ", text.split(" "))
+print("string split lines: ", text.splitLines())
+print("string join: ", text.join([" one", " two", " three"]))
+
+print("string replace 'he' to 'lo': ", text.replace("he", "lo"))
+
+print("string find 'world': ", text.find("world"))
+print("string reverse find 'o': ", text.rfind("o"))
+print("string count 'o': ", text.count("o"))
+
+print("string slice (0, 5): ", text.slice(0, 5))
+print("string chars: ", text.chars())
+
+print("string repeat 3 times: ", text.repeat(3))
