@@ -135,6 +135,7 @@ pub struct Scope {
     pub vars: Vars,
     pub parent: Option<Env>,
     pub frozen: bool,
+    pub function_scope: bool,
 }
 
 impl Env {
@@ -143,6 +144,7 @@ impl Env {
             vars: Vars::Map(FxHashMap::default()),
             parent: None,
             frozen: true,
+            function_scope: false,
         })))
     }
     
@@ -151,6 +153,16 @@ impl Env {
             vars: Vars::new_inline(),
             parent: Some(self.clone()),
             frozen: false,
+            function_scope: false,
+        })))
+    }
+
+    pub fn function_child(&self) -> Env {
+        Env(Rc::new(RefCell::new(Scope {
+            vars: Vars::new_inline(),
+            parent: Some(self.clone()),
+            frozen: false,
+            function_scope: true,
         })))
     }
 
@@ -173,11 +185,12 @@ impl Env {
         Rc::strong_count(&self.0) == 1
     }
 
-    pub fn reset_as_child(&self, parent: &Env) {
+    pub fn reset_as_function_child(&self, parent: &Env) {
         let mut s = self.0.borrow_mut();
         s.vars.clear();
         s.parent = Some(parent.clone());
         s.frozen = false;
+        s.function_scope = true;
     }
 
     #[inline]
@@ -241,7 +254,7 @@ impl Env {
                 _ => None,
             }
         }
-        {
+        let is_function = {
             let mut s = self.0.borrow_mut();
             if !s.frozen {
                 if let Some(b) = s.vars.get_mut(name) {
@@ -256,13 +269,17 @@ impl Env {
                     return None;
                 }
             }
-        }
-        let mut cur = self.0.borrow().parent.clone();
-        while let Some(env) = cur {
-            let next;
-            {
-                let mut s = env.0.borrow_mut();
-                if !s.frozen {
+            s.function_scope
+        };
+        if is_function {
+            let mut cur = self.0.borrow().parent.clone();
+            while let Some(env) = cur {
+                let next;
+                {
+                    let mut s = env.0.borrow_mut();
+                    if !s.function_scope || s.frozen {
+                        break;
+                    }
                     if let Some(b) = s.vars.get_mut(name) {
                         if b.ty.is_none() {
                             if let Value::Int(a) = b.value {
@@ -274,39 +291,43 @@ impl Env {
                         }
                         return None;
                     }
+                    next = s.parent.clone();
                 }
-                next = s.parent.clone();
+                cur = next;
             }
-            cur = next;
         }
         None
     }
 
     pub fn assign(&self, name: Sym, value: Value, ty_override: Option<&TypeAnn>) -> Result<(), String> {
-        {
+        let is_function = {
             let mut s = self.0.borrow_mut();
             if !s.frozen {
                 if let Some(b) = s.vars.get_mut(name) {
                     return assign_binding(b, name, value, ty_override);
                 }
             }
-        }
-        let mut cur = self.0.borrow().parent.clone();
-        while let Some(env) = cur {
-            let next;
-            {
-                let mut s = env.0.borrow_mut();
-                if !s.frozen {
+            s.function_scope
+        };
+        if is_function {
+            let mut cur = self.0.borrow().parent.clone();
+            while let Some(env) = cur {
+                let next;
+                {
+                    let mut s = env.0.borrow_mut();
+                    if !s.function_scope || s.frozen {
+                        break;
+                    }
                     if let Some(b) = s.vars.get_mut(name) {
                         match assign_binding(b, name, value.clone(), ty_override) {
                             Ok(()) => return Ok(()),
                             Err(_) => break,
                         }
                     }
+                    next = s.parent.clone();
                 }
-                next = s.parent.clone();
+                cur = next;
             }
-            cur = next;
         }
         match ty_override {
             Some(t) => self.define(name, value, Some(t.clone())),

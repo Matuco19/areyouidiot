@@ -45,10 +45,10 @@ impl Runtime {
     pub(super) fn take_scope(&mut self, parent: &Env) -> Env {
         match self.scope_pool.pop() {
             Some(env) => {
-                env.reset_as_child(parent);
+                env.reset_as_function_child(parent);
                 env
             }
-            None => parent.child(),
+            None => parent.function_child(),
         }
     }
 

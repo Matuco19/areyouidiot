@@ -1,6 +1,7 @@
 target
 ptfc.txt
 /test.ayi
+/test-fix.ayi
 .vscode
 node_modules
 builds
