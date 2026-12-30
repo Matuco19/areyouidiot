@@ -1,10 +1,10 @@
 use super::model::Value;
+use super::types::coerce_value;
 use crate::ast::{BinOp, TypeAnn};
-use crate::sym::Sym;
 use crate::fast_hash::FxHashMap;
+use crate::sym::Sym;
 use std::cell::RefCell;
 use std::rc::Rc;
-use super::types::coerce_value;
 
 #[derive(Clone)]
 pub struct Binding {
@@ -125,7 +125,6 @@ impl InlineVars {
         self.len = 0;
         self.extra.clear();
     }
-
 }
 
 #[derive(Clone)]
@@ -147,7 +146,7 @@ impl Env {
             function_scope: false,
         })))
     }
-    
+
     pub fn child(&self) -> Env {
         Env(Rc::new(RefCell::new(Scope {
             vars: Vars::new_inline(),
@@ -207,7 +206,10 @@ impl Env {
 
     #[inline]
     pub fn define_untyped(&self, name: Sym, value: Value) {
-        self.0.borrow_mut().vars.insert(name, Binding { value, ty: None });
+        self.0
+            .borrow_mut()
+            .vars
+            .insert(name, Binding { value, ty: None });
     }
 
     pub fn define_raw(&self, name: Sym, binding: Binding) {
@@ -237,7 +239,9 @@ impl Env {
     #[inline]
     pub fn define(&self, name: Sym, value: Value, ty: Option<TypeAnn>) -> Result<(), String> {
         let value = match &ty {
-            Some(t) => coerce_value(value, t).map_err(|e| format!("{} for variable '{}'", e, name))?,
+            Some(t) => {
+                coerce_value(value, t).map_err(|e| format!("{} for variable '{}'", e, name))?
+            }
             None => value,
         };
         self.0.borrow_mut().vars.insert(name, Binding { value, ty });
@@ -299,7 +303,12 @@ impl Env {
         None
     }
 
-    pub fn assign(&self, name: Sym, value: Value, ty_override: Option<&TypeAnn>) -> Result<(), String> {
+    pub fn assign(
+        &self,
+        name: Sym,
+        value: Value,
+        ty_override: Option<&TypeAnn>,
+    ) -> Result<(), String> {
         let is_function = {
             let mut s = self.0.borrow_mut();
             if !s.frozen {
@@ -412,14 +421,16 @@ fn assign_binding(
     ty_override: Option<&TypeAnn>,
 ) -> Result<(), String> {
     if let Some(t) = ty_override {
-        let new_value = coerce_value(value, t).map_err(|e| format!("{} for variable '{}'", e, name))?;
+        let new_value =
+            coerce_value(value, t).map_err(|e| format!("{} for variable '{}'", e, name))?;
         binding.ty = Some(t.clone());
         binding.value = new_value;
         return Ok(());
     }
     match &binding.ty {
         Some(t) => {
-            let new_value = coerce_value(value, t).map_err(|e| format!("{} for variable '{}'", e, name))?;
+            let new_value =
+                coerce_value(value, t).map_err(|e| format!("{} for variable '{}'", e, name))?;
             binding.value = new_value;
         }
         None => binding.value = value,

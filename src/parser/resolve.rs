@@ -35,7 +35,12 @@ fn resolve_expr(expr: &mut Expr, params: &[(Sym, u16)]) {
             resolve_expr(l, params);
             resolve_expr(r, params);
         }
-        ExprKind::Call { callee, args, kwargs, .. } => {
+        ExprKind::Call {
+            callee,
+            args,
+            kwargs,
+            ..
+        } => {
             resolve_expr(callee, params);
             for a in args {
                 resolve_expr(a, params);
@@ -50,7 +55,12 @@ fn resolve_expr(expr: &mut Expr, params: &[(Sym, u16)]) {
             resolve_expr(object, params);
             resolve_expr(index, params);
         }
-        ExprKind::Slice { object, start, stop, step } => {
+        ExprKind::Slice {
+            object,
+            start,
+            stop,
+            step,
+        } => {
             resolve_expr(object, params);
             if let Some(e) = start {
                 resolve_expr(e, params);
@@ -116,7 +126,10 @@ fn resolve_stmts(stmts: &mut [Stmt], params: &[(Sym, u16)]) {
                 }
             }
             StmtKind::Expr(e) => resolve_expr(e, params),
-            StmtKind::If { branches, else_body } => {
+            StmtKind::If {
+                branches,
+                else_body,
+            } => {
                 for (cond, body) in branches {
                     resolve_expr(cond, params);
                     resolve_stmts(body, params);
@@ -125,7 +138,11 @@ fn resolve_stmts(stmts: &mut [Stmt], params: &[(Sym, u16)]) {
                     resolve_stmts(body, params);
                 }
             }
-            StmtKind::Unless { cond, body, else_body } => {
+            StmtKind::Unless {
+                cond,
+                body,
+                else_body,
+            } => {
                 resolve_expr(cond, params);
                 resolve_stmts(body, params);
                 if let Some(body) = else_body {
@@ -174,7 +191,11 @@ fn resolve_stmts(stmts: &mut [Stmt], params: &[(Sym, u16)]) {
                     }
                 }
             }
-            StmtKind::Try { body, catch, finally_body } => {
+            StmtKind::Try {
+                body,
+                catch,
+                finally_body,
+            } => {
                 resolve_stmts(body, params);
                 if let Some((_, body)) = catch {
                     resolve_stmts(body, params);

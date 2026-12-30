@@ -19,14 +19,23 @@ fn arithmetic_handles_signs_and_i64_boundaries() {
     assert_eq!(BigInt::from_i64(i64::MIN).to_i64(), Some(i64::MIN));
     assert_eq!(a.to_i64(), None);
     assert_eq!(BigInt::from_i64(5).pow(4).to_string(), "625");
-    assert_eq!(BigInt::from_i64(5).cmp(&BigInt::from_i64(5)), Ordering::Equal);
+    assert_eq!(
+        BigInt::from_i64(5).cmp(&BigInt::from_i64(5)),
+        Ordering::Equal
+    );
 }
 
 #[test]
 fn division_obeys_truncating_and_floor_semantics() {
     let a = BigInt::from_i64(-8);
     let b = BigInt::from_i64(3);
-    assert_eq!(a.div_mod_trunc(&b), Some((BigInt::from_i64(-2), BigInt::from_i64(-2))));
-    assert_eq!(a.div_mod_floor(&b), Some((BigInt::from_i64(-3), BigInt::from_i64(1))));
+    assert_eq!(
+        a.div_mod_trunc(&b),
+        Some((BigInt::from_i64(-2), BigInt::from_i64(-2)))
+    );
+    assert_eq!(
+        a.div_mod_floor(&b),
+        Some((BigInt::from_i64(-3), BigInt::from_i64(1)))
+    );
     assert_eq!(a.div_mod_floor(&BigInt::zero()), None);
 }

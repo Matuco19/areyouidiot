@@ -13,9 +13,16 @@ fn compiler_fuses_parameter_and_constant_arithmetic_ops() {
     assert!(code.simple_params);
     assert!(code.ops.iter().any(|instruction| matches!(
         &instruction.op,
-        Op::BinarySlotInt { slot: 0, imm: 1, op: BinOp::Add }
+        Op::BinarySlotInt {
+            slot: 0,
+            imm: 1,
+            op: BinOp::Add
+        }
     )));
-    assert!(code.ops.iter().any(|instruction| matches!(&instruction.op, Op::Return)));
+    assert!(code
+        .ops
+        .iter()
+        .any(|instruction| matches!(&instruction.op, Op::Return)));
 }
 
 #[test]

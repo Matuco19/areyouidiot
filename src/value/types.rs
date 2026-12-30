@@ -1,8 +1,8 @@
 use super::model::{Class, Value};
-use crate::ast::{TypeAnn, Literal, Pattern};
+use super::ops::values_equal;
+use crate::ast::{Literal, Pattern, TypeAnn};
 use crate::bigint::BigInt;
 use std::rc::Rc;
-use super::ops::values_equal;
 
 fn class_matches(class: &Class, wanted: &str) -> bool {
     if class.name == wanted {
@@ -15,12 +15,22 @@ fn class_matches(class: &Class, wanted: &str) -> bool {
 }
 
 fn type_mismatch(ty: &TypeAnn, value: &Value) -> String {
-    format!("expected value of type '{}', got '{}'", ty.name(), value.type_name())
+    format!(
+        "expected value of type '{}', got '{}'",
+        ty.name(),
+        value.type_name()
+    )
 }
 
 fn coerce_signed_int(ty: &TypeAnn, value: Value, min: i128, max: i128) -> Result<Value, String> {
     let out_of_range = |text: &str| {
-        format!("integer {} is out of range for type '{}' ({}..={})", text, ty.name(), min, max)
+        format!(
+            "integer {} is out of range for type '{}' ({}..={})",
+            text,
+            ty.name(),
+            min,
+            max
+        )
     };
     match value {
         Value::Int(i) => {
@@ -33,7 +43,10 @@ fn coerce_signed_int(ty: &TypeAnn, value: Value, min: i128, max: i128) -> Result
         }
         Value::Big(b) => {
             let text = format!("{}", b);
-            let fits = text.parse::<i128>().map(|v| v >= min && v <= max).unwrap_or(false);
+            let fits = text
+                .parse::<i128>()
+                .map(|v| v >= min && v <= max)
+                .unwrap_or(false);
             if !fits {
                 return Err(out_of_range(&text));
             }
@@ -48,7 +61,12 @@ fn coerce_signed_int(ty: &TypeAnn, value: Value, min: i128, max: i128) -> Result
 
 fn coerce_unsigned_int(ty: &TypeAnn, value: Value, max: u128) -> Result<Value, String> {
     let out_of_range = |text: &str| {
-        format!("integer {} is out of range for type '{}' (0..={})", text, ty.name(), max)
+        format!(
+            "integer {} is out of range for type '{}' (0..={})",
+            text,
+            ty.name(),
+            max
+        )
     };
     match value {
         Value::Int(i) => {
@@ -72,7 +90,11 @@ fn coerce_unsigned_int(ty: &TypeAnn, value: Value, max: u128) -> Result<Value, S
     }
 }
 
-fn coerce_float_quantized(ty: &TypeAnn, value: Value, quantize: fn(f64) -> f64) -> Result<Value, String> {
+fn coerce_float_quantized(
+    ty: &TypeAnn,
+    value: Value,
+    quantize: fn(f64) -> f64,
+) -> Result<Value, String> {
     let f = match value {
         Value::Float(f) => f,
         Value::Int(i) => i as f64,
@@ -125,11 +147,19 @@ pub fn quantize_f16(x: f64) -> f64 {
             q = 0;
         }
         if e > 15 {
-            return if sign { f64::NEG_INFINITY } else { f64::INFINITY };
+            return if sign {
+                f64::NEG_INFINITY
+            } else {
+                f64::INFINITY
+            };
         }
         (1.0 + q as f64 / 1024.0) * 2f64.powi(e)
     };
-    if sign { -value } else { value }
+    if sign {
+        -value
+    } else {
+        value
+    }
 }
 
 /// 1 sign bit, 4 expon bits (bias 7), 3 mantissa bits; exponent 15 with mantissa 7 is nan; there are no infinities
@@ -170,7 +200,11 @@ pub fn quantize_f8(x: f64) -> f64 {
             (1.0 + q as f64 / 8.0) * 2f64.powi(e)
         }
     };
-    if sign { -value } else { value }
+    if sign {
+        -value
+    } else {
+        value
+    }
 }
 
 pub fn coerce_value(value: Value, ty: &TypeAnn) -> Result<Value, String> {
@@ -259,16 +293,24 @@ pub fn value_matches_type(value: &Value, ty: &TypeAnn) -> bool {
     match ty {
         TypeAnn::Any => true,
         TypeAnn::Int | TypeAnn::I64 => matches!(value, Value::Int(_)),
-        TypeAnn::I32 => matches!(value, Value::Int(i) if (i32::MIN as i64..=i32::MAX as i64).contains(&i)),
-        TypeAnn::I16 => matches!(value, Value::Int(i) if (i16::MIN as i64..=i16::MAX as i64).contains(&i)),
-        TypeAnn::I8 => matches!(value, Value::Int(i) if (i8::MIN as i64..=i8::MAX as i64).contains(&i)),
+        TypeAnn::I32 => {
+            matches!(value, Value::Int(i) if (i32::MIN as i64..=i32::MAX as i64).contains(&i))
+        }
+        TypeAnn::I16 => {
+            matches!(value, Value::Int(i) if (i16::MIN as i64..=i16::MAX as i64).contains(&i))
+        }
+        TypeAnn::I8 => {
+            matches!(value, Value::Int(i) if (i8::MIN as i64..=i8::MAX as i64).contains(&i))
+        }
         TypeAnn::I128 => matches!(value, Value::Int(_)),
         TypeAnn::U8 => matches!(value, Value::Int(i) if (0..=u8::MAX as i64).contains(&i)),
         TypeAnn::U16 => matches!(value, Value::Int(i) if (0..=u16::MAX as i64).contains(&i)),
         TypeAnn::U32 => matches!(value, Value::Int(i) if (0..=u32::MAX as i64).contains(&i)),
         TypeAnn::U64 | TypeAnn::U128 => matches!(value, Value::Int(i) if *i >= 0),
         TypeAnn::F64 => matches!(value, Value::Float(_)),
-        TypeAnn::F32 => matches!(value, Value::Float(f) if f.is_nan() || ((*f as f32) as f64) == *f),
+        TypeAnn::F32 => {
+            matches!(value, Value::Float(f) if f.is_nan() || ((*f as f32) as f64) == *f)
+        }
         TypeAnn::F16 => matches!(value, Value::Float(f) if f.is_nan() || quantize_f16(*f) == *f),
         TypeAnn::F8 => matches!(value, Value::Float(f) if f.is_nan() || quantize_f8(*f) == *f),
         TypeAnn::Str => matches!(value, Value::Str(_)),

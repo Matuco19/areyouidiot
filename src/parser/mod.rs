@@ -1,11 +1,11 @@
-use crate::lexer::{lex, Token, TokenKind};
 use self::describe::describe;
-use crate::ast::{Expr, Stmt};
 use self::resolve::resolve_program;
+use crate::ast::{Expr, Stmt};
+use crate::lexer::{lex, Token, TokenKind};
 
 mod describe;
-mod resolve;
 mod expr;
+mod resolve;
 mod stmt;
 
 #[derive(Clone, Debug)]
@@ -62,7 +62,12 @@ impl Parser {
     }
 
     fn err_here(&self, msg: impl Into<String>) -> ParseError {
-        ParseError { msg: msg.into(), line: self.line(), col: self.peek_token().col, incomplete: self.at_end() }
+        ParseError {
+            msg: msg.into(),
+            line: self.line(),
+            col: self.peek_token().col,
+            incomplete: self.at_end(),
+        }
     }
 
     fn expect(&mut self, kind: &TokenKind, what: &str) -> Result<(), ParseError> {
@@ -96,9 +101,13 @@ impl Parser {
         }
     }
 
-
     fn err_at(&self, line: usize, msg: impl Into<String>) -> ParseError {
-        ParseError { msg: msg.into(), line, col: self.peek_token().col, incomplete: false }
+        ParseError {
+            msg: msg.into(),
+            line,
+            col: self.peek_token().col,
+            incomplete: false,
+        }
     }
 
     fn skip_seps(&mut self) {
@@ -153,22 +162,45 @@ impl Parser {
 }
 
 pub fn parse_embedded_expr(src: &str, start_line: usize) -> Result<Expr, ParseError> {
-    let tokens = lex(src, start_line).map_err(|e| ParseError { msg: e.msg, line: e.line, col: e.col, incomplete: e.incomplete })?;
-    let mut p = Parser { toks: tokens, pos: 0, group_depth: 1, errors: Vec::new() };
+    let tokens = lex(src, start_line).map_err(|e| ParseError {
+        msg: e.msg,
+        line: e.line,
+        col: e.col,
+        incomplete: e.incomplete,
+    })?;
+    let mut p = Parser {
+        toks: tokens,
+        pos: 0,
+        group_depth: 1,
+        errors: Vec::new(),
+    };
     p.skip_newlines();
     let e = p.parse_expr()?;
     p.skip_newlines();
     if !matches!(p.peek_kind(), TokenKind::Eof) {
-        return Err(p.err_here(format!("unexpected {} in string interpolation", p.describe_here())));
+        return Err(p.err_here(format!(
+            "unexpected {} in string interpolation",
+            p.describe_here()
+        )));
     }
     Ok(e)
 }
 
 pub fn parse_program_all(src: &str, start_line: usize) -> Result<Vec<Stmt>, Vec<ParseError>> {
     let tokens = lex(src, start_line).map_err(|e| {
-        vec![ParseError { msg: e.msg, line: e.line, col: e.col, incomplete: e.incomplete }]
+        vec![ParseError {
+            msg: e.msg,
+            line: e.line,
+            col: e.col,
+            incomplete: e.incomplete,
+        }]
     })?;
-    let mut p = Parser { toks: tokens, pos: 0, group_depth: 0, errors: Vec::new() };
+    let mut p = Parser {
+        toks: tokens,
+        pos: 0,
+        group_depth: 0,
+        errors: Vec::new(),
+    };
     let mut stmts = p.parse_program_root();
     if p.errors.is_empty() {
         resolve_program(&mut stmts);

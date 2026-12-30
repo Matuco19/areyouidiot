@@ -1,11 +1,14 @@
+use super::dict::key_from_value;
 use super::model::Value;
 use crate::bigint::BigInt;
 use std::cmp::Ordering;
 use std::rc::Rc;
-use super::dict::key_from_value;
 
 fn is_number(v: &Value) -> bool {
-    matches!(v, Value::Bool(_) | Value::Int(_) | Value::Float(_) | Value::Big(_))
+    matches!(
+        v,
+        Value::Bool(_) | Value::Int(_) | Value::Float(_) | Value::Big(_)
+    )
 }
 
 fn big_float_cmp(big: &BigInt, f: f64) -> Option<Ordering> {
@@ -46,7 +49,9 @@ fn numeric_cmp(a: &Value, b: &Value) -> Option<Ordering> {
         (Value::Big(x), Value::Int(y)) => Some(BigInt::cmp(x, &BigInt::from_i64(*y))),
         (Value::Float(x), Value::Float(y)) => x.partial_cmp(y),
         (Value::Int(x), Value::Float(y)) => big_float_cmp(&BigInt::from_i64(*x), *y),
-        (Value::Float(x), Value::Int(y)) => big_float_cmp(&BigInt::from_i64(*y), *x).map(Ordering::reverse),
+        (Value::Float(x), Value::Int(y)) => {
+            big_float_cmp(&BigInt::from_i64(*y), *x).map(Ordering::reverse)
+        }
         (Value::Big(x), Value::Float(y)) => big_float_cmp(x, *y),
         (Value::Float(x), Value::Big(y)) => big_float_cmp(y, *x).map(Ordering::reverse),
         _ => None,
@@ -64,8 +69,12 @@ fn eq_depth(a: &Value, b: &Value, depth: usize) -> bool {
     match (a, b) {
         (Value::Null, Value::Null) => true,
         (Value::Bool(x), Value::Bool(y)) => x == y,
-        (Value::Bool(x), Value::Int(_) | Value::Float(_) | Value::Big(_)) => { numeric_cmp(&Value::Int(*x as i64), b) == Some(Ordering::Equal) }
-        (Value::Int(_) | Value::Float(_) | Value::Big(_), Value::Bool(y)) => { numeric_cmp(a, &Value::Int(*y as i64)) == Some(Ordering::Equal) }
+        (Value::Bool(x), Value::Int(_) | Value::Float(_) | Value::Big(_)) => {
+            numeric_cmp(&Value::Int(*x as i64), b) == Some(Ordering::Equal)
+        }
+        (Value::Int(_) | Value::Float(_) | Value::Big(_), Value::Bool(y)) => {
+            numeric_cmp(a, &Value::Int(*y as i64)) == Some(Ordering::Equal)
+        }
         (Value::Int(_), Value::Int(_))
         | (Value::Float(_), Value::Float(_))
         | (Value::Big(_), Value::Big(_))
@@ -82,7 +91,11 @@ fn eq_depth(a: &Value, b: &Value, depth: usize) -> bool {
             }
             let xb = x.borrow();
             let yb = y.borrow();
-            xb.len() == yb.len() && xb.iter().zip(yb.iter()).all(|(p, q)| eq_depth(p, q, depth + 1))
+            xb.len() == yb.len()
+                && xb
+                    .iter()
+                    .zip(yb.iter())
+                    .all(|(p, q)| eq_depth(p, q, depth + 1))
         }
         (Value::Dict(x), Value::Dict(y)) => {
             if Rc::ptr_eq(x, y) {
@@ -127,7 +140,11 @@ pub fn compare_values(a: &Value, b: &Value) -> Result<Ordering, String> {
             }
             Ok(xb.len().cmp(&yb.len()))
         }
-        _ => Err(format!("cannot compare '{}' with '{}'", a.type_name(), b.type_name())),
+        _ => Err(format!(
+            "cannot compare '{}' with '{}'",
+            a.type_name(),
+            b.type_name()
+        )),
     }
 }
 
@@ -135,7 +152,10 @@ pub fn contains_value(container: &Value, needle: &Value) -> Result<bool, String>
     match container {
         Value::Str(s) => match needle {
             Value::Str(sub) => Ok(s.contains(&**sub)),
-            other => Err(format!("'in <str>' expects a string on the left, got '{}'", other.type_name())),
+            other => Err(format!(
+                "'in <str>' expects a string on the left, got '{}'",
+                other.type_name()
+            )),
         },
         Value::Array(a) => Ok(a.borrow().iter().any(|v| values_equal(v, needle))),
         Value::Dict(d) => {

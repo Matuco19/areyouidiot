@@ -1,7 +1,7 @@
-use std::rc::Rc;
+use super::model::Value;
 use crate::bigint::BigInt;
 use std::collections::HashMap;
-use super::model::Value;
+use std::rc::Rc;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Key {
@@ -19,7 +19,10 @@ pub struct Dict {
 
 impl Dict {
     pub fn new() -> Self {
-        Dict { entries: Vec::new(), index: HashMap::new() }
+        Dict {
+            entries: Vec::new(),
+            index: HashMap::new(),
+        }
     }
 
     pub fn len(&self) -> usize {
@@ -74,7 +77,10 @@ impl Dict {
     }
 
     pub fn copy_dict(&self) -> Dict {
-        Dict { entries: self.entries.clone(), index: self.index.clone() }
+        Dict {
+            entries: self.entries.clone(),
+            index: self.index.clone(),
+        }
     }
 
     pub fn values(&self) -> Vec<Value> {
@@ -84,7 +90,7 @@ impl Dict {
     pub fn keys(&self) -> Vec<Value> {
         self.entries.iter().map(|(k, _)| key_to_value(k)).collect()
     }
-    
+
     pub fn merged(&self, other: &Dict) -> Dict {
         let mut out = self.copy_dict();
         for (k, v) in other.iter() {
@@ -111,10 +117,15 @@ pub fn key_from_value(v: &Value) -> Result<Key, String> {
         Value::Int(i) => Ok(Key::Int(*i)),
         Value::Float(f) => {
             let t = f.trunc();
-            if f.is_finite() && t == *f && t >= -9223372036854775808.0 && t < 9223372036854775808.0 {
+            if f.is_finite() && t == *f && t >= -9223372036854775808.0 && t < 9223372036854775808.0
+            {
                 Ok(Key::Int(t as i64))
             } else {
-                Ok(Key::Float(if *f == 0.0 { 0.0f64.to_bits() } else { f.to_bits() }))
+                Ok(Key::Float(if *f == 0.0 {
+                    0.0f64.to_bits()
+                } else {
+                    f.to_bits()
+                }))
             }
         }
         Value::Big(b) => match b.to_i64() {
@@ -122,6 +133,9 @@ pub fn key_from_value(v: &Value) -> Result<Key, String> {
             None => Ok(Key::Big((**b).clone())),
         },
         Value::Str(s) => Ok(Key::Str(s.clone())),
-        other => Err(format!("unhashable type '{}': dictionary keys must be str, int, float, bool, bigint or null", other.type_name())),
+        other => Err(format!(
+            "unhashable type '{}': dictionary keys must be str, int, float, bool, bigint or null",
+            other.type_name()
+        )),
     }
 }

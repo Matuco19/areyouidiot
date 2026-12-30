@@ -1,6 +1,6 @@
 mod array;
-mod string;
 mod dict;
+mod string;
 
 use crate::runtime::{ExecResult, Runtime};
 use crate::value::*;
@@ -14,7 +14,12 @@ pub fn has_method(obj: &Value, name: &str) -> bool {
     }
 }
 
-pub fn call_method(rt: &mut Runtime, receiver: &Value, name: &str, args: Vec<Value>) -> Option<ExecResult<Value>> {
+pub fn call_method(
+    rt: &mut Runtime,
+    receiver: &Value,
+    name: &str,
+    args: Vec<Value>,
+) -> Option<ExecResult<Value>> {
     match receiver {
         Value::Array(a) => array::call(rt, a, name, args),
         Value::Str(s) => string::call(rt, s, name, args),

@@ -1,12 +1,13 @@
 use super::helpers::{
-    arity, NativeEntry, want_int, MAX_COLLECTION, exact, collect_iterable, want_str, float_to_i64, want_float
+    arity, collect_iterable, exact, float_to_i64, want_float, want_int, want_str, NativeEntry,
+    MAX_COLLECTION,
 };
+use crate::bigint::BigInt;
 use crate::runtime::{ExecResult, Runtime};
 use crate::value::*;
+use std::cmp::Ordering;
 use std::io::Write;
 use std::rc::Rc;
-use crate::bigint::BigInt;
-use std::cmp::Ordering;
 
 pub(super) const FUNCTIONS: &[NativeEntry] = &[
     ("print", builtin_print),
@@ -53,7 +54,8 @@ fn builtin_print(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     line.push('\n');
     let stdout = std::io::stdout();
     let mut lock = stdout.lock();
-    lock.write_all(line.as_bytes()).map_err(|e| rt.fail(format!("cannot write to stdout: {}", e)))?;
+    lock.write_all(line.as_bytes())
+        .map_err(|e| rt.fail(format!("cannot write to stdout: {}", e)))?;
     Ok(Value::Null)
 }
 
@@ -61,7 +63,11 @@ pub(crate) fn range_spec(rt: &Runtime, args: &[Value]) -> ExecResult<(i128, i128
     arity(rt, "range", args, 1, 3)?;
     let (start, stop, step) = match args.len() {
         1 => (0i64, want_int(rt, &args[0], "range stop")?, 1i64),
-        2 => (want_int(rt, &args[0], "range start")?, want_int(rt, &args[1], "range stop")?, 1i64),
+        2 => (
+            want_int(rt, &args[0], "range start")?,
+            want_int(rt, &args[1], "range stop")?,
+            1i64,
+        ),
         _ => (
             want_int(rt, &args[0], "range start")?,
             want_int(rt, &args[1], "range stop")?,
@@ -84,7 +90,10 @@ pub(crate) fn range_spec(rt: &Runtime, args: &[Value]) -> ExecResult<(i128, i128
         (s - e - 1) / (-st) + 1
     };
     if count > MAX_COLLECTION as i128 {
-        return Err(rt.fail(format!("range() would create too many items (limit {})", MAX_COLLECTION)));
+        return Err(rt.fail(format!(
+            "range() would create too many items (limit {})",
+            MAX_COLLECTION
+        )));
     }
     Ok((s, st, count))
 }
@@ -121,7 +130,9 @@ fn builtin_len(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
 
 fn builtin_str(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     arity(rt, "str", &args, 0, 1)?;
-    Ok(Value::str(args.first().map(|v| v.display()).unwrap_or_default()))
+    Ok(Value::str(
+        args.first().map(|v| v.display()).unwrap_or_default(),
+    ))
 }
 
 fn builtin_type(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
@@ -148,11 +159,15 @@ fn builtin_input(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         let prompt = prompt.display();
         let stdout = std::io::stdout();
         let mut lock = stdout.lock();
-        lock.write_all(prompt.as_bytes()).map_err(|e| rt.fail(format!("cannot write prompt: {}", e)))?;
-        lock.flush().map_err(|e| rt.fail(format!("cannot flush prompt: {}", e)))?;
+        lock.write_all(prompt.as_bytes())
+            .map_err(|e| rt.fail(format!("cannot write prompt: {}", e)))?;
+        lock.flush()
+            .map_err(|e| rt.fail(format!("cannot flush prompt: {}", e)))?;
     }
     let mut line = String::new();
-    let n = std::io::stdin().read_line(&mut line).map_err(|e| rt.fail(format!("cannot read stdin: {}", e)))?;
+    let n = std::io::stdin()
+        .read_line(&mut line)
+        .map_err(|e| rt.fail(format!("cannot read stdin: {}", e)))?;
     if n == 0 {
         return Ok(Value::Null);
     }
@@ -164,7 +179,9 @@ fn builtin_input(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
 
 fn builtin_bool(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     arity(rt, "bool", &args, 0, 1)?;
-    Ok(Value::Bool(args.first().map(|v| v.truthy()).unwrap_or(false)))
+    Ok(Value::Bool(
+        args.first().map(|v| v.truthy()).unwrap_or(false),
+    ))
 }
 
 fn minmax(rt: &mut Runtime, args: Vec<Value>, is_min: bool) -> ExecResult<Value> {
@@ -175,7 +192,9 @@ fn minmax(rt: &mut Runtime, args: Vec<Value>, is_min: bool) -> ExecResult<Value>
     } else {
         args
     };
-    let mut best = items.first().ok_or_else(|| rt.fail(format!("{}() argument is empty", name)))?;
+    let mut best = items
+        .first()
+        .ok_or_else(|| rt.fail(format!("{}() argument is empty", name)))?;
     for v in items.iter().skip(1) {
         let ord = compare_values(v, best).map_err(|e| rt.fail(e))?;
         if (is_min && ord == Ordering::Less) || (!is_min && ord == Ordering::Greater) {
@@ -253,7 +272,8 @@ pub(super) fn parse_bigint_text(text: &str, base: Option<u32>) -> Result<BigInt,
         signed.push('-');
     }
     signed.push_str(digits);
-    BigInt::parse_digits(&signed, radix).ok_or_else(|| format!("'{}' is not a valid base-{} integer", text.trim(), radix))
+    BigInt::parse_digits(&signed, radix)
+        .ok_or_else(|| format!("'{}' is not a valid base-{} integer", text.trim(), radix))
 }
 
 fn builtin_int(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
@@ -408,7 +428,10 @@ fn builtin_assert(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     if args[0].truthy() {
         return Ok(Value::Null);
     }
-    let msg = args.get(1).map(|v| v.display()).unwrap_or_else(|| "assertion failed".to_string());
+    let msg = args
+        .get(1)
+        .map(|v| v.display())
+        .unwrap_or_else(|| "assertion failed".to_string());
     Err(rt.fail(format!("assertion failed: {}", msg)))
 }
 
@@ -425,18 +448,25 @@ fn builtin_ord(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
 fn builtin_chr(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     exact(rt, "chr", &args, 1)?;
     let n = want_int(rt, &args[0], "argument to chr()")?;
-    let c = u32::try_from(n).ok().and_then(char::from_u32).ok_or_else(|| rt.fail("chr() argument is not a valid Unicode code point"))?;
+    let c = u32::try_from(n)
+        .ok()
+        .and_then(char::from_u32)
+        .ok_or_else(|| rt.fail("chr() argument is not a valid Unicode code point"))?;
     Ok(Value::str(c.to_string()))
 }
 
 fn builtin_any(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     exact(rt, "any", &args, 1)?;
-    Ok(Value::Bool(collect_iterable(rt, &args[0])?.iter().any(|v| v.truthy())))
+    Ok(Value::Bool(
+        collect_iterable(rt, &args[0])?.iter().any(|v| v.truthy()),
+    ))
 }
 
 fn builtin_all(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     exact(rt, "all", &args, 1)?;
-    Ok(Value::Bool(collect_iterable(rt, &args[0])?.iter().all(|v| v.truthy())))
+    Ok(Value::Bool(
+        collect_iterable(rt, &args[0])?.iter().all(|v| v.truthy()),
+    ))
 }
 
 fn builtin_dict(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
@@ -462,7 +492,9 @@ fn builtin_dict(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
                     }
                 }
             }
-            other => return Err(rt.fail(format!("dict() cannot build from '{}'", other.type_name()))),
+            other => {
+                return Err(rt.fail(format!("dict() cannot build from '{}'", other.type_name())))
+            }
         }
     }
     Ok(Value::dict(d))
@@ -490,7 +522,11 @@ fn builtin_float(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
 
 fn builtin_enumerate(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     arity(rt, "enumerate", &args, 1, 2)?;
-    let start = args.get(1).map(|v| want_int(rt, v, "enumerate start")).transpose()?.unwrap_or(0);
+    let start = args
+        .get(1)
+        .map(|v| want_int(rt, v, "enumerate start"))
+        .transpose()?
+        .unwrap_or(0);
     let items = collect_iterable(rt, &args[0])?;
     let out = items
         .into_iter()
@@ -516,7 +552,8 @@ fn builtin_reduce(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     let mut acc = if args.len() == 3 {
         args[2].clone()
     } else {
-        iter.next().ok_or_else(|| rt.fail("reduce() of empty sequence with no initial value"))?
+        iter.next()
+            .ok_or_else(|| rt.fail("reduce() of empty sequence with no initial value"))?
     };
     for v in iter {
         acc = rt.call_from_builtin(f.clone(), vec![acc, v])?;
@@ -539,10 +576,12 @@ fn builtin_round(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     })
 }
 
-
 fn builtin_err(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     arity(rt, "err", &args, 0, 1)?;
-    let msg = args.first().map(|v| v.display()).unwrap_or_else(|| "error".to_string());
+    let msg = args
+        .first()
+        .map(|v| v.display())
+        .unwrap_or_else(|| "error".to_string());
     Err(rt.fail(msg))
 }
 

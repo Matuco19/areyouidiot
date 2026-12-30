@@ -1,18 +1,47 @@
-use super::super::helpers::{exact, arity, want_str, collect_iterable, want_int};
+use super::super::helpers::{arity, collect_iterable, exact, want_int, want_str};
 use crate::runtime::{ExecResult, Runtime};
 use crate::value::*;
 use std::rc::Rc;
 
 pub(super) const METHODS: &[&str] = &[
-    "upper", "lower", "strip", "lstrip", "rstrip", "split", 
-    "splitLines", "replace", "contains", "startsWith", "join", 
-    "endsWith", "find", "slice", "chars", "repeat", "isDigit", 
-    "isAlpha", "rfind", "count", "isAlNum", "isNumeric", "center",
-    "isWhitespace", "isUpper", "isLower", "capitalize", "swapcase",
-    "title", "zfill",
+    "upper",
+    "lower",
+    "strip",
+    "lstrip",
+    "rstrip",
+    "split",
+    "splitLines",
+    "replace",
+    "contains",
+    "startsWith",
+    "join",
+    "endsWith",
+    "find",
+    "slice",
+    "chars",
+    "repeat",
+    "isDigit",
+    "isAlpha",
+    "rfind",
+    "count",
+    "isAlNum",
+    "isNumeric",
+    "center",
+    "isWhitespace",
+    "isUpper",
+    "isLower",
+    "capitalize",
+    "swapcase",
+    "title",
+    "zfill",
 ];
 
-pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) -> Option<ExecResult<Value>> {
+pub(super) fn call(
+    rt: &mut Runtime,
+    s: &Rc<str>,
+    name: &str,
+    args: Vec<Value>,
+) -> Option<ExecResult<Value>> {
     if !METHODS.contains(&name) {
         return None;
     }
@@ -37,7 +66,11 @@ pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) 
             Ok(Value::str(out))
         }
         "lstrip" | "rstrip" => {
-            let fname = if name == "lstrip" { "str.lstrip" } else { "str.rstrip" };
+            let fname = if name == "lstrip" {
+                "str.lstrip"
+            } else {
+                "str.rstrip"
+            };
             arity(rt, fname, &args, 0, 1)?;
             let out = match args.first() {
                 None if name == "lstrip" => s.trim_start().to_string(),
@@ -142,7 +175,9 @@ pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) 
         }
         "chars" => {
             exact(rt, "str.chars", &args, 0)?;
-            Ok(Value::array(s.chars().map(|c| Value::str(c.to_string())).collect()))
+            Ok(Value::array(
+                s.chars().map(|c| Value::str(c.to_string())).collect(),
+            ))
         }
         "repeat" => {
             exact(rt, "str.repeat", &args, 1)?;
@@ -157,11 +192,15 @@ pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) 
         }
         "isDigit" => {
             exact(rt, "str.isDigit", &args, 0)?;
-            Ok(Value::Bool(!s.is_empty() && s.chars().all(|c| c.is_numeric())))
+            Ok(Value::Bool(
+                !s.is_empty() && s.chars().all(|c| c.is_numeric()),
+            ))
         }
         "isAlpha" => {
             exact(rt, "str.isAlpha", &args, 0)?;
-            Ok(Value::Bool(!s.is_empty() && s.chars().all(|c| c.is_alphabetic())))
+            Ok(Value::Bool(
+                !s.is_empty() && s.chars().all(|c| c.is_alphabetic()),
+            ))
         }
         "rfind" => {
             exact(rt, "str.rfind", &args, 1)?;
@@ -184,15 +223,21 @@ pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) 
         }
         "isAlNum" => {
             exact(rt, "str.isAlNum", &args, 0)?;
-            Ok(Value::Bool(!s.is_empty() && s.chars().all(|c| c.is_alphanumeric())))
+            Ok(Value::Bool(
+                !s.is_empty() && s.chars().all(|c| c.is_alphanumeric()),
+            ))
         }
         "isNumeric" => {
             exact(rt, "str.isNumeric", &args, 0)?;
-            Ok(Value::Bool(!s.is_empty() && s.chars().all(|c| c.is_numeric())))
+            Ok(Value::Bool(
+                !s.is_empty() && s.chars().all(|c| c.is_numeric()),
+            ))
         }
         "isWhitespace" => {
             exact(rt, "str.is_space", &args, 0)?;
-            Ok(Value::Bool(!s.is_empty() && s.chars().all(|c| c.is_whitespace())))
+            Ok(Value::Bool(
+                !s.is_empty() && s.chars().all(|c| c.is_whitespace()),
+            ))
         }
         "isUpper" => {
             exact(rt, "str.isUpper", &args, 0)?;
@@ -248,7 +293,9 @@ pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) 
                 Some(v) => {
                     let f = want_str(rt, v, "fill character")?;
                     let mut chars = f.chars();
-                    let first = chars.next().ok_or_else(|| rt.fail("str.center() fill must be one character"))?;
+                    let first = chars
+                        .next()
+                        .ok_or_else(|| rt.fail("str.center() fill must be one character"))?;
                     if chars.next().is_some() {
                         return Err(rt.fail("str.center() fill must be one character"));
                     }
@@ -345,7 +392,15 @@ fn str_slice(rt: &Runtime, chars: &[char], args: &[Value], name: &str) -> ExecRe
         x.clamp(0, n) as usize
     };
     let s = norm(want_int(rt, &args[0], "slice start")?);
-    let e = if args.len() == 2 { norm(want_int(rt, &args[1], "slice end")?) } else { chars.len() };
-    let out: String = if s < e { chars[s..e].iter().collect() } else { String::new() };
+    let e = if args.len() == 2 {
+        norm(want_int(rt, &args[1], "slice end")?)
+    } else {
+        chars.len()
+    };
+    let out: String = if s < e {
+        chars[s..e].iter().collect()
+    } else {
+        String::new()
+    };
     Ok(Value::str(out))
 }

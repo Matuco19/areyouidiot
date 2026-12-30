@@ -1,15 +1,18 @@
-use crate::ast::*;
-use super::{parse_embedded_expr, ParseError, Parser};
-use crate::lexer::{StrSeg, TokenKind};
 use super::describe::describe;
-use crate::sym::Sym;
-use std::rc::Rc;
-use std::collections::HashMap;
+use super::{parse_embedded_expr, ParseError, Parser};
+use crate::ast::*;
 use crate::format::FormatSpec;
+use crate::lexer::{StrSeg, TokenKind};
+use crate::sym::Sym;
+use std::collections::HashMap;
+use std::rc::Rc;
 
 impl Parser {
     pub(super) fn bin(&self, op: BinOp, lhs: Expr, rhs: Expr, line: usize) -> Expr {
-        Expr { kind: ExprKind::Binary(op, Box::new(lhs), Box::new(rhs)), line }
+        Expr {
+            kind: ExprKind::Binary(op, Box::new(lhs), Box::new(rhs)),
+            line,
+        }
     }
 
     pub(super) fn parse_not(&mut self) -> Result<Expr, ParseError> {
@@ -19,7 +22,10 @@ impl Parser {
             self.bump();
             self.skip_newlines();
             let operand = self.parse_not()?;
-            return Ok(Expr { kind: ExprKind::Unary(UnOp::Not, Box::new(operand)), line });
+            return Ok(Expr {
+                kind: ExprKind::Unary(UnOp::Not, Box::new(operand)),
+                line,
+            });
         }
         self.parse_comparison()
     }
@@ -33,7 +39,10 @@ impl Parser {
                 self.bump();
                 self.skip_newlines();
                 let rhs = self.parse_not()?;
-                lhs = Expr { kind: ExprKind::Logical(LogOp::And, Box::new(lhs), Box::new(rhs)), line };
+                lhs = Expr {
+                    kind: ExprKind::Logical(LogOp::And, Box::new(lhs), Box::new(rhs)),
+                    line,
+                };
             } else {
                 break;
             }
@@ -50,7 +59,10 @@ impl Parser {
                 self.bump();
                 self.skip_newlines();
                 let rhs = self.parse_and()?;
-                lhs = Expr { kind: ExprKind::Logical(LogOp::Or, Box::new(lhs), Box::new(rhs)), line };
+                lhs = Expr {
+                    kind: ExprKind::Logical(LogOp::Or, Box::new(lhs), Box::new(rhs)),
+                    line,
+                };
             } else {
                 break;
             }
@@ -76,7 +88,10 @@ impl Parser {
             self.bump();
             self.skip_newlines();
             let operand = self.parse_unary()?;
-            return Ok(Expr { kind: ExprKind::Unary(op, Box::new(operand)), line });
+            return Ok(Expr {
+                kind: ExprKind::Unary(op, Box::new(operand)),
+                line,
+            });
         }
         self.parse_power()
     }
@@ -200,7 +215,9 @@ impl Parser {
                 TokenKind::Gt => (Some(CmpOp::Gt), 1),
                 TokenKind::Ge => (Some(CmpOp::Ge), 1),
                 TokenKind::In => (Some(CmpOp::In), 1),
-                TokenKind::Not if matches!(self.peek_kind_at(1), TokenKind::In) => (Some(CmpOp::NotIn), 2),
+                TokenKind::Not if matches!(self.peek_kind_at(1), TokenKind::In) => {
+                    (Some(CmpOp::NotIn), 2)
+                }
                 _ => (None, 0),
             };
             let Some(op) = op else { break };
@@ -210,7 +227,10 @@ impl Parser {
             }
             self.skip_newlines();
             let rhs = self.parse_bitor()?;
-            lhs = Expr { kind: ExprKind::Compare(op, Box::new(lhs), Box::new(rhs)), line };
+            lhs = Expr {
+                kind: ExprKind::Compare(op, Box::new(lhs), Box::new(rhs)),
+                line,
+            };
         }
         Ok(lhs)
     }
@@ -222,29 +242,47 @@ impl Parser {
             TokenKind::Int(v) => {
                 let v = *v;
                 self.bump();
-                Ok(Expr { kind: ExprKind::Literal(Literal::Int(v)), line })
+                Ok(Expr {
+                    kind: ExprKind::Literal(Literal::Int(v)),
+                    line,
+                })
             }
             TokenKind::Float(v) => {
                 let v = *v;
                 self.bump();
-                Ok(Expr { kind: ExprKind::Literal(Literal::Float(v)), line })
+                Ok(Expr {
+                    kind: ExprKind::Literal(Literal::Float(v)),
+                    line,
+                })
             }
             TokenKind::Big(v) => {
                 let v = v.clone();
                 self.bump();
-                Ok(Expr { kind: ExprKind::Literal(Literal::Big(Rc::new(v))), line })
+                Ok(Expr {
+                    kind: ExprKind::Literal(Literal::Big(Rc::new(v))),
+                    line,
+                })
             }
             TokenKind::True => {
                 self.bump();
-                Ok(Expr { kind: ExprKind::Literal(Literal::Bool(true)), line })
+                Ok(Expr {
+                    kind: ExprKind::Literal(Literal::Bool(true)),
+                    line,
+                })
             }
             TokenKind::False => {
                 self.bump();
-                Ok(Expr { kind: ExprKind::Literal(Literal::Bool(false)), line })
+                Ok(Expr {
+                    kind: ExprKind::Literal(Literal::Bool(false)),
+                    line,
+                })
             }
             TokenKind::Null => {
                 self.bump();
-                Ok(Expr { kind: ExprKind::Literal(Literal::Null), line })
+                Ok(Expr {
+                    kind: ExprKind::Literal(Literal::Null),
+                    line,
+                })
             }
             TokenKind::Str(segs) => {
                 let segs = segs.clone();
@@ -267,24 +305,36 @@ impl Parser {
                                 Some(s) => Some(FormatSpec::parse(&s).map_err(|msg| {
                                     let mut e = self.err_at(
                                         line,
-                                        format!("in string interpolation: invalid format spec '{}': {}", s, msg),
+                                        format!(
+                                            "in string interpolation: invalid format spec '{}': {}",
+                                            s, msg
+                                        ),
                                     );
                                     e.incomplete = false;
                                     e
                                 })?),
                                 None => None,
                             };
-                            parts.push(StrPart::Expr { expr: Box::new(e), spec });
+                            parts.push(StrPart::Expr {
+                                expr: Box::new(e),
+                                spec,
+                            });
                         }
                     }
                 }
-                Ok(Expr { kind: ExprKind::Str(parts), line })
+                Ok(Expr {
+                    kind: ExprKind::Str(parts),
+                    line,
+                })
             }
             TokenKind::Ident(name) => {
                 let sym = Sym::new(name);
                 self.bump();
                 Ok(Expr {
-                    kind: ExprKind::Ident { name: sym, slot: NO_PARAM_SLOT },
+                    kind: ExprKind::Ident {
+                        name: sym,
+                        slot: NO_PARAM_SLOT,
+                    },
                     line,
                 })
             }
@@ -316,7 +366,10 @@ impl Parser {
                 }
                 self.expect(&TokenKind::RBracket, "']' to close array literal")?;
                 self.group_depth -= 1;
-                Ok(Expr { kind: ExprKind::Array(items), line })
+                Ok(Expr {
+                    kind: ExprKind::Array(items),
+                    line,
+                })
             }
             TokenKind::LBrace => {
                 self.bump();
@@ -341,7 +394,10 @@ impl Parser {
                 }
                 self.expect(&TokenKind::RBrace, "'}' to close dictionary literal")?;
                 self.group_depth -= 1;
-                Ok(Expr { kind: ExprKind::Dict(pairs), line })
+                Ok(Expr {
+                    kind: ExprKind::Dict(pairs),
+                    line,
+                })
             }
             TokenKind::Fn => {
                 self.bump();
@@ -386,7 +442,10 @@ impl Parser {
                 self.bump();
                 self.skip_newlines();
                 if kwargs.iter().any(|(n, _)| n.as_str() == name) {
-                    return Err(self.err_at(line, format!("keyword argument '{}' specified multiple times", name)));
+                    return Err(self.err_at(
+                        line,
+                        format!("keyword argument '{}' specified multiple times", name),
+                    ));
                 }
                 let value = match self.try_parse_placeholder() {
                     Some(e) => {
@@ -427,7 +486,10 @@ impl Parser {
         {
             let line = self.line();
             self.bump();
-            Some(Expr { kind: ExprKind::Placeholder, line })
+            Some(Expr {
+                kind: ExprKind::Placeholder,
+                line,
+            })
         } else {
             None
         }
@@ -442,7 +504,12 @@ impl Parser {
                     let line = self.line();
                     let (args, kwargs, simple) = self.parse_args()?;
                     expr = Expr {
-                        kind: ExprKind::Call { callee: Box::new(expr), args, kwargs, simple },
+                        kind: ExprKind::Call {
+                            callee: Box::new(expr),
+                            args,
+                            kwargs,
+                            simple,
+                        },
                         line,
                     };
                 }
@@ -462,11 +529,12 @@ impl Parser {
                     self.skip_newlines();
                     if self.eat(&TokenKind::Colon) {
                         self.skip_newlines();
-                        let stop = if matches!(self.peek_kind(), TokenKind::Colon | TokenKind::RBracket) {
-                            None
-                        } else {
-                            Some(self.parse_expr()?)
-                        };
+                        let stop =
+                            if matches!(self.peek_kind(), TokenKind::Colon | TokenKind::RBracket) {
+                                None
+                            } else {
+                                Some(self.parse_expr()?)
+                            };
                         self.skip_newlines();
                         let step = if self.eat(&TokenKind::Colon) {
                             self.skip_newlines();
@@ -491,12 +559,16 @@ impl Parser {
                             line,
                         };
                     } else {
-                        let idx = first.ok_or_else(|| self.err_at(line, "expected index expression"))?;
+                        let idx =
+                            first.ok_or_else(|| self.err_at(line, "expected index expression"))?;
                         self.skip_newlines();
                         self.expect(&TokenKind::RBracket, "']' after index")?;
                         self.group_depth -= 1;
                         expr = Expr {
-                            kind: ExprKind::Index { object: Box::new(expr), index: Box::new(idx) },
+                            kind: ExprKind::Index {
+                                object: Box::new(expr),
+                                index: Box::new(idx),
+                            },
                             line,
                         };
                     }
@@ -505,7 +577,13 @@ impl Parser {
                     let line = self.line();
                     self.bump();
                     let name = self.property_name()?;
-                    expr = Expr { kind: ExprKind::Attr { object: Box::new(expr), name }, line };
+                    expr = Expr {
+                        kind: ExprKind::Attr {
+                            object: Box::new(expr),
+                            name,
+                        },
+                        line,
+                    };
                 }
                 _ => break,
             }
@@ -573,7 +651,10 @@ impl Parser {
                     match seg {
                         StrSeg::Lit(s) => out.push_str(&s),
                         StrSeg::Expr { .. } => {
-                            return Err(self.err_at(line, "string interpolation is not allowed in a match pattern"));
+                            return Err(self.err_at(
+                                line,
+                                "string interpolation is not allowed in a match pattern",
+                            ));
                         }
                     }
                 }
@@ -601,7 +682,9 @@ impl Parser {
                     _ => Err(self.err_at(line, "expected a number after '-' in a match pattern")),
                 }
             }
-            other => Err(self.err_here(format!("expected match pattern, found {}", describe(other)))),
+            other => {
+                Err(self.err_here(format!("expected match pattern, found {}", describe(other))))
+            }
         }
     }
 
@@ -628,14 +711,20 @@ impl Parser {
             self.expect(&TokenKind::RBracket, "']' after match pattern")?;
             self.group_depth -= 1;
             return Ok(Expr {
-                kind: ExprKind::MatchTest { subject: Box::new(subject), pattern: first },
+                kind: ExprKind::MatchTest {
+                    subject: Box::new(subject),
+                    pattern: first,
+                },
                 line,
             });
         }
         self.skip_newlines();
         let mut arms: Vec<MatchArm> = Vec::new();
         let first_body = self.parse_match_body()?;
-        arms.push(MatchArm { pattern: first, body: first_body });
+        arms.push(MatchArm {
+            pattern: first,
+            body: first_body,
+        });
         self.skip_newlines();
         while self.eat(&TokenKind::Comma) {
             self.skip_newlines();
@@ -653,7 +742,11 @@ impl Parser {
         self.group_depth -= 1;
         let int_dispatch = build_int_dispatch(&arms);
         Ok(Expr {
-            kind: ExprKind::Match { subject: Box::new(subject), arms, int_dispatch },
+            kind: ExprKind::Match {
+                subject: Box::new(subject),
+                arms,
+                int_dispatch,
+            },
             line,
         })
     }
@@ -682,16 +775,26 @@ impl Parser {
         }
         Ok(MatchArmBody::Expr(self.parse_expr()?))
     }
-
 }
 
 pub(super) fn expr_into_target(expr: Expr) -> Result<Target, ParseError> {
     let line = expr.line;
     match expr.kind {
         ExprKind::Ident { name, .. } => Ok(Target::Name { name, ty: None }),
-        ExprKind::Index { object, index } => Ok(Target::Index { object: *object, index: *index }),
-        ExprKind::Attr { object, name } => Ok(Target::Attr { object: *object, name }),
-        _ => Err(ParseError { msg: "invalid assignment target".into(), line, col: 1, incomplete: false }),
+        ExprKind::Index { object, index } => Ok(Target::Index {
+            object: *object,
+            index: *index,
+        }),
+        ExprKind::Attr { object, name } => Ok(Target::Attr {
+            object: *object,
+            name,
+        }),
+        _ => Err(ParseError {
+            msg: "invalid assignment target".into(),
+            line,
+            col: 1,
+            incomplete: false,
+        }),
     }
 }
 

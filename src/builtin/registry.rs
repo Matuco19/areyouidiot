@@ -1,8 +1,7 @@
-use crate::runtime::Runtime;
-use crate::value::{Module, Env};
-use std::rc::Rc;
 use super::helpers::{define_functions, NativeEntry};
-
+use crate::runtime::Runtime;
+use crate::value::{Env, Module};
+use std::rc::Rc;
 
 pub(super) type ModuleFactory = fn(&Runtime) -> Rc<Module>;
 
@@ -13,7 +12,10 @@ pub(super) struct Registry {
 
 impl Registry {
     pub(super) fn new() -> Self {
-        Self { functions: Vec::new(), modules: Vec::new() }
+        Self {
+            functions: Vec::new(),
+            modules: Vec::new(),
+        }
     }
 
     pub(super) fn add_functions(&mut self, entries: &[NativeEntry]) {

@@ -1,14 +1,19 @@
 use super::{ExecResult, Runtime, Signal};
 use crate::ast::*;
 use crate::fastvm::FastCode;
+use crate::sym::Sym;
 use crate::value::*;
 use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::rc::Rc;
-use crate::sym::Sym;
 
 impl Runtime {
-    pub(super) fn check_return_value(&self, def: &FunctionDef, value: Value, line: usize) -> ExecResult<Value> {
+    pub(super) fn check_return_value(
+        &self,
+        def: &FunctionDef,
+        value: Value,
+        line: usize,
+    ) -> ExecResult<Value> {
         if def.ret.is_empty() {
             return Ok(value);
         }
@@ -61,7 +66,10 @@ impl Runtime {
         line: usize,
     ) -> ExecResult<Value> {
         if self.call_depth >= self.max_call_depth {
-            return Err(self.fail_at(line, format!("maximum recursion depth ({}) exceeded", self.max_call_depth)));
+            return Err(self.fail_at(
+                line,
+                format!("maximum recursion depth ({}) exceeded", self.max_call_depth),
+            ));
         }
         let def = &f.def;
         let offset = usize::from(bound_self.is_some());
@@ -100,8 +108,9 @@ impl Runtime {
                 if let Some(ty) = &param.ty {
                     let already_ok = matches!((ty, &value), (TypeAnn::I64, Value::Int(_)));
                     if !already_ok {
-                        value = coerce_value(value, ty)
-                            .map_err(|e| self.fail_at(line, format!("in call to '{}': {}", def.name, e)))?;
+                        value = coerce_value(value, ty).map_err(|e| {
+                            self.fail_at(line, format!("in call to '{}': {}", def.name, e))
+                        })?;
                     }
                 }
                 locals[i] = value;
@@ -116,23 +125,35 @@ impl Runtime {
         }
     }
 
-    pub fn call_value(&mut self, callee: Value, args: Vec<Value>, line: usize) -> ExecResult<Value> {
+    pub fn call_value(
+        &mut self,
+        callee: Value,
+        args: Vec<Value>,
+        line: usize,
+    ) -> ExecResult<Value> {
         match callee {
             Value::Function(f) => self.call_function_slice(&f, None, &args, line),
-            Value::BoundMethod { function, instance } => self.call_function_slice(&function, Some(instance), &args, line),
+            Value::BoundMethod { function, instance } => {
+                self.call_function_slice(&function, Some(instance), &args, line)
+            }
             Value::NativeFn { func, .. } => {
                 self.call_lines.push(line);
                 let r = func(self, args);
                 self.call_lines.pop();
                 r
             }
-            Value::BoundNative { receiver, name } => self.call_method_value(&receiver, &name, args, line),
+            Value::BoundNative { receiver, name } => {
+                self.call_method_value(&receiver, &name, args, line)
+            }
             Value::Class(c) => self.instantiate(&c, args, line),
             Value::Partial(p) => {
                 let slots = args.into_iter().map(PartialArg::Value).collect();
                 self.call_partial(&p, slots, Vec::new(), line)
             }
-            other => Err(self.fail_at(line, format!("'{}' object is not callable", other.type_name()))),
+            other => Err(self.fail_at(
+                line,
+                format!("'{}' object is not callable", other.type_name()),
+            )),
         }
     }
 
@@ -162,7 +183,10 @@ impl Runtime {
             }
             Value::NativeFn { name, .. } => Err(self.fail_at(
                 line,
-                format!("built-in function '{}' does not accept keyword arguments", name),
+                format!(
+                    "built-in function '{}' does not accept keyword arguments",
+                    name
+                ),
             )),
             Value::BoundNative { receiver, name } => Err(self.fail_at(
                 line,
@@ -172,11 +196,19 @@ impl Runtime {
                     name
                 ),
             )),
-            other => Err(self.fail_at(line, format!("'{}' object is not callable", other.type_name()))),
+            other => Err(self.fail_at(
+                line,
+                format!("'{}' object is not callable", other.type_name()),
+            )),
         }
     }
 
-    pub(super) fn dispatch_call(&mut self, callee: Value, args: &[Value], line: usize) -> ExecResult<Value> {
+    pub(super) fn dispatch_call(
+        &mut self,
+        callee: Value,
+        args: &[Value],
+        line: usize,
+    ) -> ExecResult<Value> {
         match callee {
             Value::Function(func) => self.call_function_slice(&func, None, args, line),
             Value::Partial(p) => {
@@ -196,17 +228,32 @@ impl Runtime {
                 self.call_method_value(&receiver, &name, args.to_vec(), line)
             }
             Value::Class(c) => self.instantiate(&c, args.to_vec(), line),
-            other => Err(self.fail_at(line, format!("'{}' object is not callable", other.type_name()))),
+            other => Err(self.fail_at(
+                line,
+                format!("'{}' object is not callable", other.type_name()),
+            )),
         }
     }
 
     #[inline]
-    pub(super) fn call_function(&mut self, f: &Rc<Function>, bound_self: Option<Rc<RefCell<Instance>>>, args: Vec<Value>, line: usize) -> ExecResult<Value> {
+    pub(super) fn call_function(
+        &mut self,
+        f: &Rc<Function>,
+        bound_self: Option<Rc<RefCell<Instance>>>,
+        args: Vec<Value>,
+        line: usize,
+    ) -> ExecResult<Value> {
         self.call_function_slice(f, bound_self, &args, line)
     }
 
     #[inline]
-    pub(super) fn compare_op(&self, op: CmpOp, lv: &Value, rv: &Value, line: usize) -> ExecResult<bool> {
+    pub(super) fn compare_op(
+        &self,
+        op: CmpOp,
+        lv: &Value,
+        rv: &Value,
+        line: usize,
+    ) -> ExecResult<bool> {
         if let (Value::Int(a), Value::Int(b)) = (lv, rv) {
             match op {
                 CmpOp::Eq => return Ok(a == b),
@@ -283,7 +330,9 @@ impl Runtime {
                                         line,
                                         format!(
                                             "in call to '{}': {} for variable '{}'",
-                                            def.name, e, param.name.as_str()
+                                            def.name,
+                                            e,
+                                            param.name.as_str()
                                         ),
                                     )
                                 })?;
@@ -296,7 +345,9 @@ impl Runtime {
                 match &param.ty {
                     Some(ty) => call_env
                         .define(param.name, value, Some(ty.clone()))
-                        .map_err(|e| self.fail_at(line, format!("in call to '{}': {}", def.name, e)))?,
+                        .map_err(|e| {
+                            self.fail_at(line, format!("in call to '{}': {}", def.name, e))
+                        })?,
                     None => call_env.define_untyped(param.name, value),
                 }
             }
@@ -304,7 +355,13 @@ impl Runtime {
         self.run_function_body(f, call_env, line)
     }
 
-    pub(super) fn call_function_inner(&mut self, f: &Rc<Function>, bound_self: Option<Rc<RefCell<Instance>>>, args: &[Value], line: usize) -> ExecResult<Value> {
+    pub(super) fn call_function_inner(
+        &mut self,
+        f: &Rc<Function>,
+        bound_self: Option<Rc<RefCell<Instance>>>,
+        args: &[Value],
+        line: usize,
+    ) -> ExecResult<Value> {
         let def = &f.def;
         let offset = usize::from(bound_self.is_some());
         let total = args.len() + offset;
@@ -329,12 +386,21 @@ impl Runtime {
     }
 
     #[inline]
-    pub(super) fn call_function_slice(&mut self, f: &Rc<Function>, bound_self: Option<Rc<RefCell<Instance>>>, args: &[Value], line: usize) -> ExecResult<Value> {
+    pub(super) fn call_function_slice(
+        &mut self,
+        f: &Rc<Function>,
+        bound_self: Option<Rc<RefCell<Instance>>>,
+        args: &[Value],
+        line: usize,
+    ) -> ExecResult<Value> {
         if let Some(fast) = &f.fast {
             return self.call_fast_function(f, fast, bound_self, args, line);
         }
         if self.call_depth >= self.max_call_depth {
-            return Err(self.fail_at(line, format!("maximum recursion depth ({}) exceeded", self.max_call_depth)));
+            return Err(self.fail_at(
+                line,
+                format!("maximum recursion depth ({}) exceeded", self.max_call_depth),
+            ));
         }
         self.call_depth += 1;
         let saved_loop = std::mem::replace(&mut self.loop_depth, 0);
@@ -473,13 +539,30 @@ impl Runtime {
         let mut slots = pos;
         let mut extra_kw: Vec<(Sym, PartialArg)> = Vec::new();
         for (name, slot) in kw {
-            self.merge_partial_keyword(&callee, &mut slots, &mut extra_kw, &info, name, slot, line)?;
+            self.merge_partial_keyword(
+                &callee,
+                &mut slots,
+                &mut extra_kw,
+                &info,
+                name,
+                slot,
+                line,
+            )?;
         }
-        Ok(Value::Partial(Rc::new(Partial { callee, pos: slots, kw: extra_kw })))
+        Ok(Value::Partial(Rc::new(Partial {
+            callee,
+            pos: slots,
+            kw: extra_kw,
+        })))
     }
 
     #[inline]
-    fn run_function_body(&mut self, f: &Rc<Function>, call_env: &Env, line: usize) -> ExecResult<Value> {
+    fn run_function_body(
+        &mut self,
+        f: &Rc<Function>,
+        call_env: &Env,
+        line: usize,
+    ) -> ExecResult<Value> {
         let def = &f.def;
         let body_result = self.exec_stmts(&def.body, call_env);
         let value = match body_result {
@@ -567,7 +650,9 @@ impl Runtime {
                         } else if let Some(name) = names.get(i) {
                             kws.push((*name, v));
                         } else {
-                            return Err(self.fail_at(line, "cannot bind partial function arguments"));
+                            return Err(
+                                self.fail_at(line, "cannot bind partial function arguments")
+                            );
                         }
                     }
                 }
@@ -592,7 +677,10 @@ impl Runtime {
             return self.call_function_slice(f, bound_self, pos, line);
         }
         if self.call_depth >= self.max_call_depth {
-            return Err(self.fail_at(line, format!("maximum recursion depth ({}) exceeded", self.max_call_depth)));
+            return Err(self.fail_at(
+                line,
+                format!("maximum recursion depth ({}) exceeded", self.max_call_depth),
+            ));
         }
         self.call_depth += 1;
         let saved_loop = std::mem::replace(&mut self.loop_depth, 0);
@@ -645,7 +733,8 @@ impl Runtime {
             assigned[fixed_count] = Some(Value::array(pos[user_fixed..].to_vec()));
         }
         for (name, value) in kw {
-            let Some(idx) = (offset..def.params.len()).find(|&i| def.params[i].name == *name) else {
+            let Some(idx) = (offset..def.params.len()).find(|&i| def.params[i].name == *name)
+            else {
                 return Err(self.fail_at(
                     line,
                     format!(
@@ -703,7 +792,9 @@ impl Runtime {
                                         line,
                                         format!(
                                             "in call to '{}': {} for variable '{}'",
-                                            def.name, e, param.name.as_str()
+                                            def.name,
+                                            e,
+                                            param.name.as_str()
                                         ),
                                     )
                                 })?;
@@ -721,7 +812,9 @@ impl Runtime {
                                     line,
                                     format!(
                                         "in call to '{}': {} for variable '{}'",
-                                        def.name, e, param.name.as_str()
+                                        def.name,
+                                        e,
+                                        param.name.as_str()
                                     ),
                                 )
                             })?;

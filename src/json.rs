@@ -8,18 +8,29 @@ const MAX_DEPTH: usize = 128;
 
 pub fn json_parse_builtin(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     if args.len() != 1 {
-        return Err(rt.fail(format!("json.parse() takes exactly 1 argument, got {}", args.len())));
+        return Err(rt.fail(format!(
+            "json.parse() takes exactly 1 argument, got {}",
+            args.len()
+        )));
     }
     let text = match &args[0] {
         Value::Str(s) => s.clone(),
-        other => return Err(rt.fail(format!("json.parse() expects a string, got '{}'", other.type_name()))),
+        other => {
+            return Err(rt.fail(format!(
+                "json.parse() expects a string, got '{}'",
+                other.type_name()
+            )))
+        }
     };
     parse_json(rt, &text)
 }
 
 pub fn json_stringify_builtin(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     if args.is_empty() || args.len() > 2 {
-        return Err(rt.fail(format!("json.stringify() takes 1 or 2 arguments, got {}", args.len())));
+        return Err(rt.fail(format!(
+            "json.stringify() takes 1 or 2 arguments, got {}",
+            args.len()
+        )));
     }
     let indent = match args.get(1) {
         None | Some(Value::Null) | Some(Value::Bool(false)) => None,
@@ -49,7 +60,10 @@ impl<'a> JsonParser<'a> {
     }
 
     fn skip_ws(&mut self) {
-        while matches!(self.peek(), Some(b' ') | Some(b'\n') | Some(b'\r') | Some(b'\t')) {
+        while matches!(
+            self.peek(),
+            Some(b' ') | Some(b'\n') | Some(b'\r') | Some(b'\t')
+        ) {
             self.pos += 1;
         }
     }
@@ -163,7 +177,9 @@ impl<'a> JsonParser<'a> {
         for _ in 0..4 {
             let b = self.bytes[self.pos];
             self.pos += 1;
-            let d = (b as char).to_digit(16).ok_or_else(|| self.err("invalid \\u escape"))? as u16;
+            let d = (b as char)
+                .to_digit(16)
+                .ok_or_else(|| self.err("invalid \\u escape"))? as u16;
             v = v * 16 + d;
         }
         Ok(v)
@@ -196,7 +212,9 @@ impl<'a> JsonParser<'a> {
                         b'u' => {
                             let hi = self.parse_hex4()?;
                             let code = if (0xD800..=0xDBFF).contains(&hi) {
-                                if self.peek() != Some(b'\\') || self.bytes.get(self.pos + 1) != Some(&b'u') {
+                                if self.peek() != Some(b'\\')
+                                    || self.bytes.get(self.pos + 1) != Some(&b'u')
+                                {
                                     return Err(self.err("unpaired high surrogate in \\u escape"));
                                 }
                                 self.pos += 2;
@@ -210,7 +228,8 @@ impl<'a> JsonParser<'a> {
                             } else {
                                 hi as u32
                             };
-                            let ch = char::from_u32(code).ok_or_else(|| self.err("invalid unicode code point"))?;
+                            let ch = char::from_u32(code)
+                                .ok_or_else(|| self.err("invalid unicode code point"))?;
                             out.push(ch);
                         }
                         _ => return Err(self.err("invalid escape sequence")),
@@ -223,7 +242,10 @@ impl<'a> JsonParser<'a> {
                     let start = self.pos - 1;
                     let s = std::str::from_utf8(&self.bytes[start..])
                         .map_err(|_| self.err("invalid UTF-8 in string"))?;
-                    let ch = s.chars().next().ok_or_else(|| self.err("invalid UTF-8 in string"))?;
+                    let ch = s
+                        .chars()
+                        .next()
+                        .ok_or_else(|| self.err("invalid UTF-8 in string"))?;
                     out.push(ch);
                     self.pos = start + ch.len_utf8();
                 }
@@ -274,9 +296,12 @@ impl<'a> JsonParser<'a> {
                 self.pos += 1;
             }
         }
-        let text = std::str::from_utf8(&self.bytes[start..self.pos]).map_err(|_| self.err("invalid number"))?;
+        let text = std::str::from_utf8(&self.bytes[start..self.pos])
+            .map_err(|_| self.err("invalid number"))?;
         if is_float {
-            let f: f64 = text.parse().map_err(|_| self.err("invalid floating point number"))?;
+            let f: f64 = text
+                .parse()
+                .map_err(|_| self.err("invalid floating point number"))?;
             if !f.is_finite() {
                 return Err(self.err("number is out of range for a float"));
             }
@@ -313,9 +338,14 @@ fn escape_json_string(s: &str, out: &mut String) {
 }
 
 pub fn parse_json(rt: &Runtime, text: &str) -> ExecResult<Value> {
-    let mut p = JsonParser { bytes: text.as_bytes(), pos: 0 };
+    let mut p = JsonParser {
+        bytes: text.as_bytes(),
+        pos: 0,
+    };
     p.skip_ws();
-    let v = p.parse_value(0).map_err(|e| rt.fail(format!("json.parse(): {}", e)))?;
+    let v = p
+        .parse_value(0)
+        .map_err(|e| rt.fail(format!("json.parse(): {}", e)))?;
     p.skip_ws();
     if p.pos != p.bytes.len() {
         return Err(rt.fail(format!("json.parse(): trailing data at byte {}", p.pos)));
@@ -332,9 +362,18 @@ fn push_indent(out: &mut String, indent: Option<usize>, level: usize) {
     }
 }
 
-fn stringify_value(rt: &Runtime, v: &Value, indent: Option<usize>, level: usize, depth: usize, out: &mut String) -> ExecResult<()> {
+fn stringify_value(
+    rt: &Runtime,
+    v: &Value,
+    indent: Option<usize>,
+    level: usize,
+    depth: usize,
+    out: &mut String,
+) -> ExecResult<()> {
     if depth > MAX_DEPTH {
-        return Err(rt.fail("json.stringify(): value is too deeply nested or contains a cycle (limit 128)"));
+        return Err(
+            rt.fail("json.stringify(): value is too deeply nested or contains a cycle (limit 128)")
+        );
     }
     match v {
         Value::Null => out.push_str("null"),
@@ -349,7 +388,9 @@ fn stringify_value(rt: &Runtime, v: &Value, indent: Option<usize>, level: usize,
         }
         Value::Float(f) => {
             if !f.is_finite() {
-                return Err(rt.fail("json.stringify(): NaN and Infinity are not valid JSON numbers"));
+                return Err(
+                    rt.fail("json.stringify(): NaN and Infinity are not valid JSON numbers")
+                );
             }
             use std::fmt::Write as _;
             let _ = write!(out, "{}", f);

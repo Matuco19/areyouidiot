@@ -1,13 +1,12 @@
 //! entropy-seeded xoshiro256++ and a deterministic SplitMix64 stream for seeded calls
+use super::helpers::{arity, want_float, want_int, NativeEntry};
+use crate::runtime::{ExecResult, Runtime};
+use crate::value::*;
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicU64, Ordering as AtomicOrdering};
 use std::time::{SystemTime, UNIX_EPOCH};
-use crate::value::*;
-use crate::runtime::{Runtime, ExecResult};
-use super::helpers::{arity, want_float, want_int, NativeEntry};
 
 pub(super) const FUNCTIONS: &[NativeEntry] = &[("random", builtin_random)];
-
 
 /// xoshiro256++ state
 struct Rng {
@@ -195,12 +194,7 @@ fn random_int(rt: &Runtime, lo: i64, hi: i64, seeded: Option<u64>) -> ExecResult
     Ok(Value::Int(value as i64))
 }
 
-fn random_float(
-    rt: &Runtime,
-    lo: f64,
-    hi: f64,
-    seeded: Option<u64>,
-) -> ExecResult<Value> {
+fn random_float(rt: &Runtime, lo: f64, hi: f64, seeded: Option<u64>) -> ExecResult<Value> {
     if !lo.is_finite() || !hi.is_finite() {
         return Err(rt.fail("random() float bounds must be finite"));
     }

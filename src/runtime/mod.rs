@@ -1,19 +1,19 @@
-use crate::ast::{BinOp, Stmt, StmtKind, MatchArmBody};
+use crate::ast::{BinOp, MatchArmBody, Stmt, StmtKind};
+use crate::builtin;
 use crate::value::{Env, Module, Value};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::env;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use crate::builtin;
 
-mod object;
 mod call;
-mod fast;
-mod ops;
 mod expr;
-mod stmt;
+mod fast;
 mod imports;
+mod object;
+mod ops;
+mod stmt;
 
 pub enum Signal {
     Error(Value),
@@ -38,7 +38,9 @@ pub struct ErrorLocation {
 }
 
 pub fn source_lines(src: &str) -> Vec<String> {
-    src.split('\n').map(|l| l.strip_suffix('\r').unwrap_or(l).to_string()).collect()
+    src.split('\n')
+        .map(|l| l.strip_suffix('\r').unwrap_or(l).to_string())
+        .collect()
 }
 
 pub struct Runtime {
@@ -62,12 +64,18 @@ pub struct Runtime {
 impl Runtime {
     pub fn set_source(&mut self, name: &str, src: &str) {
         self.source_stack.clear();
-        self.source_stack.push(Rc::new(SourceInfo { name: name.to_string(), lines: source_lines(src) }));
+        self.source_stack.push(Rc::new(SourceInfo {
+            name: name.to_string(),
+            lines: source_lines(src),
+        }));
         self.last_error.replace(None);
     }
 
     pub fn push_source(&mut self, name: &str, src: &str) {
-        self.source_stack.push(Rc::new(SourceInfo { name: name.to_string(), lines: source_lines(src) }));
+        self.source_stack.push(Rc::new(SourceInfo {
+            name: name.to_string(),
+            lines: source_lines(src),
+        }));
     }
 
     pub fn pop_source(&mut self) {
@@ -114,7 +122,11 @@ impl Runtime {
         } else {
             *self.last_error.borrow_mut() = None;
         }
-        let prefix = if line > 0 { format!("line {}: ", line) } else { String::new() };
+        let prefix = if line > 0 {
+            format!("line {}: ", line)
+        } else {
+            String::new()
+        };
         Signal::Error(Value::str(format!("{}{}", prefix, msg.as_ref())))
     }
 
@@ -129,8 +141,14 @@ impl Runtime {
         let cwd = env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
         let base_dir = match script_path {
             Some(p) => {
-                let abs = if p.is_absolute() { p.to_path_buf() } else { cwd.join(p) };
-                abs.parent().map(|x| x.to_path_buf()).unwrap_or_else(|| cwd.clone())
+                let abs = if p.is_absolute() {
+                    p.to_path_buf()
+                } else {
+                    cwd.join(p)
+                };
+                abs.parent()
+                    .map(|x| x.to_path_buf())
+                    .unwrap_or_else(|| cwd.clone())
             }
             None => cwd,
         };
@@ -210,5 +228,4 @@ impl Runtime {
             }
         }
     }
-    
 }

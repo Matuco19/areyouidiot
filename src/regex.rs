@@ -129,14 +129,27 @@ impl CharClass {
 #[derive(Clone, Debug)]
 enum Node {
     Empty,
-    Char { c: char, case_insensitive: bool },
-    Any { dot_all: bool },
+    Char {
+        c: char,
+        case_insensitive: bool,
+    },
+    Any {
+        dot_all: bool,
+    },
     Class(CharClass),
     Anchor(Anchor),
     Concat(Vec<Node>),
     Alt(Vec<Node>),
-    Group { index: Option<usize>, node: Box<Node> },
-    Repeat { node: Box<Node>, min: u32, max: Option<u32>, lazy: bool },
+    Group {
+        index: Option<usize>,
+        node: Box<Node>,
+    },
+    Repeat {
+        node: Box<Node>,
+        min: u32,
+        max: Option<u32>,
+        lazy: bool,
+    },
 }
 
 #[derive(Clone, Debug)]

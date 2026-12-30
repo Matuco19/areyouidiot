@@ -1,22 +1,22 @@
-mod fast_hash;
-mod sym;
-mod bigint;
 mod ast;
-mod lexer;
-mod parser;
-mod value;
-mod fastvm;
-mod runtime;
+mod bigint;
 mod builtin;
+mod fast_hash;
+mod fastvm;
 mod format;
 mod json;
+mod lexer;
+mod parser;
 mod regex;
+mod runtime;
+mod sym;
+mod value;
 
 use std::env;
-use std::io::{self, Read, IsTerminal, Write};
-use std::process;
 use std::fs;
+use std::io::{self, IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
+use std::process;
 
 use parser::{parse_program_all, ParseError};
 use runtime::{Runtime, Signal};
@@ -73,19 +73,28 @@ fn source_line_text<'a>(src: &'a str, line: usize) -> Option<&'a str> {
     if line == 0 {
         return None;
     }
-    src.split('\n').map(|l| l.strip_suffix('\r').unwrap_or(l)).nth(line - 1)
+    src.split('\n')
+        .map(|l| l.strip_suffix('\r').unwrap_or(l))
+        .nth(line - 1)
 }
 
 fn format_syntax_errors(src_name: &str, src: &str, errors: &[ParseError]) -> String {
     let mut out = String::new();
     for e in errors {
-        out.push_str(&format!("{}:{}:{}: syntax error: {}\n", src_name, e.line, e.col, e.msg));
+        out.push_str(&format!(
+            "{}:{}:{}: syntax error: {}\n",
+            src_name, e.line, e.col, e.msg
+        ));
         if let Some(text) = source_line_text(src, e.line) {
             let num = e.line.to_string();
             let pad = " ".repeat(num.len());
             out.push_str(&format!("{} |\n", pad));
             out.push_str(&format!("{} | {}\n", num, text));
-            out.push_str(&format!("{} | {}^\n", pad, " ".repeat(e.col.saturating_sub(1))));
+            out.push_str(&format!(
+                "{} | {}^\n",
+                pad,
+                " ".repeat(e.col.saturating_sub(1))
+            ));
         }
     }
     let n = errors.len();
@@ -129,7 +138,16 @@ fn load_into_repl(rt: &mut Runtime, path: &str) {
         }
     };
     rt.set_source(path, &src);
-    let base = if p.is_absolute() { p.parent().map(|x| x.to_path_buf()) } else { env::current_dir().ok().map(|cwd| cwd.join(&p).parent().map(|x| x.to_path_buf()).unwrap_or(cwd)) };
+    let base = if p.is_absolute() {
+        p.parent().map(|x| x.to_path_buf())
+    } else {
+        env::current_dir().ok().map(|cwd| {
+            cwd.join(&p)
+                .parent()
+                .map(|x| x.to_path_buf())
+                .unwrap_or(cwd)
+        })
+    };
     let saved_len = rt.dir_stack.len();
     if let Some(base) = base {
         rt.dir_stack.push(base);
@@ -181,7 +199,10 @@ fn repl_command(rt: &mut Runtime, line: &str) -> bool {
 fn run_repl(rt: &mut Runtime) -> i32 {
     let interactive = io::stdin().is_terminal();
     if interactive {
-        println!("areyouidiot {} - type :help for commands, :quit to exit", VERSION);
+        println!(
+            "areyouidiot {} - type :help for commands, :quit to exit",
+            VERSION
+        );
     }
     let mut buffer = String::new();
     let stdin = io::stdin();
@@ -236,8 +257,7 @@ fn run_repl(rt: &mut Runtime) -> i32 {
                     report_runtime_error(rt, sig);
                 }
             }
-            Err(errors) if errors[0].incomplete => {
-            }
+            Err(errors) if errors[0].incomplete => {}
             Err(errors) => {
                 eprint!("{}", format_syntax_errors("<repl>", &buffer, &errors));
                 buffer.clear();
@@ -247,7 +267,6 @@ fn run_repl(rt: &mut Runtime) -> i32 {
     let _ = io::stdout().flush();
     0
 }
-
 
 fn real_main() -> i32 {
     let args: Vec<String> = env::args().skip(1).collect();
@@ -290,7 +309,7 @@ fn real_main() -> i32 {
             }
         }
     }
-    
+
     match file {
         None => {
             let stdin_is_tty = io::stdin().is_terminal();
@@ -338,7 +357,6 @@ fn real_main() -> i32 {
             }
         }
     }
-
 }
 
 fn main() {

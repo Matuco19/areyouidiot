@@ -1,5 +1,5 @@
-use crate::sym::Sym;
 use crate::fast_hash::{FxBuildHasher, FxHashMap, FxHasher};
+use crate::sym::Sym;
 use std::hash::Hasher;
 
 #[test]

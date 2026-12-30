@@ -1,12 +1,11 @@
-use crate::value::*;
-use crate::sym::Sym;
 use crate::runtime::{ExecResult, Runtime};
+use crate::sym::Sym;
+use crate::value::*;
 use std::rc::Rc;
 
 pub(super) type NativeEntry = (&'static str, NativeImpl);
 
 pub(super) const MAX_COLLECTION: usize = 100_000_000; // i will see another approach to dont insert hardcoded opinionated limit
-
 
 pub(super) fn nf(name: &'static str, func: NativeImpl) -> Value {
     Value::NativeFn { name, func }
@@ -27,19 +26,36 @@ pub(super) fn define_functions(env: &Env, items: &[NativeEntry]) {
 pub(super) fn want_int(rt: &Runtime, v: &Value, what: &str) -> ExecResult<i64> {
     match v {
         Value::Int(i) => Ok(*i),
-        Value::Big(b) => b.to_i64().ok_or_else(|| rt.fail(format!("{} is too large for an int", what))),
-        other => Err(rt.fail(format!("{} must be an integer, got '{}'", what, other.type_name()))),
+        Value::Big(b) => b
+            .to_i64()
+            .ok_or_else(|| rt.fail(format!("{} is too large for an int", what))),
+        other => Err(rt.fail(format!(
+            "{} must be an integer, got '{}'",
+            what,
+            other.type_name()
+        ))),
     }
 }
 
-pub(super) fn arity(rt: &Runtime, name: &str, args: &[Value], min: usize, max: usize) -> ExecResult<()> {
+pub(super) fn arity(
+    rt: &Runtime,
+    name: &str,
+    args: &[Value],
+    min: usize,
+    max: usize,
+) -> ExecResult<()> {
     if args.len() < min || args.len() > max {
         let expect = if min == max {
             format!("{}", min)
         } else {
             format!("{} to {}", min, max)
         };
-        Err(rt.fail(format!("{}() takes {} argument(s), got {}", name, expect, args.len())))
+        Err(rt.fail(format!(
+            "{}() takes {} argument(s), got {}",
+            name,
+            expect,
+            args.len()
+        )))
     } else {
         Ok(())
     }
@@ -47,7 +63,12 @@ pub(super) fn arity(rt: &Runtime, name: &str, args: &[Value], min: usize, max: u
 
 pub(super) fn exact(rt: &Runtime, name: &str, args: &[Value], n: usize) -> ExecResult<()> {
     if args.len() != n {
-        Err(rt.fail(format!("{}() takes exactly {} argument(s), got {}", name, n, args.len())))
+        Err(rt.fail(format!(
+            "{}() takes exactly {} argument(s), got {}",
+            name,
+            n,
+            args.len()
+        )))
     } else {
         Ok(())
     }
@@ -56,7 +77,11 @@ pub(super) fn exact(rt: &Runtime, name: &str, args: &[Value], n: usize) -> ExecR
 pub(super) fn want_str(rt: &Runtime, v: &Value, what: &str) -> ExecResult<Rc<str>> {
     match v {
         Value::Str(s) => Ok(s.clone()),
-        other => Err(rt.fail(format!("{} must be a string, got '{}'", what, other.type_name()))),
+        other => Err(rt.fail(format!(
+            "{} must be a string, got '{}'",
+            what,
+            other.type_name()
+        ))),
     }
 }
 
@@ -87,6 +112,10 @@ pub(super) fn want_float(rt: &Runtime, v: &Value, what: &str) -> ExecResult<f64>
         Value::Float(f) => Ok(*f),
         Value::Int(i) => Ok(*i as f64),
         Value::Big(b) => Ok(b.to_f64()),
-        other => Err(rt.fail(format!("{} must be a number, got '{}'", what, other.type_name()))),
+        other => Err(rt.fail(format!(
+            "{} must be a number, got '{}'",
+            what,
+            other.type_name()
+        ))),
     }
 }

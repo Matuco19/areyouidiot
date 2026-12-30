@@ -1,9 +1,11 @@
-use super::super::helpers::{NativeEntry, set_functions, exact, want_float, arity, float_to_i64, collect_iterable, want_int};
-use crate::runtime::{Runtime, ExecResult};
-use crate::value::*;
-use std::rc::Rc;
-use std::cmp::Ordering;
+use super::super::helpers::{
+    arity, collect_iterable, exact, float_to_i64, set_functions, want_float, want_int, NativeEntry,
+};
 use crate::bigint::BigInt;
+use crate::runtime::{ExecResult, Runtime};
+use crate::value::*;
+use std::cmp::Ordering;
+use std::rc::Rc;
 
 pub(super) fn build(_rt: &Runtime) -> Rc<Module> {
     let m = Module::new("math");
@@ -98,19 +100,27 @@ fn math_log2(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
 
 fn math_pow(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     exact(rt, "math.pow", &args, 2)?;
-    Ok(Value::Float(want_float(rt, &args[0], "math.pow")?.powf(want_float(rt, &args[1], "math.pow")?)))
+    Ok(Value::Float(
+        want_float(rt, &args[0], "math.pow")?.powf(want_float(rt, &args[1], "math.pow")?),
+    ))
 }
 fn math_atan2(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     exact(rt, "math.atan2", &args, 2)?;
-    Ok(Value::Float(want_float(rt, &args[0], "math.atan2")?.atan2(want_float(rt, &args[1], "math.atan2")?)))
+    Ok(Value::Float(
+        want_float(rt, &args[0], "math.atan2")?.atan2(want_float(rt, &args[1], "math.atan2")?),
+    ))
 }
 fn math_isnan(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     exact(rt, "math.isnan", &args, 1)?;
-    Ok(Value::Bool(want_float(rt, &args[0], "math.isnan")?.is_nan()))
+    Ok(Value::Bool(
+        want_float(rt, &args[0], "math.isnan")?.is_nan(),
+    ))
 }
 fn math_isinf(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     exact(rt, "math.isinf", &args, 1)?;
-    Ok(Value::Bool(want_float(rt, &args[0], "math.isinf")?.is_infinite()))
+    Ok(Value::Bool(
+        want_float(rt, &args[0], "math.isinf")?.is_infinite(),
+    ))
 }
 
 fn math_floor(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
@@ -135,11 +145,7 @@ fn numeric_items(rt: &Runtime, values: &[Value], name: &str) -> ExecResult<Vec<V
     let mut out = Vec::with_capacity(values.len());
     for v in values {
         if !matches!(v, Value::Int(_) | Value::Float(_) | Value::Big(_)) {
-            return Err(rt.fail(format!(
-                "{} expects numbers, got '{}'",
-                name,
-                v.type_name()
-            )));
+            return Err(rt.fail(format!("{} expects numbers, got '{}'", name, v.type_name())));
         }
         out.push(v.clone());
     }
@@ -269,9 +275,9 @@ fn math_lcm(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
             return Ok(Value::Int(0));
         }
         let g = gcd_u128(acc, abs);
-        acc = (acc / g).checked_mul(abs).ok_or_else(|| {
-            rt.fail("math.lcm result is too large (overflow)")
-        })?;
+        acc = (acc / g)
+            .checked_mul(abs)
+            .ok_or_else(|| rt.fail("math.lcm result is too large (overflow)"))?;
         seen = true;
     }
     if !seen {

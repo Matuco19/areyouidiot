@@ -42,5 +42,8 @@ fn match_expression_supports_type_literal_and_wildcard_patterns() {
 
 #[test]
 fn bigint_and_float_values_are_evaluated() {
-    common::assert_stdout("print(1.5 + 2.5, 999999999999999999999n + 1)\n", "4.0 1000000000000000000000\n");
+    common::assert_stdout(
+        "print(1.5 + 2.5, 999999999999999999999n + 1)\n",
+        "4.0 1000000000000000000000\n",
+    );
 }

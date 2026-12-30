@@ -1,5 +1,5 @@
 use crate::bigint::BigInt;
-use crate::value::{Value, format_float};
+use crate::value::{format_float, Value};
 
 const MAX_FORMAT_SIZE: usize = 1_000_000;
 
@@ -56,7 +56,9 @@ impl FormatSpec {
         }
         let pad = width - len;
         let zero = self.zero && self.align.is_none();
-        let align = self.align.unwrap_or(if zero { Align::Right } else { Align::Left });
+        let align = self
+            .align
+            .unwrap_or(if zero { Align::Right } else { Align::Left });
         let fill = if zero { '0' } else { self.fill.unwrap_or(' ') };
         let filled = |n: usize| -> String { std::iter::repeat(fill).take(n).collect() };
         match align {
@@ -96,8 +98,17 @@ impl FormatSpec {
         s
     }
 
-    fn assemble(&self, sign: &str, prefix: &str, body: &str, group_step: usize, allow_zero: bool) -> String {
-        let int_end = body.find(|c: char| !c.is_ascii_digit()).unwrap_or(body.len());
+    fn assemble(
+        &self,
+        sign: &str,
+        prefix: &str,
+        body: &str,
+        group_step: usize,
+        allow_zero: bool,
+    ) -> String {
+        let int_end = body
+            .find(|c: char| !c.is_ascii_digit())
+            .unwrap_or(body.len());
         let (int_part, rest) = body.split_at(int_end);
         let grouped_int = if group_step > 0 && int_part.len() > group_step {
             group_digits(int_part, group_step, self.grouping.unwrap_or(','))
@@ -181,15 +192,13 @@ impl FormatSpec {
                     0.0
                 }
             }
-            _ => value
-                .as_f64()
-                .ok_or_else(|| {
-                    format!(
-                        "format code '{}' requires a number, got '{}'",
-                        self.ty.unwrap_or('f'),
-                        value.type_name()
-                    )
-                })?,
+            _ => value.as_f64().ok_or_else(|| {
+                format!(
+                    "format code '{}' requires a number, got '{}'",
+                    self.ty.unwrap_or('f'),
+                    value.type_name()
+                )
+            })?,
         };
         let ty = self.ty;
         let upper = matches!(ty, Some('F' | 'E' | 'G'));
@@ -206,12 +215,20 @@ impl FormatSpec {
                 "inf"
             };
             let negative = f.is_infinite() && f.is_sign_negative();
-            let sign = if negative { "-".to_string() } else { self.sign_prefix() };
+            let sign = if negative {
+                "-".to_string()
+            } else {
+                self.sign_prefix()
+            };
             return Ok(self.assemble(&sign, "", text, 0, false));
         }
         let negative = f.is_sign_negative();
         let mag = f.abs();
-        let sign = if negative { "-".to_string() } else { self.sign_prefix() };
+        let sign = if negative {
+            "-".to_string()
+        } else {
+            self.sign_prefix()
+        };
         let body = match ty {
             None => match self.precision {
                 Some(p) => self.fixed(mag, p),
@@ -283,12 +300,18 @@ impl FormatSpec {
             ('b', true) => "0b",
             _ => "",
         };
-        let sign = if negative { "-".to_string() } else { self.sign_prefix() };
+        let sign = if negative {
+            "-".to_string()
+        } else {
+            self.sign_prefix()
+        };
         let group_step = match self.grouping {
             None => 0,
             Some(_) if base == 10 => 3,
             Some('_') => 4,
-            Some(_) => return Err("',' grouping is not allowed for non-decimal integer formats".into()),
+            Some(_) => {
+                return Err("',' grouping is not allowed for non-decimal integer formats".into())
+            }
         };
         Ok(self.assemble(&sign, prefix, &digits, group_step, true))
     }
@@ -363,12 +386,17 @@ impl FormatSpec {
         let width_start = i;
         let mut width = 0usize;
         while i < chars.len() && chars[i].is_ascii_digit() {
-            width = width.saturating_mul(10).saturating_add((chars[i] as u8 - b'0') as usize);
+            width = width
+                .saturating_mul(10)
+                .saturating_add((chars[i] as u8 - b'0') as usize);
             i += 1;
         }
         if i > width_start {
             if width > MAX_FORMAT_SIZE {
-                return Err(format!("format width is too large (limit {})", MAX_FORMAT_SIZE));
+                return Err(format!(
+                    "format width is too large (limit {})",
+                    MAX_FORMAT_SIZE
+                ));
             }
             spec.width = Some(width);
         }
@@ -381,14 +409,19 @@ impl FormatSpec {
             let prec_start = i;
             let mut prec = 0usize;
             while i < chars.len() && chars[i].is_ascii_digit() {
-                prec = prec.saturating_mul(10).saturating_add((chars[i] as u8 - b'0') as usize);
+                prec = prec
+                    .saturating_mul(10)
+                    .saturating_add((chars[i] as u8 - b'0') as usize);
                 i += 1;
             }
             if i == prec_start {
                 return Err("precision expected after '.'".into());
             }
             if prec > MAX_FORMAT_SIZE {
-                return Err(format!("format precision is too large (limit {})", MAX_FORMAT_SIZE));
+                return Err(format!(
+                    "format precision is too large (limit {})",
+                    MAX_FORMAT_SIZE
+                ));
             }
             spec.precision = Some(prec);
         }
@@ -397,7 +430,10 @@ impl FormatSpec {
                 return Err(format!("unexpected '{}'", chars[i]));
             }
             let t = chars[i];
-            if !matches!(t, 'f' | 'F' | 'e' | 'E' | 'g' | 'G' | 'd' | 'x' | 'X' | 'o' | 'b' | 's' | '%') {
+            if !matches!(
+                t,
+                'f' | 'F' | 'e' | 'E' | 'g' | 'G' | 'd' | 'x' | 'X' | 'o' | 'b' | 's' | '%'
+            ) {
                 return Err(format!("unknown format code '{}'", t));
             }
             spec.ty = Some(t);
@@ -406,7 +442,6 @@ impl FormatSpec {
         debug_assert_eq!(i, chars.len());
         Ok(spec)
     }
-
 }
 
 fn align_of(c: char) -> Option<Align> {

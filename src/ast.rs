@@ -1,8 +1,8 @@
 //! ast
 use crate::bigint::BigInt;
-use std::rc::Rc;
 use crate::sym::Sym;
 use std::collections::HashMap;
+use std::rc::Rc;
 
 pub const NO_PARAM_SLOT: u16 = u16::MAX;
 
@@ -121,7 +121,6 @@ pub enum LogOp {
     Or,
 }
 
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CmpOp {
     Eq,
@@ -202,7 +201,10 @@ pub struct Expr {
 pub enum ExprKind {
     Literal(Literal),
     Str(Vec<StrPart>),
-    Ident { name: Sym, slot: u16 },
+    Ident {
+        name: Sym,
+        slot: u16,
+    },
     Array(Vec<Expr>),
     Dict(Vec<(Expr, Expr)>),
     Unary(UnOp, Box<Expr>),
@@ -217,11 +219,25 @@ pub enum ExprKind {
     },
     /// `_` placeholder in a call argument list
     Placeholder,
-    Attr { object: Box<Expr>, name: String },
-    Index { object: Box<Expr>, index: Box<Expr> },
-    Slice { object: Box<Expr>, start: Option<Box<Expr>>, stop: Option<Box<Expr>>, step: Option<Box<Expr>> },
+    Attr {
+        object: Box<Expr>,
+        name: String,
+    },
+    Index {
+        object: Box<Expr>,
+        index: Box<Expr>,
+    },
+    Slice {
+        object: Box<Expr>,
+        start: Option<Box<Expr>>,
+        stop: Option<Box<Expr>>,
+        step: Option<Box<Expr>>,
+    },
     Lambda(Rc<FunctionDef>),
-    MatchTest { subject: Box<Expr>, pattern: Pattern },
+    MatchTest {
+        subject: Box<Expr>,
+        pattern: Pattern,
+    },
     Match {
         subject: Box<Expr>,
         arms: Vec<MatchArm>,

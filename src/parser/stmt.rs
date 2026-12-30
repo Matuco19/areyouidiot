@@ -1,9 +1,9 @@
+use super::expr::expr_into_target;
 use super::{ParseError, Parser};
 use crate::ast::*;
 use crate::lexer::TokenKind;
 use crate::sym::Sym;
 use std::rc::Rc;
-use super::expr::expr_into_target;
 
 impl Parser {
     pub(super) fn parse_type(&mut self) -> Result<TypeAnn, ParseError> {
@@ -17,7 +17,12 @@ impl Parser {
                 self.bump();
                 "fn".to_string()
             }
-            _ => return Err(self.err_here(format!("expected type name, found {}", self.describe_here()))),
+            _ => {
+                return Err(self.err_here(format!(
+                    "expected type name, found {}",
+                    self.describe_here()
+                )))
+            }
         };
         while self.eat(&TokenKind::Dot) {
             name.push('.');
@@ -25,7 +30,7 @@ impl Parser {
         }
         Ok(TypeAnn::parse(&name))
     }
-    
+
     pub(super) fn parse_params(&mut self) -> Result<Vec<Param>, ParseError> {
         self.expect(&TokenKind::LParen, "'(' before parameters")?;
         self.group_depth += 1;
@@ -59,7 +64,12 @@ impl Parser {
             } else {
                 None
             };
-            params.push(Param { name, ty, default, variadic });
+            params.push(Param {
+                name,
+                ty,
+                default,
+                variadic,
+            });
             if variadic {
                 variadic_seen = true;
             }
@@ -154,9 +164,12 @@ impl Parser {
         if self.eat(&TokenKind::As) {
             alias = Some(self.expect_ident("alias after 'as'")?);
         }
-        Ok(Stmt { kind: StmtKind::Import { path, alias }, line })
+        Ok(Stmt {
+            kind: StmtKind::Import { path, alias },
+            line,
+        })
     }
-    
+
     pub(super) fn parse_cond_bracket(&mut self) -> Result<Expr, ParseError> {
         self.expect(&TokenKind::LBracket, "'[' before condition")?;
         self.group_depth += 1;
@@ -169,10 +182,7 @@ impl Parser {
     }
 
     pub(super) fn skip_clause_junk(&mut self) {
-        while matches!(
-            self.peek_kind(),
-            TokenKind::Newline | TokenKind::Comma
-        ) {
+        while matches!(self.peek_kind(), TokenKind::Newline | TokenKind::Comma) {
             self.bump();
         }
     }
@@ -228,7 +238,9 @@ impl Parser {
         let line = self.line();
         match self.peek_kind() {
             TokenKind::Import => self.parse_import(line),
-            TokenKind::Fn if matches!(self.peek_kind_at(1), TokenKind::Colon) => self.parse_fn_decl(line),
+            TokenKind::Fn if matches!(self.peek_kind_at(1), TokenKind::Colon) => {
+                self.parse_fn_decl(line)
+            }
             TokenKind::Class => self.parse_class(line),
             TokenKind::If => self.parse_if_stmt(line),
             TokenKind::Unless => self.parse_unless_stmt(line),
@@ -245,19 +257,30 @@ impl Parser {
                 } else {
                     Some(self.parse_expr()?)
                 };
-                Ok(Stmt { kind: StmtKind::Return(value, line), line })
+                Ok(Stmt {
+                    kind: StmtKind::Return(value, line),
+                    line,
+                })
             }
             TokenKind::Break => {
                 self.bump();
-                Ok(Stmt { kind: StmtKind::Break(line), line })
+                Ok(Stmt {
+                    kind: StmtKind::Break(line),
+                    line,
+                })
             }
             TokenKind::Continue => {
                 self.bump();
-                Ok(Stmt { kind: StmtKind::Continue(line), line })
+                Ok(Stmt {
+                    kind: StmtKind::Continue(line),
+                    line,
+                })
             }
-            TokenKind::Else | TokenKind::Elif | TokenKind::Catch | TokenKind::Finally => {
-                Err(self.err_here(format!("unexpected {} without a matching statement", self.describe_here())))
-            }
+            TokenKind::Else | TokenKind::Elif | TokenKind::Catch | TokenKind::Finally => Err(self
+                .err_here(format!(
+                    "unexpected {} without a matching statement",
+                    self.describe_here()
+                ))),
             _ => self.parse_assign_or_expr(line),
         }
     }
@@ -272,7 +295,10 @@ impl Parser {
             }
             if self.at_end() {
                 let e = self.err_here("expected ']' to close block");
-                let already = self.errors.last().map_or(false, |l| l.incomplete && l.line == e.line);
+                let already = self
+                    .errors
+                    .last()
+                    .map_or(false, |l| l.incomplete && l.line == e.line);
                 if already {
                     return Ok(stmts);
                 }
@@ -339,12 +365,20 @@ impl Parser {
 
     pub(super) fn parse_fn_decl(&mut self, line: usize) -> Result<Stmt, ParseError> {
         self.bump();
-        self.expect(&TokenKind::Colon, "':' after 'fn' in a function declaration")?;
+        self.expect(
+            &TokenKind::Colon,
+            "':' after 'fn' in a function declaration",
+        )?;
         let name = self.expect_ident("function name")?;
         let params = self.parse_params()?;
         let (ret, body) = self.parse_fn_tail()?;
         Ok(Stmt {
-            kind: StmtKind::FnDecl(Rc::new(FunctionDef { name, params, ret, body })),
+            kind: StmtKind::FnDecl(Rc::new(FunctionDef {
+                name,
+                params,
+                ret,
+                body,
+            })),
             line,
         })
     }
@@ -366,7 +400,10 @@ impl Parser {
         };
         self.skip_newlines();
         let body = self.parse_block()?;
-        Ok(Stmt { kind: StmtKind::ClassDecl { name, parent, body }, line })
+        Ok(Stmt {
+            kind: StmtKind::ClassDecl { name, parent, body },
+            line,
+        })
     }
 
     pub(super) fn parse_if_stmt(&mut self, line: usize) -> Result<Stmt, ParseError> {
@@ -391,7 +428,10 @@ impl Parser {
                     }
                     let else_body = self.parse_block()?;
                     return Ok(Stmt {
-                        kind: StmtKind::If { branches, else_body: Some(else_body) },
+                        kind: StmtKind::If {
+                            branches,
+                            else_body: Some(else_body),
+                        },
                         line,
                     });
                 }
@@ -401,7 +441,13 @@ impl Parser {
                 }
             }
         }
-        Ok(Stmt { kind: StmtKind::If { branches, else_body: None }, line })
+        Ok(Stmt {
+            kind: StmtKind::If {
+                branches,
+                else_body: None,
+            },
+            line,
+        })
     }
 
     pub(super) fn parse_for(&mut self, line: usize) -> Result<Stmt, ParseError> {
@@ -429,7 +475,14 @@ impl Parser {
         self.expect(&TokenKind::RBracket, "']' to close for header")?;
         self.group_depth -= 1;
         let body = self.parse_block()?;
-        Ok(Stmt { kind: StmtKind::For { targets, iter, body }, line })
+        Ok(Stmt {
+            kind: StmtKind::For {
+                targets,
+                iter,
+                body,
+            },
+            line,
+        })
     }
 
     pub(super) fn parse_while(&mut self, line: usize) -> Result<Stmt, ParseError> {
@@ -440,7 +493,10 @@ impl Parser {
             self.parse_expr()?
         };
         let body = self.parse_block()?;
-        Ok(Stmt { kind: StmtKind::While { cond, body }, line })
+        Ok(Stmt {
+            kind: StmtKind::While { cond, body },
+            line,
+        })
     }
 
     pub(super) fn parse_try(&mut self, line: usize) -> Result<Stmt, ParseError> {
@@ -479,7 +535,14 @@ impl Parser {
         if catch.is_none() && finally_body.is_none() {
             return Err(self.err_at(line, "'try' needs a 'catch' or 'finally' block"));
         }
-        Ok(Stmt { kind: StmtKind::Try { body: try_body, catch, finally_body }, line })
+        Ok(Stmt {
+            kind: StmtKind::Try {
+                body: try_body,
+                catch,
+                finally_body,
+            },
+            line,
+        })
     }
 
     pub(super) fn parse_assign_or_expr(&mut self, line: usize) -> Result<Stmt, ParseError> {
@@ -513,9 +576,13 @@ impl Parser {
             }
             if ok {
                 if let Some(op) = self.parse_assign_op() {
-                    let has_types = targets.iter().any(|t| matches!(t, Target::Name { ty: Some(_), .. }));
+                    let has_types = targets
+                        .iter()
+                        .any(|t| matches!(t, Target::Name { ty: Some(_), .. }));
                     if has_types && op != AssignOp::Set {
-                        return Err(self.err_here("typed declarations cannot use compound assignment"));
+                        return Err(
+                            self.err_here("typed declarations cannot use compound assignment")
+                        );
                     }
                     if op != AssignOp::Set && targets.len() != 1 {
                         return Err(self.err_here("compound assignment needs exactly one target"));
@@ -525,7 +592,10 @@ impl Parser {
                     if op != AssignOp::Set && matches!(rhs, Rhs::List(_)) {
                         return Err(self.err_at(line, "compound assignment takes a single value"));
                     }
-                    return Ok(Stmt { kind: StmtKind::Assign { targets, op, rhs }, line });
+                    return Ok(Stmt {
+                        kind: StmtKind::Assign { targets, op, rhs },
+                        line,
+                    });
                 }
             }
             self.pos = save;
@@ -539,9 +609,19 @@ impl Parser {
                 return Err(self.err_at(line, "typed declarations cannot use compound assignment"));
             }
             let rhs = self.parse_rhs(false)?;
-            Ok(Stmt { kind: StmtKind::Assign { targets: vec![target], op, rhs }, line: first_line })
+            Ok(Stmt {
+                kind: StmtKind::Assign {
+                    targets: vec![target],
+                    op,
+                    rhs,
+                },
+                line: first_line,
+            })
         } else {
-            Ok(Stmt { kind: StmtKind::Expr(first), line })
+            Ok(Stmt {
+                kind: StmtKind::Expr(first),
+                line,
+            })
         }
     }
 
@@ -597,12 +677,22 @@ impl Parser {
                 self.parse_block()?
             };
             return Ok(Stmt {
-                kind: StmtKind::Unless { cond, body, else_body: Some(else_body) },
+                kind: StmtKind::Unless {
+                    cond,
+                    body,
+                    else_body: Some(else_body),
+                },
                 line,
             });
         }
         self.pos = save;
-        Ok(Stmt { kind: StmtKind::Unless { cond, body, else_body: None }, line })
+        Ok(Stmt {
+            kind: StmtKind::Unless {
+                cond,
+                body,
+                else_body: None,
+            },
+            line,
+        })
     }
-
 }

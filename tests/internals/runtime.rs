@@ -1,9 +1,9 @@
-use crate::runtime::{Runtime, Signal};
+use crate::bigint::BigInt;
 use crate::parser::parse_program_all;
-use std::path::Path;
+use crate::runtime::{Runtime, Signal};
 use crate::sym::Sym;
 use crate::value::Value;
-use crate::bigint::BigInt;
+use std::path::Path;
 
 #[test]
 fn runtime_executes_parsed_ast_and_keeps_error_locations() {
@@ -12,13 +12,21 @@ fn runtime_executes_parsed_ast_and_keeps_error_locations() {
     let mut runtime = Runtime::new(Vec::new(), Some(Path::new("internal.ayi")));
     runtime.set_source("internal.ayi", source);
     assert!(runtime.exec_program(&statements).is_ok());
-    assert!(matches!(runtime.globals.get(Sym::new("answer")), Some(Value::Int(42))));
+    assert!(matches!(
+        runtime.globals.get(Sym::new("answer")),
+        Some(Value::Int(42))
+    ));
 
     let source = "missing_name\n";
     let statements = parse_program_all(source, 1).unwrap();
     runtime.set_source("failure.ayi", source);
-    assert!(matches!(runtime.exec_program(&statements), Err(Signal::Error(_))));
-    let location = runtime.last_error().expect("runtime failure should retain location");
+    assert!(matches!(
+        runtime.exec_program(&statements),
+        Err(Signal::Error(_))
+    ));
+    let location = runtime
+        .last_error()
+        .expect("runtime failure should retain location");
     assert_eq!(location.file, "failure.ayi");
     assert_eq!(location.line, 1);
     assert_eq!(location.source_line, "missing_name");
@@ -26,7 +34,10 @@ fn runtime_executes_parsed_ast_and_keeps_error_locations() {
 
 #[test]
 fn source_line_splitting_handles_crlf_and_empty_final_lines() {
-    assert_eq!(crate::runtime::source_lines("first\r\nsecond\n"), vec!["first", "second", ""]);
+    assert_eq!(
+        crate::runtime::source_lines("first\r\nsecond\n"),
+        vec!["first", "second", ""]
+    );
 }
 
 #[test]
@@ -35,7 +46,10 @@ fn typed_bindings_reject_incompatible_updates() {
     let source = "value:i64 = 4\nvalue = \"wrong\"\n";
     runtime.set_source("typed.ayi", source);
     let statements = parse_program_all(source, 1).unwrap();
-    assert!(matches!(runtime.exec_program(&statements), Err(Signal::Error(_))));
+    assert!(matches!(
+        runtime.exec_program(&statements),
+        Err(Signal::Error(_))
+    ));
     assert!(runtime.last_error().is_some());
 }
 

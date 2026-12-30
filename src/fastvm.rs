@@ -15,13 +15,29 @@ pub enum Op {
     Unary(UnOp),
     Binary(BinOp),
     Compare(CmpOp),
-    BinarySlotInt { slot: u16, imm: i64, op: BinOp },
-    CompareSlotInt { slot: u16, imm: i64, op: CmpOp },
-    JumpIfFalseSlotInt { slot: u16, imm: i64, op: CmpOp, target: usize },
+    BinarySlotInt {
+        slot: u16,
+        imm: i64,
+        op: BinOp,
+    },
+    CompareSlotInt {
+        slot: u16,
+        imm: i64,
+        op: CmpOp,
+    },
+    JumpIfFalseSlotInt {
+        slot: u16,
+        imm: i64,
+        op: CmpOp,
+        target: usize,
+    },
     ReturnParam(u16),
     StoreParam(u16),
     Call(u16),
-    CallGlobal { name: Sym, argc: u16 },
+    CallGlobal {
+        name: Sym,
+        argc: u16,
+    },
     Return,
     MatchTest(Pattern),
 }
@@ -107,7 +123,12 @@ impl Compiler {
                 self.expr(subject)?;
                 self.emit(Op::MatchTest(pattern.clone()), line);
             }
-            ExprKind::Call { callee, args, kwargs, simple } => {
+            ExprKind::Call {
+                callee,
+                args,
+                kwargs,
+                simple,
+            } => {
                 if !*simple || !kwargs.is_empty() || args.len() > u16::MAX as usize {
                     return None;
                 }
@@ -117,7 +138,10 @@ impl Compiler {
                             self.expr(a)?;
                         }
                         self.emit(
-                            Op::CallGlobal { name: *name, argc: args.len() as u16 },
+                            Op::CallGlobal {
+                                name: *name,
+                                argc: args.len() as u16,
+                            },
                             line,
                         );
                         return Some(());
@@ -168,7 +192,9 @@ impl Compiler {
                 if targets.len() != 1 {
                     return None;
                 }
-                let Target::Name { name, ty } = &targets[0] else { return None };
+                let Target::Name { name, ty } = &targets[0] else {
+                    return None;
+                };
                 if ty.is_some() {
                     return None;
                 }
@@ -194,7 +220,10 @@ impl Compiler {
                 self.emit(Op::StoreParam(slot), stmt.line as u32);
                 Some(())
             }
-            StmtKind::If { branches, else_body } => {
+            StmtKind::If {
+                branches,
+                else_body,
+            } => {
                 let mut end_jumps = Vec::new();
                 for (cond, body) in branches {
                     self.expr(cond)?;
@@ -217,7 +246,11 @@ impl Compiler {
                 }
                 Some(())
             }
-            StmtKind::Unless { cond, body, else_body } => {
+            StmtKind::Unless {
+                cond,
+                body,
+                else_body,
+            } => {
                 self.expr(cond)?;
                 let to_body = self.emit(Op::JumpIfFalse(0), cond.line as u32);
                 if let Some(else_body) = else_body {
@@ -258,9 +291,17 @@ fn fuse(ops: Vec<Ins>) -> Vec<Ins> {
                 slots[i + 3].as_ref(),
             ) {
                 (Some(a), Some(b), Some(c), Some(d)) => match (&a.op, &b.op, &c.op, &d.op) {
-                    (Op::LoadParam(slot), Op::Const(Value::Int(imm)), Op::Compare(cmp), Op::JumpIfFalse(target)) => {
-                        Some(Op::JumpIfFalseSlotInt { slot: *slot, imm: *imm, op: *cmp, target: *target })
-                    }
+                    (
+                        Op::LoadParam(slot),
+                        Op::Const(Value::Int(imm)),
+                        Op::Compare(cmp),
+                        Op::JumpIfFalse(target),
+                    ) => Some(Op::JumpIfFalseSlotInt {
+                        slot: *slot,
+                        imm: *imm,
+                        op: *cmp,
+                        target: *target,
+                    }),
                     _ => None,
                 },
                 _ => None,
@@ -277,11 +318,23 @@ fn fuse(ops: Vec<Ins>) -> Vec<Ins> {
         }
         // [LoadParam, Const(Int), Binary] / [LoadParam, Const(Int), Compare]
         if i + 2 < old_len {
-            let fused = match (slots[i].as_ref(), slots[i + 1].as_ref(), slots[i + 2].as_ref()) {
+            let fused = match (
+                slots[i].as_ref(),
+                slots[i + 1].as_ref(),
+                slots[i + 2].as_ref(),
+            ) {
                 (Some(a), Some(b), Some(c)) => match (&a.op, &b.op, &c.op) {
                     (Op::LoadParam(slot), Op::Const(Value::Int(imm)), third) => match third {
-                        Op::Binary(op) => Some(Op::BinarySlotInt { slot: *slot, imm: *imm, op: *op }),
-                        Op::Compare(op) => Some(Op::CompareSlotInt { slot: *slot, imm: *imm, op: *op }),
+                        Op::Binary(op) => Some(Op::BinarySlotInt {
+                            slot: *slot,
+                            imm: *imm,
+                            op: *op,
+                        }),
+                        Op::Compare(op) => Some(Op::CompareSlotInt {
+                            slot: *slot,
+                            imm: *imm,
+                            op: *op,
+                        }),
                         _ => None,
                     },
                     _ => None,
@@ -348,6 +401,13 @@ pub fn compile_function(def: &FunctionDef) -> Option<FastCode> {
     c.emit(Op::Const(Value::Null), end_line);
     c.emit(Op::Return, end_line);
     let param_types: Vec<Option<TypeAnn>> = def.params.iter().map(|p| p.ty.clone()).collect();
-    let simple_params = def.params.iter().all(|p| p.ty.is_none() && p.default.is_none());
-    Some(FastCode { ops: fuse(c.ops), param_types, simple_params })
+    let simple_params = def
+        .params
+        .iter()
+        .all(|p| p.ty.is_none() && p.default.is_none());
+    Some(FastCode {
+        ops: fuse(c.ops),
+        param_types,
+        simple_params,
+    })
 }

@@ -1,12 +1,12 @@
-mod registry;
 mod helpers;
-mod modules;
 mod methods;
+mod modules;
+mod registry;
 
-mod std;
 mod random;
+mod std;
 
-use crate::runtime::{Runtime, ExecResult};
+use crate::runtime::{ExecResult, Runtime};
 use crate::value::{Env, Module, Value};
 use ::std::rc::Rc;
 
@@ -32,6 +32,11 @@ pub fn has_method(obj: &Value, name: &str) -> bool {
     methods::has_method(obj, name)
 }
 
-pub fn call_method(rt: &mut Runtime, receiver: &Value, name: &str, args: Vec<Value>) -> Option<ExecResult<Value>> {
+pub fn call_method(
+    rt: &mut Runtime,
+    receiver: &Value,
+    name: &str,
+    args: Vec<Value>,
+) -> Option<ExecResult<Value>> {
     methods::call_method(rt, receiver, name, args)
 }

@@ -12,9 +12,12 @@ pub struct BigInt {
 
 impl BigInt {
     pub fn zero() -> Self {
-        Self { neg: false, limbs: Vec::new() }
+        Self {
+            neg: false,
+            limbs: Vec::new(),
+        }
     }
-    
+
     pub fn is_zero(&self) -> bool {
         self.limbs.is_empty()
     }
@@ -41,7 +44,10 @@ impl BigInt {
     }
 
     pub fn one() -> Self {
-        Self { neg: false, limbs: vec![1] }
+        Self {
+            neg: false,
+            limbs: vec![1],
+        }
     }
 
     pub fn from_i64(n: i64) -> Self {
@@ -85,7 +91,10 @@ impl BigInt {
     }
 
     pub fn abs(&self) -> Self {
-        Self { neg: false, limbs: self.limbs.clone() }
+        Self {
+            neg: false,
+            limbs: self.limbs.clone(),
+        }
     }
 
     pub fn negated(&self) -> Self {
@@ -122,9 +131,12 @@ impl BigInt {
         if carry > 0 {
             out.push(carry as u32);
         }
-        Self { neg: self.neg, limbs: out }
+        Self {
+            neg: self.neg,
+            limbs: out,
+        }
     }
-    
+
     fn add_abs(a: &[u32], b: &[u32]) -> Vec<u32> {
         let n = a.len().max(b.len());
         let mut out = Vec::with_capacity(n + 1);
@@ -140,7 +152,7 @@ impl BigInt {
             out.push(carry as u32);
         }
         out
-    }    
+    }
 
     fn sub_abs(a: &[u32], b: &[u32]) -> Vec<u32> {
         let mut out = Vec::with_capacity(a.len());
@@ -213,7 +225,10 @@ impl BigInt {
         }
         if self.neg {
             // (-x) + a
-            let small = BigInt { neg: false, limbs: if a == 0 { vec![] } else { vec![a] } };
+            let small = BigInt {
+                neg: false,
+                limbs: if a == 0 { vec![] } else { vec![a] },
+            };
             return small.sub(&self.negated());
         }
         let mut out = self.clone();
@@ -295,7 +310,10 @@ impl BigInt {
                 }
             }
         }
-        let mut res = BigInt { neg: self.neg != other.neg, limbs: out };
+        let mut res = BigInt {
+            neg: self.neg != other.neg,
+            limbs: out,
+        };
         res.normalize();
         res
     }
@@ -306,7 +324,10 @@ impl BigInt {
         if Self::cmp_abs(a, b) == Ordering::Less {
             return (Vec::new(), a.to_vec());
         }
-        let divisor = BigInt { neg: false, limbs: b.to_vec() };
+        let divisor = BigInt {
+            neg: false,
+            limbs: b.to_vec(),
+        };
         let mut q = vec![0u32; a.len()];
         let mut rem: Vec<u32> = Vec::new();
         for i in (0..a.len()).rev() {
@@ -370,9 +391,15 @@ impl BigInt {
             return None;
         }
         let (ql, rl) = Self::div_mod_abs(&self.limbs, &other.limbs);
-        let mut q = BigInt { neg: self.neg != other.neg, limbs: ql };
+        let mut q = BigInt {
+            neg: self.neg != other.neg,
+            limbs: ql,
+        };
         q.normalize();
-        let mut r = BigInt { neg: self.neg, limbs: rl };
+        let mut r = BigInt {
+            neg: self.neg,
+            limbs: rl,
+        };
         r.normalize();
         Some((q, r))
     }
@@ -386,7 +413,6 @@ impl BigInt {
         }
         Some((q, r))
     }
-
 }
 
 impl fmt::Display for BigInt {
@@ -458,15 +484,7 @@ mod tests {
         }
 
         for sv in [
-            "_192",
-            "192_",
-            "1__2",
-            "1___2",
-            "_",
-            "__",
-            "+_1",
-            "-_1",
-            "1_.2",
+            "_192", "192_", "1__2", "1___2", "_", "__", "+_1", "-_1", "1_.2",
         ] {
             assert!(BigInt::parse_dec(sv).is_none(), "{sv}");
         }
@@ -479,9 +497,15 @@ mod tests {
 
     #[test]
     fn limits_and_pow() {
-        assert_eq!(BigInt::from_i64(i64::MIN).to_string(), "-9223372036854775808");
+        assert_eq!(
+            BigInt::from_i64(i64::MIN).to_string(),
+            "-9223372036854775808"
+        );
         assert_eq!(BigInt::from_i64(i64::MIN).to_i64(), Some(i64::MIN));
-        assert_eq!(parse_dec("2").pow(100).to_string(), "1267650600228229401496703205376");
+        assert_eq!(
+            parse_dec("2").pow(100).to_string(),
+            "1267650600228229401496703205376"
+        );
         assert_eq!(BigInt::parse_digits("ff", 16).unwrap().to_string(), "255");
     }
 }

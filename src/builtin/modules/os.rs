@@ -1,20 +1,28 @@
-use crate::runtime::{Runtime, ExecResult};
+use super::super::helpers::{
+    arity, collect_iterable, exact, nf, set_functions, want_int, want_str, NativeEntry,
+};
+use crate::runtime::{ExecResult, Runtime};
 use crate::value::*;
 use std::env;
-use std::rc::Rc;
-use super::super::helpers::{NativeEntry, set_functions, exact, arity, want_int, want_str, nf, collect_iterable};
-use std::io::{Write, IsTerminal, Read};
-use std::path::{Path, PathBuf};
 use std::fs;
+use std::io::{IsTerminal, Read, Write};
+use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::rc::Rc;
 
 pub(super) fn build(rt: &Runtime) -> Rc<Module> {
     let m = Module::new("os");
     m.set("name", Value::str(env::consts::OS));
     m.set("arch", Value::str(env::consts::ARCH));
-    m.set("argv", Value::array(rt.script_args.iter().map(Value::str).collect()));
+    m.set(
+        "argv",
+        Value::array(rt.script_args.iter().map(Value::str).collect()),
+    );
     m.set("sep", Value::str(std::path::MAIN_SEPARATOR.to_string()));
-    m.set("linesep", Value::str(if cfg!(windows) { "\r\n" } else { "\n" }));
+    m.set(
+        "linesep",
+        Value::str(if cfg!(windows) { "\r\n" } else { "\n" }),
+    );
     m.set("interpreter", Value::Module(interpreter_module()));
     m.set("stdout", Value::Module(stdout_module()));
     m.set("stderr", Value::Module(stderr_module()));
@@ -56,7 +64,8 @@ fn interpreter_module() -> Rc<Module> {
     m.set("name", Value::str("areyouidiot"));
     m.set(
         "executable",
-        match env::current_exe() { // maybe this could be problematic [TODO]
+        match env::current_exe() {
+            // maybe this could be problematic [TODO]
             Ok(p) => Value::str(p.to_string_lossy().into_owned()),
             Err(_) => Value::Null,
         },
@@ -70,7 +79,10 @@ fn stdout_module() -> Rc<Module> {
     m.set("isAtty", nf("os.stdout.isAtty", stdout_isatty));
     m.set("write", nf("os.stdout.write", stdout_write));
     m.set("writeLines", nf("os.stdout.writeLines", stdout_writelines));
-    m.set("terminalSize", nf("os.stdout.terminalSize", stdout_terminal_size));
+    m.set(
+        "terminalSize",
+        nf("os.stdout.terminalSize", stdout_terminal_size),
+    );
     m
 }
 
@@ -127,7 +139,8 @@ fn os_listdir(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         Some(v) => PathBuf::from(&*want_str(rt, v, "path")?),
         None => PathBuf::from("."),
     };
-    let rd = fs::read_dir(&dir).map_err(|e| rt.fail(format!("os.listdir('{}'): {}", dir.display(), e)))?;
+    let rd = fs::read_dir(&dir)
+        .map_err(|e| rt.fail(format!("os.listdir('{}'): {}", dir.display(), e)))?;
     let mut names: Vec<String> = Vec::new();
     for entry in rd {
         let entry = entry.map_err(|e| rt.fail(format!("os.listdir: {}", e)))?;
@@ -219,7 +232,8 @@ fn os_append(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         .append(true)
         .open(&*p)
         .map_err(|e| rt.fail(format!("os.append('{}'): {}", p, e)))?;
-    f.write_all(data.as_bytes()).map_err(|e| rt.fail(format!("os.append('{}'): {}", p, e)))?;
+    f.write_all(data.as_bytes())
+        .map_err(|e| rt.fail(format!("os.append('{}'): {}", p, e)))?;
     Ok(Value::Null)
 }
 
@@ -235,14 +249,20 @@ fn os_join(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
 fn os_basename(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     exact(rt, "os.basename", &args, 1)?;
     let p = want_str(rt, &args[0], "path")?;
-    let base = Path::new(&*p).file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let base = Path::new(&*p)
+        .file_name()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
     Ok(Value::str(base))
 }
 
 fn os_dirname(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     exact(rt, "os.dirname", &args, 1)?;
     let p = want_str(rt, &args[0], "path")?;
-    let dir = Path::new(&*p).parent().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let dir = Path::new(&*p)
+        .parent()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
     Ok(Value::str(dir))
 }
 
@@ -252,7 +272,9 @@ fn os_abspath(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     let abs = if Path::new(&*p).is_absolute() {
         PathBuf::from(&*p)
     } else {
-        env::current_dir().map_err(|e| rt.fail(format!("os.abspath: {}", e)))?.join(&*p)
+        env::current_dir()
+            .map_err(|e| rt.fail(format!("os.abspath: {}", e)))?
+            .join(&*p)
     };
     let cleaned = fs::canonicalize(&abs).unwrap_or(abs);
     Ok(Value::str(cleaned.to_string_lossy().into_owned()))
@@ -260,7 +282,9 @@ fn os_abspath(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
 
 fn os_cpu_count(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     exact(rt, "os.cpuCount", &args, 0)?;
-    let n = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
+    let n = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(1);
     Ok(Value::Int(n as i64))
 }
 
@@ -333,7 +357,11 @@ fn debugger_present() -> bool {
     if let Ok(status) = fs::read_to_string("/proc/self/status") {
         for line in status.lines() {
             if let Some(rest) = line.strip_prefix("TracerPid:") {
-                return rest.trim().parse::<i32>().map(|pid| pid != 0).unwrap_or(false);
+                return rest
+                    .trim()
+                    .parse::<i32>()
+                    .map(|pid| pid != 0)
+                    .unwrap_or(false);
             }
         }
     }
@@ -420,8 +448,16 @@ fn stdin_read_lines(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
 }
 
 fn terminal_size_from_env() -> (u16, u16) {
-    let w = env::var("COLUMNS").ok().and_then(|s| s.trim().parse::<u16>().ok()).filter(|&n| n > 0).unwrap_or(80);
-    let h = env::var("LINES").ok().and_then(|s| s.trim().parse::<u16>().ok()).filter(|&n| n > 0).unwrap_or(24);
+    let w = env::var("COLUMNS")
+        .ok()
+        .and_then(|s| s.trim().parse::<u16>().ok())
+        .filter(|&n| n > 0)
+        .unwrap_or(80);
+    let h = env::var("LINES")
+        .ok()
+        .and_then(|s| s.trim().parse::<u16>().ok())
+        .filter(|&n| n > 0)
+        .unwrap_or(24);
     (w, h)
 }
 
@@ -446,7 +482,12 @@ fn terminal_size(fd: i32) -> Option<(u16, u16)> {
     #[cfg(not(target_os = "linux"))]
     const TIOCGWINSZ: c_ulong = 0x4008_7468;
 
-    let mut ws = Winsize { ws_row: 0, ws_col: 0, ws_xpixel: 0, ws_ypixel: 0 };
+    let mut ws = Winsize {
+        ws_row: 0,
+        ws_col: 0,
+        ws_xpixel: 0,
+        ws_ypixel: 0,
+    };
     let rc = unsafe { ioctl(fd, TIOCGWINSZ, &mut ws as *mut Winsize) };
     if rc == 0 && ws.ws_col > 0 && ws.ws_row > 0 {
         Some((ws.ws_col, ws.ws_row))
@@ -482,7 +523,10 @@ fn terminal_size(fd: i32) -> Option<(u16, u16)> {
 
     extern "system" {
         fn GetStdHandle(id: u32) -> *mut c_void;
-        fn GetConsoleScreenBufferInfo(handle: *mut c_void, info: *mut ConsoleScreenBufferInfo) -> i32;
+        fn GetConsoleScreenBufferInfo(
+            handle: *mut c_void,
+            info: *mut ConsoleScreenBufferInfo,
+        ) -> i32;
     }
 
     let handle_id = match fd {
@@ -511,7 +555,10 @@ fn terminal_size(_fd: i32) -> Option<(u16, u16)> {
 fn stdout_terminal_size(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     exact(rt, "os.stdout.terminalSize", &args, 0)?;
     let (w, h) = terminal_size(1).unwrap_or_else(terminal_size_from_env);
-    Ok(Value::array(vec![Value::Int(w as i64), Value::Int(h as i64)]))
+    Ok(Value::array(vec![
+        Value::Int(w as i64),
+        Value::Int(h as i64),
+    ]))
 }
 
 #[derive(Default)]
@@ -549,7 +596,10 @@ fn platform_memory_info() -> Option<MemInfo> {
         return None;
     }
     if info.available == 0 {
-        info.available = info.free.saturating_add(info.buffers).saturating_add(info.cached);
+        info.available = info
+            .free
+            .saturating_add(info.buffers)
+            .saturating_add(info.cached);
     }
     Some(info)
 }
@@ -621,7 +671,12 @@ fn platform_memory_info() -> Option<MemInfo> {
     if rc != 0 || total == 0 {
         return None;
     }
-    Some(MemInfo { total, available: total, free: total, ..Default::default() })
+    Some(MemInfo {
+        total,
+        available: total,
+        free: total,
+        ..Default::default()
+    })
 }
 
 #[cfg(not(any(target_os = "linux", windows, target_os = "macos")))]
@@ -641,13 +696,25 @@ fn os_virtual_memory(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     let mut d = Dict::new();
     d.insert(Key::Str(Rc::from("total")), Value::Int(info.total as i64));
     d.insert(Key::Str(Rc::from("free")), Value::Int(info.free as i64));
-    d.insert(Key::Str(Rc::from("available")), Value::Int(info.available as i64));
+    d.insert(
+        Key::Str(Rc::from("available")),
+        Value::Int(info.available as i64),
+    );
     d.insert(Key::Str(Rc::from("used")), Value::Int(used as i64));
     d.insert(Key::Str(Rc::from("percent")), Value::Float(percent));
-    d.insert(Key::Str(Rc::from("buffers")), Value::Int(info.buffers as i64));
+    d.insert(
+        Key::Str(Rc::from("buffers")),
+        Value::Int(info.buffers as i64),
+    );
     d.insert(Key::Str(Rc::from("cached")), Value::Int(info.cached as i64));
-    d.insert(Key::Str(Rc::from("swapTotal")), Value::Int(info.swap_total as i64));
-    d.insert(Key::Str(Rc::from("swapFree")), Value::Int(info.swap_free as i64));
+    d.insert(
+        Key::Str(Rc::from("swapTotal")),
+        Value::Int(info.swap_total as i64),
+    );
+    d.insert(
+        Key::Str(Rc::from("swapFree")),
+        Value::Int(info.swap_free as i64),
+    );
     d.insert(
         Key::Str(Rc::from("swapUsed")),
         Value::Int(info.swap_total.saturating_sub(info.swap_free) as i64),

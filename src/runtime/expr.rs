@@ -26,9 +26,12 @@ impl Runtime {
                             match spec {
                                 None => out.push_str(&v.display()),
                                 Some(spec) => {
-                                    let s = spec
-                                        .format(&v)
-                                        .map_err(|msg| self.fail_at(line, format!("in string interpolation: {}", msg)))?;
+                                    let s = spec.format(&v).map_err(|msg| {
+                                        self.fail_at(
+                                            line,
+                                            format!("in string interpolation: {}", msg),
+                                        )
+                                    })?;
                                     out.push_str(&s);
                                 }
                             }
@@ -43,8 +46,9 @@ impl Runtime {
                         return Ok(v);
                     }
                 }
-                env.get(*name)
-                    .ok_or_else(|| self.fail_at(line, format!("undefined variable '{}'", name.as_str())))
+                env.get(*name).ok_or_else(|| {
+                    self.fail_at(line, format!("undefined variable '{}'", name.as_str()))
+                })
             }
             ExprKind::Array(items) => {
                 let mut out = Vec::with_capacity(items.len());
@@ -143,7 +147,12 @@ impl Runtime {
                 };
                 Ok(Value::Bool(result))
             }
-            ExprKind::Call { callee, args, kwargs, simple } => {
+            ExprKind::Call {
+                callee,
+                args,
+                kwargs,
+                simple,
+            } => {
                 let f = self.eval_expr(callee, env)?;
                 if *simple {
                     return match args.len() {
@@ -189,7 +198,8 @@ impl Runtime {
                         pos_slots.push(PartialArg::Value(self.eval_expr(a, env)?));
                     }
                 }
-                let mut kw_slots: Vec<(crate::sym::Sym, PartialArg)> = Vec::with_capacity(kwargs.len());
+                let mut kw_slots: Vec<(crate::sym::Sym, PartialArg)> =
+                    Vec::with_capacity(kwargs.len());
                 for (name, e) in kwargs {
                     if matches!(&e.kind, ExprKind::Placeholder) {
                         any_hole = true;
@@ -231,7 +241,12 @@ impl Runtime {
                 let idx = self.eval_expr(index, env)?;
                 self.index_get(&obj, &idx, line)
             }
-            ExprKind::Slice { object, start, stop, step } => {
+            ExprKind::Slice {
+                object,
+                start,
+                stop,
+                step,
+            } => {
                 let obj = self.eval_expr(object, env)?;
                 let s = match start {
                     Some(e) => Some(self.eval_expr(e, env)?),
@@ -256,7 +271,11 @@ impl Runtime {
                 let v = self.eval_expr(subject, env)?;
                 Ok(Value::Bool(pattern_matches(&v, pattern)))
             }
-            ExprKind::Match { subject, arms, int_dispatch } => {
+            ExprKind::Match {
+                subject,
+                arms,
+                int_dispatch,
+            } => {
                 let v = self.eval_expr(subject, env)?;
                 if let Some(map) = int_dispatch {
                     if let Value::Int(i) = &v {

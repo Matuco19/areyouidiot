@@ -132,7 +132,12 @@ impl Lexer {
     }
 
     fn err(&self, msg: impl Into<String>) -> LexError {
-        LexError { msg: msg.into(), line: self.line, col: self.col, incomplete: false }
+        LexError {
+            msg: msg.into(),
+            line: self.line,
+            col: self.col,
+            incomplete: false,
+        }
     }
 
     fn lex_operator(&mut self) -> Result<TokenKind, LexError> {
@@ -297,7 +302,12 @@ impl Lexer {
 
     fn push_escaped(&mut self, out: &mut String, line: usize) -> Result<(), LexError> {
         let Some(esc) = self.advance() else {
-            return Err(LexError { msg: "unterminated escape sequence".into(), line, col: self.col, incomplete: true });
+            return Err(LexError {
+                msg: "unterminated escape sequence".into(),
+                line,
+                col: self.col,
+                incomplete: true,
+            });
         };
         match esc {
             'n' => out.push('\n'),
@@ -313,7 +323,12 @@ impl Lexer {
                 let mut v = 0u32;
                 for _ in 0..2 {
                     let Some(ch) = self.advance() else {
-                        return Err(LexError { msg: "unterminated \\x escape".into(), line, col: self.col, incomplete: true });
+                        return Err(LexError {
+                            msg: "unterminated \\x escape".into(),
+                            line,
+                            col: self.col,
+                            incomplete: true,
+                        });
                     };
                     let d = ch.to_digit(16).ok_or_else(|| LexError {
                         msg: "invalid \\x escape (expected two hex digits)".into(),
@@ -333,23 +348,39 @@ impl Lexer {
                     let mut hex = String::new();
                     loop {
                         let Some(ch) = self.advance() else {
-                            return Err(LexError { msg: "unterminated \\u{...} escape".into(), line, col: self.col, incomplete: true });
+                            return Err(LexError {
+                                msg: "unterminated \\u{...} escape".into(),
+                                line,
+                                col: self.col,
+                                incomplete: true,
+                            });
                         };
                         if ch == '}' {
                             break;
                         }
                         hex.push(ch);
                     }
-                    let v = u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32).ok_or_else(|| {
-                        LexError { msg: "invalid unicode escape".into(), line, col: self.col, incomplete: false }
-                    })?;
+                    let v = u32::from_str_radix(&hex, 16)
+                        .ok()
+                        .and_then(char::from_u32)
+                        .ok_or_else(|| LexError {
+                            msg: "invalid unicode escape".into(),
+                            line,
+                            col: self.col,
+                            incomplete: false,
+                        })?;
                     out.push(v);
                 } else {
                     let read4 = |this: &mut Self| -> Result<u32, LexError> {
                         let mut v = 0u32;
                         for _ in 0..4 {
                             let Some(ch) = this.advance() else {
-                                return Err(LexError { msg: "unterminated \\u escape".into(), line, col: this.col, incomplete: true });
+                                return Err(LexError {
+                                    msg: "unterminated \\u escape".into(),
+                                    line,
+                                    col: this.col,
+                                    incomplete: true,
+                                });
                             };
                             let d = ch.to_digit(16).ok_or_else(|| LexError {
                                 msg: "invalid \\u escape (expected four hex digits)".into(),
@@ -370,10 +401,20 @@ impl Lexer {
                             if (0xDC00..=0xDFFF).contains(&lo) {
                                 0x10000 + ((hi - 0xD800) << 10) + (lo - 0xDC00)
                             } else {
-                                return Err(LexError { msg: "invalid unicode surrogate pair".into(), line, col: self.col, incomplete: false });
+                                return Err(LexError {
+                                    msg: "invalid unicode surrogate pair".into(),
+                                    line,
+                                    col: self.col,
+                                    incomplete: false,
+                                });
                             }
                         } else {
-                            return Err(LexError { msg: "unpaired unicode surrogate".into(), line, col: self.col, incomplete: false });
+                            return Err(LexError {
+                                msg: "unpaired unicode surrogate".into(),
+                                line,
+                                col: self.col,
+                                incomplete: false,
+                            });
                         }
                     } else {
                         hi
@@ -392,7 +433,10 @@ impl Lexer {
         Ok(())
     }
 
-    fn scan_interpolation(&mut self, string_line: usize) -> Result<(String, Option<String>), LexError> {
+    fn scan_interpolation(
+        &mut self,
+        string_line: usize,
+    ) -> Result<(String, Option<String>), LexError> {
         let mut src = String::new();
         let mut depth = 1usize;
         let mut in_quote: Option<char> = None;
@@ -473,7 +517,12 @@ impl Lexer {
         loop {
             let line = self.line;
             let Some(c) = self.advance() else {
-                return Err(LexError { msg: "unterminated string literal".into(), line: start_line, col: self.col, incomplete: true });
+                return Err(LexError {
+                    msg: "unterminated string literal".into(),
+                    line: start_line,
+                    col: self.col,
+                    incomplete: true,
+                });
             };
             if c == quote {
                 if !lit.is_empty() {
@@ -524,7 +573,10 @@ impl Lexer {
                     if let Some(ch) = self.peek() {
                         if ch.is_ascii_alphanumeric() || ch == '_' {
                             return Err(LexError {
-                                msg: format!("invalid digit '{}' in base-{} integer literal", ch, radix),
+                                msg: format!(
+                                    "invalid digit '{}' in base-{} integer literal",
+                                    ch, radix
+                                ),
                                 line,
                                 col: self.col,
                                 incomplete: false,
@@ -637,7 +689,12 @@ impl Lexer {
             match c {
                 '\n' => {
                     self.advance();
-                    out.push(Token { kind: TokenKind::Newline, line, col, glued: false });
+                    out.push(Token {
+                        kind: TokenKind::Newline,
+                        line,
+                        col,
+                        glued: false,
+                    });
                     self.last_end = usize::MAX;
                 }
                 '!' if self.peek_at(1) == Some('#') => {
@@ -676,12 +733,22 @@ impl Lexer {
                 }
                 '"' | '\'' | '`' => {
                     let kind = self.lex_string(c, line)?;
-                    out.push(Token { kind, line, col, glued });
+                    out.push(Token {
+                        kind,
+                        line,
+                        col,
+                        glued,
+                    });
                     self.last_end = self.pos;
                 }
                 '0'..='9' => {
                     let kind = self.lex_number(line)?;
-                    out.push(Token { kind, line, col, glued });
+                    out.push(Token {
+                        kind,
+                        line,
+                        col,
+                        glued,
+                    });
                     self.last_end = self.pos;
                 }
                 c if c.is_ascii_alphabetic() || c == '_' => {
@@ -694,20 +761,34 @@ impl Lexer {
                             break;
                         }
                     }
-                    out.push(Token { kind: keyword_or_ident(s), line, col, glued });
+                    out.push(Token {
+                        kind: keyword_or_ident(s),
+                        line,
+                        col,
+                        glued,
+                    });
                     self.last_end = self.pos;
                 }
                 _ => {
                     let kind = self.lex_operator()?;
-                    out.push(Token { kind, line, col, glued });
+                    out.push(Token {
+                        kind,
+                        line,
+                        col,
+                        glued,
+                    });
                     self.last_end = self.pos;
                 }
             }
         }
-        out.push(Token { kind: TokenKind::Eof, line: self.line, col: self.col, glued: false });
+        out.push(Token {
+            kind: TokenKind::Eof,
+            line: self.line,
+            col: self.col,
+            glued: false,
+        });
         Ok(out)
     }
-
 }
 
 fn keyword_or_ident(s: String) -> TokenKind {
@@ -741,6 +822,12 @@ fn keyword_or_ident(s: String) -> TokenKind {
 }
 
 pub fn lex(src: &str, start_line: usize) -> Result<Vec<Token>, LexError> {
-    let mut lx = Lexer { chars: src.chars().collect(), pos: 0, line: start_line, col: 1, last_end: usize::MAX };
+    let mut lx = Lexer {
+        chars: src.chars().collect(),
+        pos: 0,
+        line: start_line,
+        col: 1,
+        last_end: usize::MAX,
+    };
     lx.run()
 }

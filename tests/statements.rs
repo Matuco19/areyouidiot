@@ -26,5 +26,8 @@ fn try_catch_finally_and_err() {
 
 #[test]
 fn line_and_multiline_comments_do_not_change_execution() {
-    common::assert_stdout("!# line comment\n<# block\ncomment #>\nprint(\"ok\")\n", "ok\n");
+    common::assert_stdout(
+        "!# line comment\n<# block\ncomment #>\nprint(\"ok\")\n",
+        "ok\n",
+    );
 }

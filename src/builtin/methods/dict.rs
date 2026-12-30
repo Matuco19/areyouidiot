@@ -1,11 +1,18 @@
-use crate::runtime::{Runtime, ExecResult};
+use super::super::helpers::{arity, exact};
+use crate::runtime::{ExecResult, Runtime};
 use crate::value::*;
 use std::rc::Rc;
-use super::super::helpers::{exact, arity};
 
-pub(super) const METHODS: &[&str] = &["keys", "values", "items", "get", "set", "has", "remove", "clear", "copy", "update"];
+pub(super) const METHODS: &[&str] = &[
+    "keys", "values", "items", "get", "set", "has", "remove", "clear", "copy", "update",
+];
 
-pub(super) fn call(rt: &mut Runtime, d: &Rc<std::cell::RefCell<Dict>>, name: &str, args: Vec<Value>) -> Option<ExecResult<Value>> {
+pub(super) fn call(
+    rt: &mut Runtime,
+    d: &Rc<std::cell::RefCell<Dict>>,
+    name: &str,
+    args: Vec<Value>,
+) -> Option<ExecResult<Value>> {
     if !METHODS.contains(&name) {
         return None;
     }
@@ -35,7 +42,10 @@ pub(super) fn call(rt: &mut Runtime, d: &Rc<std::cell::RefCell<Dict>>, name: &st
         "get" => {
             arity(rt, "dict.get", &args, 1, 2)?;
             let key = key_from_value(&args[0]).map_err(|e| rt.fail(e))?;
-            Ok(d.borrow().get(&key).cloned().unwrap_or_else(|| args.get(1).cloned().unwrap_or(Value::Null)))
+            Ok(d.borrow()
+                .get(&key)
+                .cloned()
+                .unwrap_or_else(|| args.get(1).cloned().unwrap_or(Value::Null)))
         }
         "set" => {
             exact(rt, "dict.set", &args, 2)?;
@@ -47,7 +57,11 @@ pub(super) fn call(rt: &mut Runtime, d: &Rc<std::cell::RefCell<Dict>>, name: &st
             exact(rt, "dict.update", &args, 1)?;
             match &args[0] {
                 Value::Dict(other) => {
-                    let updates: Vec<(Key, Value)> = other.borrow().iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+                    let updates: Vec<(Key, Value)> = other
+                        .borrow()
+                        .iter()
+                        .map(|(k, v)| (k.clone(), v.clone()))
+                        .collect();
                     let mut this = d.borrow_mut();
                     for (k, v) in updates {
                         this.insert(k, v);
@@ -59,9 +73,17 @@ pub(super) fn call(rt: &mut Runtime, d: &Rc<std::cell::RefCell<Dict>>, name: &st
                         match p {
                             Value::Array(kv) if kv.borrow().len() == 2 => {
                                 let kvb = kv.borrow();
-                                updates.push((key_from_value(&kvb[0]).map_err(|e| rt.fail(e))?, kvb[1].clone()));
+                                updates.push((
+                                    key_from_value(&kvb[0]).map_err(|e| rt.fail(e))?,
+                                    kvb[1].clone(),
+                                ));
                             }
-                            other => return Err(rt.fail(format!("dict.update expects [key, value] pairs, got '{}'", other.type_name()))),
+                            other => {
+                                return Err(rt.fail(format!(
+                                    "dict.update expects [key, value] pairs, got '{}'",
+                                    other.type_name()
+                                )))
+                            }
                         }
                     }
                     let mut this = d.borrow_mut();
@@ -69,7 +91,9 @@ pub(super) fn call(rt: &mut Runtime, d: &Rc<std::cell::RefCell<Dict>>, name: &st
                         this.insert(k, v);
                     }
                 }
-                other => return Err(rt.fail(format!("dict.update cannot read '{}'", other.type_name()))),
+                other => {
+                    return Err(rt.fail(format!("dict.update cannot read '{}'", other.type_name())))
+                }
             }
             Ok(Value::Null)
         }

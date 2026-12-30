@@ -12,7 +12,10 @@ impl Runtime {
             UnOp::Pos => match v {
                 Value::Bool(b) => Ok(Value::Int(b as i64)),
                 Value::Int(_) | Value::Float(_) | Value::Big(_) => Ok(v),
-                other => Err(self.fail_at(line, format!("bad operand type for unary '+': '{}'", other.type_name()))),
+                other => Err(self.fail_at(
+                    line,
+                    format!("bad operand type for unary '+': '{}'", other.type_name()),
+                )),
             },
             UnOp::Neg => match v {
                 Value::Bool(b) => Ok(Value::Int(-(b as i64))),
@@ -22,12 +25,18 @@ impl Runtime {
                 },
                 Value::Float(f) => Ok(Value::Float(-f)),
                 Value::Big(b) => Ok(Value::Big(Rc::new(b.negated()))),
-                other => Err(self.fail_at(line, format!("bad operand type for unary '-': '{}'", other.type_name()))),
+                other => Err(self.fail_at(
+                    line,
+                    format!("bad operand type for unary '-': '{}'", other.type_name()),
+                )),
             },
             UnOp::BitNot => match v {
                 Value::Bool(b) => Ok(Value::Int(!(b as i64))),
                 Value::Int(i) => Ok(Value::Int(!i)),
-                other => Err(self.fail_at(line, format!("bad operand type for '~': '{}'", other.type_name()))),
+                other => Err(self.fail_at(
+                    line,
+                    format!("bad operand type for '~': '{}'", other.type_name()),
+                )),
             },
         }
     }
@@ -51,13 +60,21 @@ impl Runtime {
         Ok(Value::str(s.repeat(n as usize)))
     }
 
-    pub(super) fn repeat_array(&self, a: &Rc<RefCell<Vec<Value>>>, count: i64, line: usize) -> ExecResult<Value> {
+    pub(super) fn repeat_array(
+        &self,
+        a: &Rc<RefCell<Vec<Value>>>,
+        count: i64,
+        line: usize,
+    ) -> ExecResult<Value> {
         let base = a.borrow();
         if count <= 0 || base.is_empty() {
             return Ok(Value::array(Vec::new()));
         }
         if (base.len() as u128).saturating_mul(count as u128) > 10_000_000 {
-            return Err(self.fail_at(line, "array repetition is too large (limit 10,000,000 items)"));
+            return Err(self.fail_at(
+                line,
+                "array repetition is too large (limit 10,000,000 items)",
+            ));
         }
         let mut out = Vec::with_capacity(base.len() * count as usize);
         for _ in 0..count {
@@ -66,7 +83,13 @@ impl Runtime {
         Ok(Value::array(out))
     }
 
-    pub(super) fn numeric_binop(&self, op: BinOp, l: Value, r: Value, line: usize) -> ExecResult<Value> {
+    pub(super) fn numeric_binop(
+        &self,
+        op: BinOp,
+        l: Value,
+        r: Value,
+        line: usize,
+    ) -> ExecResult<Value> {
         let l = match l {
             Value::Bool(b) => Value::Int(b as i64),
             other => other,
@@ -78,7 +101,12 @@ impl Runtime {
         let bad = |a: &Value, b: &Value, symbol: &str| {
             self.fail_at(
                 line,
-                format!("unsupported operand types for {}: '{}' and '{}'", symbol, a.type_name(), b.type_name()),
+                format!(
+                    "unsupported operand types for {}: '{}' and '{}'",
+                    symbol,
+                    a.type_name(),
+                    b.type_name()
+                ),
             )
         };
         let sym = match op {
@@ -142,22 +170,30 @@ impl Runtime {
                 BinOp::Sub => a.sub(&b),
                 BinOp::Mul => a.mul(&b),
                 BinOp::Div => {
-                    let (q, _) = a.div_mod_trunc(&b).ok_or_else(|| self.fail_at(line, "division by zero"))?;
+                    let (q, _) = a
+                        .div_mod_trunc(&b)
+                        .ok_or_else(|| self.fail_at(line, "division by zero"))?;
                     q
                 }
                 BinOp::FloorDiv => {
-                    let (q, _) = a.div_mod_floor(&b).ok_or_else(|| self.fail_at(line, "division by zero"))?;
+                    let (q, _) = a
+                        .div_mod_floor(&b)
+                        .ok_or_else(|| self.fail_at(line, "division by zero"))?;
                     q
                 }
                 BinOp::Mod => {
-                    let (_, rem) = a.div_mod_floor(&b).ok_or_else(|| self.fail_at(line, "division by zero"))?;
+                    let (_, rem) = a
+                        .div_mod_floor(&b)
+                        .ok_or_else(|| self.fail_at(line, "division by zero"))?;
                     rem
                 }
                 BinOp::Pow => {
                     if b.is_neg() {
                         return Ok(Value::Float(a.to_f64().powf(b.to_f64())));
                     }
-                    let exp = b.to_i64().ok_or_else(|| self.fail_at(line, "exponent is too large"))?;
+                    let exp = b
+                        .to_i64()
+                        .ok_or_else(|| self.fail_at(line, "exponent is too large"))?;
                     if exp > 1_000_000 {
                         return Err(self.fail_at(line, "exponent is too large (limit 1,000,000)"));
                     }
@@ -175,15 +211,21 @@ impl Runtime {
         match op {
             BinOp::Add => match a.checked_add(b) {
                 Some(v) => Ok(Value::Int(v)),
-                None => Ok(Value::Big(Rc::new(BigInt::from_i64(a).add(&BigInt::from_i64(b))))),
+                None => Ok(Value::Big(Rc::new(
+                    BigInt::from_i64(a).add(&BigInt::from_i64(b)),
+                ))),
             },
             BinOp::Sub => match a.checked_sub(b) {
                 Some(v) => Ok(Value::Int(v)),
-                None => Ok(Value::Big(Rc::new(BigInt::from_i64(a).sub(&BigInt::from_i64(b))))),
+                None => Ok(Value::Big(Rc::new(
+                    BigInt::from_i64(a).sub(&BigInt::from_i64(b)),
+                ))),
             },
             BinOp::Mul => match a.checked_mul(b) {
                 Some(v) => Ok(Value::Int(v)),
-                None => Ok(Value::Big(Rc::new(BigInt::from_i64(a).mul(&BigInt::from_i64(b))))),
+                None => Ok(Value::Big(Rc::new(
+                    BigInt::from_i64(a).mul(&BigInt::from_i64(b)),
+                ))),
             },
             BinOp::Div => {
                 if b == 0 {
@@ -196,7 +238,12 @@ impl Runtime {
                     return Err(self.fail_at(line, "division by zero"));
                 }
                 if a == i64::MIN && b == -1 {
-                    return Ok(Value::Big(Rc::new(BigInt::from_i64(a).div_mod_floor(&BigInt::from_i64(b)).unwrap().0)));
+                    return Ok(Value::Big(Rc::new(
+                        BigInt::from_i64(a)
+                            .div_mod_floor(&BigInt::from_i64(b))
+                            .unwrap()
+                            .0,
+                    )));
                 }
                 let mut q = a / b;
                 let rem = a % b;
@@ -234,7 +281,14 @@ impl Runtime {
         }
     }
 
-    pub(super) fn slice_indices(&self, len: usize, start: Option<i64>, stop: Option<i64>, step: i64, line: usize) -> ExecResult<Vec<usize>> {
+    pub(super) fn slice_indices(
+        &self,
+        len: usize,
+        start: Option<i64>,
+        stop: Option<i64>,
+        step: i64,
+        line: usize,
+    ) -> ExecResult<Vec<usize>> {
         if step == 0 {
             return Err(self.fail_at(line, "slice step cannot be zero"));
         }
@@ -269,13 +323,29 @@ impl Runtime {
         Ok(out)
     }
 
-    pub(super) fn slice_value(&self, obj: &Value, start: Option<Value>, stop: Option<Value>, step: Option<Value>, line: usize) -> ExecResult<Value> {
+    pub(super) fn slice_value(
+        &self,
+        obj: &Value,
+        start: Option<Value>,
+        stop: Option<Value>,
+        step: Option<Value>,
+        line: usize,
+    ) -> ExecResult<Value> {
         let to_opt_i64 = |v: &Option<Value>| -> ExecResult<Option<i64>> {
             match v {
                 None | Some(Value::Null) => Ok(None),
                 Some(Value::Int(i)) => Ok(Some(*i)),
-                Some(Value::Big(b)) => b.to_i64().map(Some).ok_or_else(|| self.fail_at(line, "slice index is too large")),
-                Some(other) => Err(self.fail_at(line, format!("slice indices must be integers or null, got '{}'", other.type_name()))),
+                Some(Value::Big(b)) => b
+                    .to_i64()
+                    .map(Some)
+                    .ok_or_else(|| self.fail_at(line, "slice index is too large")),
+                Some(other) => Err(self.fail_at(
+                    line,
+                    format!(
+                        "slice indices must be integers or null, got '{}'",
+                        other.type_name()
+                    ),
+                )),
             }
         };
         let s = to_opt_i64(&start)?;
@@ -294,11 +364,20 @@ impl Runtime {
                 let out: String = idxs.into_iter().map(|i| chars[i]).collect();
                 Ok(Value::str(out))
             }
-            other => Err(self.fail_at(line, format!("'{}' object does not support slicing", other.type_name()))),
+            other => Err(self.fail_at(
+                line,
+                format!("'{}' object does not support slicing", other.type_name()),
+            )),
         }
     }
 
-    pub(super) fn apply_bitop(&self, op: BinOp, l: Value, r: Value, line: usize) -> ExecResult<Value> {
+    pub(super) fn apply_bitop(
+        &self,
+        op: BinOp,
+        l: Value,
+        r: Value,
+        line: usize,
+    ) -> ExecResult<Value> {
         let l = match l {
             Value::Bool(b) => Value::Int(b as i64),
             other => other,
@@ -326,7 +405,10 @@ impl Runtime {
             BinOp::BitXor => a ^ b,
             BinOp::Shl | BinOp::Shr => {
                 if !(0..64).contains(&b) {
-                    return Err(self.fail_at(line, format!("shift count {} is out of range (expected 0..63)", b)));
+                    return Err(self.fail_at(
+                        line,
+                        format!("shift count {} is out of range (expected 0..63)", b),
+                    ));
                 }
                 if op == BinOp::Shl {
                     a.wrapping_shl(b as u32)
@@ -339,7 +421,13 @@ impl Runtime {
         Ok(Value::Int(out))
     }
 
-    pub(super) fn apply_binop(&mut self, op: BinOp, l: Value, r: Value, line: usize) -> ExecResult<Value> {
+    pub(super) fn apply_binop(
+        &mut self,
+        op: BinOp,
+        l: Value,
+        r: Value,
+        line: usize,
+    ) -> ExecResult<Value> {
         if let (Value::Int(a), Value::Int(b)) = (&l, &r) {
             match op {
                 BinOp::Add => {

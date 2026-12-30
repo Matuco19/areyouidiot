@@ -60,7 +60,7 @@ impl Value {
             _ => None,
         }
     }
-    
+
     #[allow(dead_code)]
     pub fn as_str(&self) -> Option<&str> {
         match self {
@@ -214,10 +214,18 @@ pub fn format_float(f: f64) -> String {
         return "nan".to_string();
     }
     if f.is_infinite() {
-        return if f.is_sign_negative() { "-inf".to_string() } else { "inf".to_string() };
+        return if f.is_sign_negative() {
+            "-inf".to_string()
+        } else {
+            "inf".to_string()
+        };
     }
     if f == 0.0 {
-        return if f.is_sign_negative() { "-0.0".to_string() } else { "0.0".to_string() };
+        return if f.is_sign_negative() {
+            "-0.0".to_string()
+        } else {
+            "0.0".to_string()
+        };
     }
     let s = format!("{}", f);
     if !s.contains('.') && !s.contains('e') && !s.contains('E') {

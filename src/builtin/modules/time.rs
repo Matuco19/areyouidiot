@@ -1,10 +1,10 @@
-use crate::runtime::{Runtime, ExecResult};
+use super::super::helpers::{arity, exact, nf, want_str};
+use crate::runtime::{ExecResult, Runtime};
 use crate::value::*;
-use std::rc::Rc;
-use super::super::helpers::{exact, nf, arity, want_str};
-use std::time::{Duration, SystemTime, UNIX_EPOCH, Instant};
 use std::fmt::Write as _;
+use std::rc::Rc;
 use std::sync::OnceLock;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const WEEKDAYS_SHORT: [&str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS_SHORT: [&str; 12] = [
@@ -12,11 +12,27 @@ const MONTHS_SHORT: [&str; 12] = [
 ];
 
 const WEEKDAYS_LONG: [&str; 7] = [
-    "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
 ];
 const MONTHS_LONG: [&str; 12] = [
-    "January", "February", "March", "April", "May", "June", "July", "August", "September",
-    "October", "November", "December",
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
 ];
 
 #[derive(Clone)]
@@ -49,7 +65,9 @@ pub(super) fn build(_rt: &Runtime) -> Rc<Module> {
 
 fn time_now(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     exact(rt, "time.now", &args, 0)?;
-    let d = SystemTime::now().duration_since(UNIX_EPOCH).map_err(|e| rt.fail(format!("time.now: {}", e)))?;
+    let d = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(|e| rt.fail(format!("time.now: {}", e)))?;
     Ok(Value::Float(d.as_secs_f64()))
 }
 
@@ -212,7 +230,11 @@ fn local_parts(secs: i64) -> Option<TimeParts> {
         return None;
     }
     let raw_wday = tm.tm_wday.clamp(0, 6);
-    let weekday = if raw_wday == 0 { 6 } else { (raw_wday - 1) as u32 };
+    let weekday = if raw_wday == 0 {
+        6
+    } else {
+        (raw_wday - 1) as u32
+    };
     let zone = if tm.tm_zone.is_null() {
         None
     } else {
@@ -261,7 +283,11 @@ fn local_parts(secs: i64) -> Option<TimeParts> {
         return None;
     }
     let raw_wday = tm.tm_wday.clamp(0, 6);
-    let weekday = if raw_wday == 0 { 6 } else { (raw_wday - 1) as u32 };
+    let weekday = if raw_wday == 0 {
+        6
+    } else {
+        (raw_wday - 1) as u32
+    };
     let parts = TimeParts {
         year: tm.tm_year as i64 + 1900,
         month: (tm.tm_mon + 1).clamp(1, 12) as u32,
@@ -276,7 +302,10 @@ fn local_parts(secs: i64) -> Option<TimeParts> {
         zone: None,
     };
     let offset = epoch_from_parts(&parts) - secs;
-    Some(TimeParts { utc_offset: offset, ..parts })
+    Some(TimeParts {
+        utc_offset: offset,
+        ..parts
+    })
 }
 
 #[cfg(windows)]
@@ -284,7 +313,11 @@ fn epoch_from_parts(p: &TimeParts) -> i64 {
     let y = if p.month <= 2 { p.year - 1 } else { p.year };
     let era = if y >= 0 { y } else { y - 399 } / 400;
     let yoe = y - era * 400;
-    let mp = if p.month > 2 { p.month as i64 - 3 } else { p.month as i64 + 9 };
+    let mp = if p.month > 2 {
+        p.month as i64 - 3
+    } else {
+        p.month as i64 + 9
+    };
     let doy = (153 * mp + 2) / 5 + p.day as i64 - 1;
     let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
     let days = era * 146_097 + doe - 719_468;
@@ -381,10 +414,16 @@ fn time_from_value(rt: &Runtime, v: &Value, what: &str) -> ExecResult<TimeParts>
         return Err(rt.fail(format!("{}: second {} is out of range 0..60", what, second)));
     }
     if !(0..=6).contains(&weekday) {
-        return Err(rt.fail(format!("{}: weekday {} is out of range 0..6", what, weekday)));
+        return Err(rt.fail(format!(
+            "{}: weekday {} is out of range 0..6",
+            what, weekday
+        )));
     }
     if !(1..=366).contains(&yearday) {
-        return Err(rt.fail(format!("{}: yearday {} is out of range 1..366", what, yearday)));
+        return Err(rt.fail(format!(
+            "{}: yearday {} is out of range 1..366",
+            what, yearday
+        )));
     }
     let isdst = match map.get_str("isdst") {
         Some(Value::Bool(b)) => b,
@@ -525,7 +564,13 @@ fn format_strftime(fmt: &str, p: &TimeParts) -> String {
                 let _ = write!(out, "{:02}:{:02}", p.hour, p.minute);
             }
             'D' | 'x' => {
-                let _ = write!(out, "{:02}/{:02}/{:02}", p.month, p.day, p.year.rem_euclid(100));
+                let _ = write!(
+                    out,
+                    "{:02}/{:02}/{:02}",
+                    p.month,
+                    p.day,
+                    p.year.rem_euclid(100)
+                );
             }
             'X' => {
                 let _ = write!(out, "{:02}:{:02}:{:02}", p.hour, p.minute, p.second);

@@ -1,11 +1,17 @@
 use super::{ExecResult, Runtime};
+use crate::ast::*;
 use crate::fastvm::{FastCode, Op};
 use crate::value::*;
 use std::rc::Rc;
-use crate::ast::*;
 
 impl Runtime {
-    pub(super) fn run_fast(&mut self, f: &Rc<Function>, fast: &FastCode, locals: &mut [Value], base: usize) -> ExecResult<Value> {
+    pub(super) fn run_fast(
+        &mut self,
+        f: &Rc<Function>,
+        fast: &FastCode,
+        locals: &mut [Value],
+        base: usize,
+    ) -> ExecResult<Value> {
         let ops = &fast.ops;
         let mut pc = 0usize;
         loop {
@@ -18,7 +24,9 @@ impl Runtime {
                 Op::LoadGlobal(name) => match f.closure.get(*name) {
                     Some(v) => self.vm_stack.push(v),
                     None => {
-                        return Err(self.fail_at(line, format!("undefined variable '{}'", name.as_str())))
+                        return Err(
+                            self.fail_at(line, format!("undefined variable '{}'", name.as_str()))
+                        )
                     }
                 },
                 Op::Pop => {
@@ -113,7 +121,12 @@ impl Runtime {
                     let result = self.compare_op(*op, &lv, &rv, line)?;
                     self.vm_stack.push(Value::Bool(result));
                 }
-                Op::JumpIfFalseSlotInt { slot, imm, op, target } => {
+                Op::JumpIfFalseSlotInt {
+                    slot,
+                    imm,
+                    op,
+                    target,
+                } => {
                     let cond = match &locals[*slot as usize] {
                         Value::Int(a) => match op {
                             CmpOp::Eq => Some(a == imm),
@@ -148,7 +161,10 @@ impl Runtime {
                         if !matches!((ty, &value), (TypeAnn::I64, Value::Int(_))) {
                             let name = &f.def.params[*slot as usize].name;
                             value = coerce_value(value, ty).map_err(|e| {
-                                self.fail_at(line, format!("{} for variable '{}'", e, name.as_str()))
+                                self.fail_at(
+                                    line,
+                                    format!("{} for variable '{}'", e, name.as_str()),
+                                )
                             })?;
                         }
                     }
@@ -164,7 +180,8 @@ impl Runtime {
                     let callee = match f.closure.get(*name) {
                         Some(v) => v,
                         None => {
-                            return Err(self.fail_at(line, format!("undefined variable '{}'", name.as_str())))
+                            return Err(self
+                                .fail_at(line, format!("undefined variable '{}'", name.as_str())))
                         }
                     };
                     let result = self.call_with_stack_args(callee, *argc as usize, line)?;
@@ -184,7 +201,12 @@ impl Runtime {
         }
     }
 
-    pub(super) fn exec_fast(&mut self, f: &Rc<Function>, fast: &FastCode, locals: &mut [Value]) -> ExecResult<Value> {
+    pub(super) fn exec_fast(
+        &mut self,
+        f: &Rc<Function>,
+        fast: &FastCode,
+        locals: &mut [Value],
+    ) -> ExecResult<Value> {
         let base = self.vm_stack.len();
         let result = self.run_fast(f, fast, locals, base);
         if result.is_err() {
@@ -194,9 +216,18 @@ impl Runtime {
     }
 
     #[inline]
-    pub(super) fn call_fast_with_locals(&mut self, f: &Rc<Function>, fast: &FastCode, locals: &mut [Value], line: usize) -> ExecResult<Value> {
+    pub(super) fn call_fast_with_locals(
+        &mut self,
+        f: &Rc<Function>,
+        fast: &FastCode,
+        locals: &mut [Value],
+        line: usize,
+    ) -> ExecResult<Value> {
         if self.call_depth >= self.max_call_depth {
-            return Err(self.fail_at(line, format!("maximum recursion depth ({}) exceeded", self.max_call_depth)));
+            return Err(self.fail_at(
+                line,
+                format!("maximum recursion depth ({}) exceeded", self.max_call_depth),
+            ));
         }
         self.call_depth += 1;
         let body = self.exec_fast(f, fast, locals);
@@ -208,7 +239,12 @@ impl Runtime {
     }
 
     #[inline]
-    pub(super) fn call_with_stack_args(&mut self, callee: Value, argc: usize, line: usize) -> ExecResult<Value> {
+    pub(super) fn call_with_stack_args(
+        &mut self,
+        callee: Value,
+        argc: usize,
+        line: usize,
+    ) -> ExecResult<Value> {
         if argc <= 4 {
             let mut args: [Value; 4] = [Value::Null, Value::Null, Value::Null, Value::Null];
             for i in (0..argc).rev() {
@@ -218,7 +254,12 @@ impl Runtime {
                 Value::Function(func) => {
                     if let Some(fast) = &func.fast {
                         if fast.simple_params && argc == func.def.params.len() {
-                            return self.call_fast_with_locals(&func, fast, &mut args[..argc], line);
+                            return self.call_fast_with_locals(
+                                &func,
+                                fast,
+                                &mut args[..argc],
+                                line,
+                            );
                         }
                     }
                     self.dispatch_call(Value::Function(func), &args[..argc], line)
@@ -233,5 +274,4 @@ impl Runtime {
             self.dispatch_call(callee, &vals, line)
         }
     }
-    
 }

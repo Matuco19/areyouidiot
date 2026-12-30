@@ -5,11 +5,15 @@ use std::cmp::Ordering;
 use std::rc::Rc;
 
 pub(super) const METHODS: &[&str] = &[
-    "append", "push", "pop", "insert", "remove", "clear", "contains", "index", "join", "slice", "sort", "reverse",
-    "copy", "extend", "count",
+    "append", "push", "pop", "insert", "remove", "clear", "contains", "index", "join", "slice",
+    "sort", "reverse", "copy", "extend", "count",
 ];
 
-fn array_pop(rt: &Runtime, a: &Rc<std::cell::RefCell<Vec<Value>>>, idx: Option<Value>) -> ExecResult<Value> {
+fn array_pop(
+    rt: &Runtime,
+    a: &Rc<std::cell::RefCell<Vec<Value>>>,
+    idx: Option<Value>,
+) -> ExecResult<Value> {
     let mut arr = a.borrow_mut();
     if arr.is_empty() {
         return Err(rt.fail("pop from empty array"));
@@ -21,7 +25,11 @@ fn array_pop(rt: &Runtime, a: &Rc<std::cell::RefCell<Vec<Value>>>, idx: Option<V
             let n = arr.len() as i64;
             let p = if i < 0 { i + n } else { i };
             if p < 0 || p >= n {
-                return Err(rt.fail(format!("pop index {} out of range (length {})", i, arr.len())));
+                return Err(rt.fail(format!(
+                    "pop index {} out of range (length {})",
+                    i,
+                    arr.len()
+                )));
             }
             p as usize
         }
@@ -29,7 +37,12 @@ fn array_pop(rt: &Runtime, a: &Rc<std::cell::RefCell<Vec<Value>>>, idx: Option<V
     Ok(arr.remove(pos))
 }
 
-pub(super) fn call(rt: &mut Runtime, a: &Rc<std::cell::RefCell<Vec<Value>>>, name: &str, args: Vec<Value>) -> Option<ExecResult<Value>> {
+pub(super) fn call(
+    rt: &mut Runtime,
+    a: &Rc<std::cell::RefCell<Vec<Value>>>,
+    name: &str,
+    args: Vec<Value>,
+) -> Option<ExecResult<Value>> {
     if !METHODS.contains(&name) {
         return None;
     }
@@ -69,7 +82,9 @@ pub(super) fn call(rt: &mut Runtime, a: &Rc<std::cell::RefCell<Vec<Value>>>, nam
         }
         "contains" => {
             exact(rt, "array.contains", &args, 1)?;
-            Ok(Value::Bool(a.borrow().iter().any(|v| values_equal(v, &args[0]))))
+            Ok(Value::Bool(
+                a.borrow().iter().any(|v| values_equal(v, &args[0])),
+            ))
         }
         "index" => {
             exact(rt, "array.index", &args, 1)?;
@@ -81,7 +96,11 @@ pub(super) fn call(rt: &mut Runtime, a: &Rc<std::cell::RefCell<Vec<Value>>>, nam
         }
         "count" => {
             exact(rt, "array.count", &args, 1)?;
-            let n = a.borrow().iter().filter(|v| values_equal(v, &args[0])).count();
+            let n = a
+                .borrow()
+                .iter()
+                .filter(|v| values_equal(v, &args[0]))
+                .count();
             Ok(Value::Int(n as i64))
         }
         "join" => {
@@ -118,8 +137,16 @@ pub(super) fn call(rt: &mut Runtime, a: &Rc<std::cell::RefCell<Vec<Value>>>, nam
                 x.clamp(0, n) as usize
             };
             let s = norm(want_int(rt, &args[0], "slice start")?);
-            let e = if args.len() == 2 { norm(want_int(rt, &args[1], "slice end")?) } else { arr.len() };
-            Ok(Value::array(if s < e { arr[s..e].to_vec() } else { Vec::new() }))
+            let e = if args.len() == 2 {
+                norm(want_int(rt, &args[1], "slice end")?)
+            } else {
+                arr.len()
+            };
+            Ok(Value::array(if s < e {
+                arr[s..e].to_vec()
+            } else {
+                Vec::new()
+            }))
         }
         "sort" => {
             exact(rt, "array.sort", &args, 0)?;

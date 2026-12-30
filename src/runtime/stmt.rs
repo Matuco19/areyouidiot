@@ -1,11 +1,11 @@
 use super::{ExecResult, Runtime, Signal};
 use crate::ast::*;
+use crate::builtin;
+use crate::fastvm;
 use crate::sym::Sym;
 use crate::value::*;
 use std::collections::HashMap;
 use std::rc::Rc;
-use crate::fastvm;
-use crate::builtin;
 
 impl Runtime {
     pub(super) fn exec_range_for(
@@ -42,11 +42,16 @@ impl Runtime {
         result
     }
 
-    pub(super) fn read_target(&mut self, target: &Target, env: &Env, line: usize) -> ExecResult<Value> {
+    pub(super) fn read_target(
+        &mut self,
+        target: &Target,
+        env: &Env,
+        line: usize,
+    ) -> ExecResult<Value> {
         match target {
-            Target::Name { name, .. } => env
-                .get(*name)
-                .ok_or_else(|| self.fail_at(line, format!("undefined variable '{}'", name.as_str()))),
+            Target::Name { name, .. } => env.get(*name).ok_or_else(|| {
+                self.fail_at(line, format!("undefined variable '{}'", name.as_str()))
+            }),
             Target::Index { object, index } => {
                 let obj = self.eval_expr(object, env)?;
                 let idx = self.eval_expr(index, env)?;
@@ -59,9 +64,17 @@ impl Runtime {
         }
     }
 
-    pub(super) fn write_target(&mut self, target: &Target, value: Value, env: &Env, line: usize) -> ExecResult<()> {
+    pub(super) fn write_target(
+        &mut self,
+        target: &Target,
+        value: Value,
+        env: &Env,
+        line: usize,
+    ) -> ExecResult<()> {
         match target {
-            Target::Name { name, ty } => env.assign(*name, value, ty.as_ref()).map_err(|e| self.fail_at(line, e)),
+            Target::Name { name, ty } => env
+                .assign(*name, value, ty.as_ref())
+                .map_err(|e| self.fail_at(line, e)),
             Target::Index { object, index } => {
                 let obj = self.eval_expr(object, env)?;
                 let idx = self.eval_expr(index, env)?;
@@ -74,21 +87,34 @@ impl Runtime {
         }
     }
 
-    pub(super) fn unpack_value(&self, value: Value, count: usize, line: usize) -> ExecResult<Vec<Value>> {
+    pub(super) fn unpack_value(
+        &self,
+        value: Value,
+        count: usize,
+        line: usize,
+    ) -> ExecResult<Vec<Value>> {
         match value {
             Value::Array(a) => {
                 let items = a.borrow().clone();
                 if items.len() != count {
                     return Err(self.fail_at(
                         line,
-                        format!("cannot unpack array of length {} into {} value(s)", items.len(), count),
+                        format!(
+                            "cannot unpack array of length {} into {} value(s)",
+                            items.len(),
+                            count
+                        ),
                     ));
                 }
                 Ok(items)
             }
             other => Err(self.fail_at(
                 line,
-                format!("cannot unpack '{}' into {} value(s)", other.type_name(), count),
+                format!(
+                    "cannot unpack '{}' into {} value(s)",
+                    other.type_name(),
+                    count
+                ),
             )),
         }
     }
@@ -106,7 +132,13 @@ impl Runtime {
         }
     }
 
-    pub(super) fn assign_unpacked(&mut self, targets: &[Target], item: Value, env: &Env, line: usize) -> ExecResult<()> {
+    pub(super) fn assign_unpacked(
+        &mut self,
+        targets: &[Target],
+        item: Value,
+        env: &Env,
+        line: usize,
+    ) -> ExecResult<()> {
         if targets.len() == 1 {
             return self.write_target(&targets[0], item, env, line);
         }
@@ -117,7 +149,14 @@ impl Runtime {
         Ok(())
     }
 
-    pub(super) fn exec_assign(&mut self, targets: &[Target], op: AssignOp, rhs: &Rhs, env: &Env, line: usize) -> ExecResult<()> {
+    pub(super) fn exec_assign(
+        &mut self,
+        targets: &[Target],
+        op: AssignOp,
+        rhs: &Rhs,
+        env: &Env,
+        line: usize,
+    ) -> ExecResult<()> {
         if op != AssignOp::Set {
             let bin = match op {
                 AssignOp::Add => BinOp::Add,
@@ -148,11 +187,13 @@ impl Runtime {
                 }
             }
             if let Target::Name { name, ty } = target {
-                let current = env
-                    .get(*name)
-                    .ok_or_else(|| self.fail_at(line, format!("undefined variable '{}'", name.as_str())))?;
+                let current = env.get(*name).ok_or_else(|| {
+                    self.fail_at(line, format!("undefined variable '{}'", name.as_str()))
+                })?;
                 let new_value = self.apply_binop(bin, current, rhs_value, line)?;
-                return env.assign(*name, new_value, ty.as_ref()).map_err(|e| self.fail_at(line, e));
+                return env
+                    .assign(*name, new_value, ty.as_ref())
+                    .map_err(|e| self.fail_at(line, e));
             }
             let current = self.read_target(target, env, line)?;
             let new_value = self.apply_binop(bin, current, rhs_value, line)?;
@@ -180,7 +221,11 @@ impl Runtime {
                 if values.len() != targets.len() {
                     return Err(self.fail_at(
                         line,
-                        format!("cannot unpack {} value(s) into {} variable(s)", values.len(), targets.len()),
+                        format!(
+                            "cannot unpack {} value(s) into {} variable(s)",
+                            values.len(),
+                            targets.len()
+                        ),
                     ));
                 }
                 values
@@ -205,7 +250,8 @@ impl Runtime {
                     .clone()
                     .or_else(|| path.last().cloned())
                     .unwrap_or_else(|| "module".to_string());
-                env.assign(Sym::new(&name), value, None).map_err(|e| self.fail_at(line, e))?;
+                env.assign(Sym::new(&name), value, None)
+                    .map_err(|e| self.fail_at(line, e))?;
                 Ok(())
             }
             StmtKind::Assign { targets, op, rhs } => self.exec_assign(targets, *op, rhs, env, line),
@@ -213,7 +259,10 @@ impl Runtime {
                 self.eval_expr(e, env)?;
                 Ok(())
             }
-            StmtKind::If { branches, else_body } => {
+            StmtKind::If {
+                branches,
+                else_body,
+            } => {
                 for (cond, body) in branches {
                     if self.eval_expr(cond, env)?.truthy() {
                         return self.exec_stmts(body, env);
@@ -224,7 +273,11 @@ impl Runtime {
                 }
                 Ok(())
             }
-            StmtKind::Unless { cond, body, else_body } => {
+            StmtKind::Unless {
+                cond,
+                body,
+                else_body,
+            } => {
                 if !self.eval_expr(cond, env)?.truthy() {
                     return self.exec_stmts(body, env);
                 }
@@ -233,11 +286,25 @@ impl Runtime {
                 }
                 Ok(())
             }
-            StmtKind::For { targets, iter, body } => {
+            StmtKind::For {
+                targets,
+                iter,
+                body,
+            } => {
                 if targets.len() == 1 {
                     if let Target::Name { name, ty: None } = &targets[0] {
-                        if let ExprKind::Call { callee, args, simple: true, .. } = &iter.kind {
-                            if let ExprKind::Ident { name: callee_name, slot: NO_PARAM_SLOT } = &callee.kind {
+                        if let ExprKind::Call {
+                            callee,
+                            args,
+                            simple: true,
+                            ..
+                        } = &iter.kind
+                        {
+                            if let ExprKind::Ident {
+                                name: callee_name,
+                                slot: NO_PARAM_SLOT,
+                            } = &callee.kind
+                            {
                                 if let Some(callee_val) = env.get(*callee_name) {
                                     if builtin::is_range_builtin(&callee_val) {
                                         let mut arg_vals = Vec::with_capacity(args.len());
@@ -248,7 +315,9 @@ impl Runtime {
                                         let spec = builtin::range_spec(self, &arg_vals);
                                         self.call_lines.pop();
                                         let (start, step, count) = spec?;
-                                        return self.exec_range_for(*name, start, step, count, body, env, line);
+                                        return self.exec_range_for(
+                                            *name, start, step, count, body, env, line,
+                                        );
                                     }
                                 }
                             }
@@ -308,11 +377,18 @@ impl Runtime {
                     closure: env.clone(),
                     fast: fastvm::compile_function(def).map(Rc::new),
                 }));
-                env.assign(Sym::new(&def.name), func, None).map_err(|e| self.fail_at(line, e))?;
+                env.assign(Sym::new(&def.name), func, None)
+                    .map_err(|e| self.fail_at(line, e))?;
                 Ok(())
             }
-            StmtKind::ClassDecl { name, parent, body } => self.exec_class(name, parent.as_ref(), body, env, line),
-            StmtKind::Try { body, catch, finally_body } => {
+            StmtKind::ClassDecl { name, parent, body } => {
+                self.exec_class(name, parent.as_ref(), body, env, line)
+            }
+            StmtKind::Try {
+                body,
+                catch,
+                finally_body,
+            } => {
                 let mut result = self.exec_stmts(body, env);
                 if let Some((var_name, catch_body)) = catch {
                     if matches!(result, Err(Signal::Error(_))) {
@@ -323,7 +399,13 @@ impl Runtime {
                         result = if let Some(var_name) = var_name {
                             let var_sym = Sym::new(var_name);
                             let saved = env.take_binding(var_sym);
-                            env.define_raw(var_sym, Binding { value: err_value, ty: None });
+                            env.define_raw(
+                                var_sym,
+                                Binding {
+                                    value: err_value,
+                                    ty: None,
+                                },
+                            );
                             let r = self.exec_stmts(catch_body, env);
                             env.take_binding(var_sym);
                             if let Some(prev) = saved {
@@ -367,14 +449,25 @@ impl Runtime {
         }
     }
 
-    pub(super) fn exec_class(&mut self, name: &str, parent_expr: Option<&Expr>, body: &[Stmt], env: &Env, line: usize) -> ExecResult<()> {
+    pub(super) fn exec_class(
+        &mut self,
+        name: &str,
+        parent_expr: Option<&Expr>,
+        body: &[Stmt],
+        env: &Env,
+        line: usize,
+    ) -> ExecResult<()> {
         let parent = match parent_expr {
             Some(e) => match self.eval_expr(e, env)? {
                 Value::Class(c) => Some(c),
                 other => {
                     return Err(self.fail_at(
                         line,
-                        format!("parent of class '{}' must be a class, got '{}'", name, other.type_name()),
+                        format!(
+                            "parent of class '{}' must be a class, got '{}'",
+                            name,
+                            other.type_name()
+                        ),
                     ))
                 }
             },
@@ -439,11 +532,23 @@ impl Runtime {
                 }
             }
         }
-        let class = Rc::new(Class { name: name.to_string(), parent, methods, defaults });
+        let class = Rc::new(Class {
+            name: name.to_string(),
+            parent,
+            methods,
+            defaults,
+        });
         let class_value = Value::Class(class);
         let class_sym = Sym::new(name);
-        class_env.define_raw(class_sym, Binding { value: class_value.clone(), ty: None });
-        env.assign(class_sym, class_value, None).map_err(|e| self.fail_at(line, e))?;
+        class_env.define_raw(
+            class_sym,
+            Binding {
+                value: class_value.clone(),
+                ty: None,
+            },
+        );
+        env.assign(class_sym, class_value, None)
+            .map_err(|e| self.fail_at(line, e))?;
         Ok(())
     }
 }

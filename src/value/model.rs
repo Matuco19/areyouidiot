@@ -1,12 +1,12 @@
-use std::rc::Rc;
-use crate::bigint::BigInt;
-use std::cell::RefCell;
 use super::dict::Dict;
 use super::env::Env;
 use crate::ast::FunctionDef;
-use std::collections::HashMap;
+use crate::bigint::BigInt;
 use crate::runtime::{Runtime, Signal};
 use crate::sym::Sym;
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
 
 pub type NativeImpl = fn(&mut Runtime, Vec<Value>) -> Result<Value, Signal>;
 
@@ -19,14 +19,23 @@ pub enum Value {
     Big(Rc<BigInt>),
     Str(Rc<str>),
     Array(Rc<RefCell<Vec<Value>>>),
-    BoundNative { receiver: Box<Value>, name: Rc<str> },
+    BoundNative {
+        receiver: Box<Value>,
+        name: Rc<str>,
+    },
     Dict(Rc<RefCell<Dict>>),
     Function(Rc<Function>),
-    BoundMethod { function: Rc<Function>, instance: Rc<RefCell<Instance>> },
+    BoundMethod {
+        function: Rc<Function>,
+        instance: Rc<RefCell<Instance>>,
+    },
     Class(Rc<Class>),
     Instance(Rc<RefCell<Instance>>),
     Module(Rc<Module>),
-    NativeFn { name: &'static str, func: NativeImpl },
+    NativeFn {
+        name: &'static str,
+        func: NativeImpl,
+    },
     Partial(Rc<Partial>),
 }
 
@@ -85,7 +94,11 @@ impl Class {
 
 impl Module {
     pub fn new(name: impl Into<String>) -> Rc<Module> {
-        Rc::new(Module { name: name.into(), fields: RefCell::new(HashMap::new()), live_env: RefCell::new(None) })
+        Rc::new(Module {
+            name: name.into(),
+            fields: RefCell::new(HashMap::new()),
+            live_env: RefCell::new(None),
+        })
     }
 
     pub fn set(&self, name: &str, value: Value) {
