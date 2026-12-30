@@ -17,6 +17,27 @@ pub fn json_parse_builtin(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Valu
     parse_json(rt, &text)
 }
 
+pub fn json_stringify_builtin(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    if args.is_empty() || args.len() > 2 {
+        return Err(rt.fail(format!("json.stringify() takes 1 or 2 arguments, got {}", args.len())));
+    }
+    let indent = match args.get(1) {
+        None | Some(Value::Null) | Some(Value::Bool(false)) => None,
+        Some(Value::Bool(true)) => Some(2usize),
+        Some(Value::Int(n)) if *n > 0 => Some((*n as usize).min(16)),
+        Some(Value::Int(_)) => None,
+        Some(other) => {
+            return Err(rt.fail(format!(
+                "json.stringify() second argument must be a bool or indentation integer, got '{}'",
+                other.type_name()
+            )))
+        }
+    };
+    let mut out = String::new();
+    stringify_value(rt, &args[0], indent, 0, 0, &mut out)?;
+    Ok(Value::str(out))
+}
+
 struct JsonParser<'a> {
     bytes: &'a [u8],
     pos: usize,

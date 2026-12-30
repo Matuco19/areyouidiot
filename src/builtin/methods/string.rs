@@ -4,9 +4,9 @@ use crate::value::*;
 use std::rc::Rc;
 
 pub(super) const METHODS: &[&str] = &[
-    "upper", "lower", "trim", "strip", "split", "replace", 
-    "contains", "startsWith", "join", "endsWith", "find", 
-    "slice", "chars", "repeat", "isDigit", "isAlpha",
+    "upper", "lower", "trim", "strip", "split", "splitLines",
+    "replace", "contains", "startsWith", "join", "endsWith", 
+    "find", "slice", "chars", "repeat", "isDigit", "isAlpha",
 ];
 
 pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) -> Option<ExecResult<Value>> {
@@ -46,6 +46,28 @@ pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) 
                 }
             };
             Ok(Value::array(parts))
+        }
+        "splitLines" => {
+            exact(rt, "str.splitLines", &args, 0)?;
+            let mut lines = Vec::new();
+            let mut current = String::new();
+            let mut chars = s.chars().peekable();
+            while let Some(c) = chars.next() {
+                match c {
+                    '\r' => {
+                        if chars.peek() == Some(&'\n') {
+                            chars.next();
+                        }
+                        lines.push(Value::str(std::mem::take(&mut current)));
+                    }
+                    '\n' => lines.push(Value::str(std::mem::take(&mut current))),
+                    other => current.push(other),
+                }
+            }
+            if !current.is_empty() {
+                lines.push(Value::str(current));
+            }
+            Ok(Value::array(lines))
         }
         "replace" => {
             exact(rt, "str.replace", &args, 2)?;
