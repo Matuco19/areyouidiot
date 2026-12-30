@@ -587,7 +587,31 @@ impl Parser {
     }
 
     fn parse_concat(&mut self, depth: usize) -> Result<Node, String> {
-        todo!()
+        let mut items: Vec<Node> = Vec::new();
+        loop {
+            match self.peek() {
+                None | Some('|') | Some(')') => break,
+                _ => {}
+            }
+            let Some(node) = self.parse_atom(depth)? else {
+                continue;
+            };
+            let node = match self.parse_quantifier()? {
+                Some((min, max, lazy)) => Node::Repeat {
+                    node: Box::new(node),
+                    min,
+                    max,
+                    lazy,
+                },
+                None => node,
+            };
+            items.push(node);
+        }
+        match items.len() {
+            0 => Ok(Node::Empty),
+            1 => Ok(items.pop().unwrap()),
+            _ => Ok(Node::Concat(items)),
+        }
     }
 
     fn parse_group(&mut self, depth: usize) -> Result<Option<Node>, String> {
@@ -690,6 +714,47 @@ impl Parser {
                 index: Some(index),
                 node: Box::new(inner),
             }))
+        }
+    }
+
+    fn parse_atom(&mut self, depth: usize) -> Result<Option<Node>, String> {
+        let Some(c) = self.peek() else {
+            return Ok(None);
+        };
+        match c {
+            '(' => self.parse_group(depth),
+            '[' => {
+                let class = self.parse_class()?;
+                Ok(Some(Node::Class(class)))
+            }
+            '.' => {
+                self.bump();
+                Ok(Some(Node::Any {
+                    dot_all: self.flags.dot_all,
+                }))
+            }
+            '^' => {
+                self.bump();
+                Ok(Some(Node::Anchor(Anchor::Start {
+                    multiline: self.flags.multiline,
+                })))
+            }
+            '$' => {
+                self.bump();
+                Ok(Some(Node::Anchor(Anchor::End {
+                    multiline: self.flags.multiline,
+                })))
+            }
+            '\\' => self.parse_escape_node().map(Some),
+            '*' | '+' | '?' => Err("nothing to repeat".to_string()),
+            ')' => Err("unmatched ')' in pattern".to_string()),
+            _ => {
+                self.bump();
+                Ok(Some(Node::Char {
+                    c,
+                    case_insensitive: self.flags.case_insensitive,
+                }))
+            }
         }
     }
 }
