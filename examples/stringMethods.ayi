@@ -4,6 +4,7 @@ world of AYI!"
 print("string capitalize: ", text.capitalize())
 print("string lower: ", text.lower())
 print("string upper: ", text.upper())
+print("string swapcase: ", text.swapcase())
 
 print("string is lower?: ", text.isLower())
 print("string is upper?: ", text.isUpper())
@@ -36,3 +37,5 @@ print("string slice (0, 5): ", text.slice(0, 5))
 print("string chars: ", text.chars())
 
 print("string repeat 3 times: ", text.repeat(3))
+
+print("string center 25: ", "|${text.center(25)}|")

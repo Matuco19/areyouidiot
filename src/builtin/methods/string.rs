@@ -7,8 +7,8 @@ pub(super) const METHODS: &[&str] = &[
     "upper", "lower", "strip", "lstrip", "rstrip", "split", 
     "splitLines", "replace", "contains", "startsWith", "join", 
     "endsWith", "find", "slice", "chars", "repeat", "isDigit", 
-    "isAlpha", "rfind", "count", "isAlNum", "isNumeric", 
-    "isWhitespace", "isUpper", "isLower", "capitalize",
+    "isAlpha", "rfind", "count", "isAlNum", "isNumeric", "center",
+    "isWhitespace", "isUpper", "isLower", "capitalize", "swapcase"
 ];
 
 pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) -> Option<ExecResult<Value>> {
@@ -229,6 +229,55 @@ pub(super) fn call(rt: &mut Runtime, s: &Rc<str>, name: &str, args: Vec<Value>) 
                 out.extend(first.to_uppercase());
                 for c in chars {
                     out.extend(c.to_lowercase());
+                }
+            }
+            Ok(Value::str(out))
+        }
+        "center" => {
+            arity(rt, "str.center", &args, 0, 2)?;
+            let width = match args.first() {
+                Some(v) => want_int(rt, v, "width")?,
+                None => 0,
+            };
+            let len = s.chars().count() as i64;
+            if width <= len {
+                return Ok(Value::str(&**s));
+            }
+            let fill = match args.get(1) {
+                Some(v) => {
+                    let f = want_str(rt, v, "fill character")?;
+                    let mut chars = f.chars();
+                    let first = chars.next().ok_or_else(|| rt.fail("str.center() fill must be one character"))?;
+                    if chars.next().is_some() {
+                        return Err(rt.fail("str.center() fill must be one character"));
+                    }
+                    first
+                }
+                None => ' ',
+            };
+            let pad = (width - len) as usize;
+            let left = pad / 2;
+            let right = pad - left;
+            let mut out = String::with_capacity(s.len() + pad);
+            for _ in 0..left {
+                out.push(fill);
+            }
+            out.push_str(s);
+            for _ in 0..right {
+                out.push(fill);
+            }
+            Ok(Value::str(out))
+        }
+        "swapcase" => {
+            exact(rt, "str.swapcase", &args, 0)?;
+            let mut out = String::with_capacity(s.len());
+            for c in s.chars() {
+                if c.is_uppercase() {
+                    out.extend(c.to_lowercase());
+                } else if c.is_lowercase() {
+                    out.extend(c.to_uppercase());
+                } else {
+                    out.push(c);
                 }
             }
             Ok(Value::str(out))
