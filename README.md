@@ -8,8 +8,6 @@ A toy programming language that im making for fun. Maybe it will be production-r
 
 If you want to contribute, feel free to do so. But please, read [CONTRIBUTING.md](CONTRIBUTING.md) first, then open a pull request, and i will be happy to review it. Also look [AI Use](CONTRIBUTING.md#ai-use) prohibition and exceptions before contributing.
 
-Documentation inside `/docs/` is extremely wip and was imported directly from NeutronScript docs, so ignore things that may not yet exist or be different from AYI, i will rework the docs later
-
 ## Current Status
 
 areyouidiot is still very experimental and under active devlopment.
@@ -26,14 +24,7 @@ What we have on current `master` branch:
 - Simple syntax highlighter-based vscode extension
 - And others
 
-*: im writing and redoing (because i imported the NeutronScript docs into the repo btw) the documentation, and so far we only have these files ready:
-
-- [variable.md](./docs/Interpreter/variable.md)
-- [syntax.md](./docs/Interpreter/syntax.md)
-- [imports.md](./docs/Interpreter/imports.md)
-- [patternMatching.md](./docs/Interpreter/patternMatching.md)
-- [ANSICodes.md](./docs/Interpreter/ANSICodes.md)
-- [slicing.md](./docs/Interpreter/slicing.md)
+*: im writing and redoing (because i imported the NeutronScript docs into the repo btw) the documentation, and so far we only have the files located on `/docs/` ready
 
 >[!WARNING]
 > Note that an official CLI, binaries or others still doesnt exist yet, so be aware of that.
