@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 mod call;
+mod class;
 mod expr;
 mod fast;
 mod imports;

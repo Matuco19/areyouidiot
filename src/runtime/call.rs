@@ -424,7 +424,7 @@ impl Runtime {
         match callee {
             Value::Function(f) => Some(info_from_params(&f.def.params, 0)),
             Value::BoundMethod { function, .. } => Some(info_from_params(&function.def.params, 1)),
-            Value::Class(c) => match c.find_method("init") {
+            Value::Class(c) => match &c.constructor {
                 Some(init) => Some(info_from_params(&init.def.params, 1)),
                 None => Some((Vec::new(), None)),
             },

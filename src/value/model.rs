@@ -2,6 +2,7 @@ use super::dict::Dict;
 use super::env::Env;
 use crate::ast::FunctionDef;
 use crate::bigint::BigInt;
+use crate::fast_hash::FxHashMap;
 use crate::runtime::{Runtime, Signal};
 use crate::sym::Sym;
 use std::cell::RefCell;
@@ -61,13 +62,14 @@ pub struct Partial {
 pub struct Class {
     pub name: String,
     pub parent: Option<Rc<Class>>,
-    pub methods: HashMap<String, Rc<Function>>,
-    pub defaults: HashMap<String, Value>,
+    pub methods: FxHashMap<String, Rc<Function>>,
+    pub defaults: FxHashMap<String, Value>,
+    pub constructor: Option<Rc<Function>>,
 }
 
 pub struct Instance {
     pub class: Rc<Class>,
-    pub fields: HashMap<String, Value>,
+    pub fields: FxHashMap<String, Value>,
 }
 
 pub struct Module {
@@ -77,19 +79,50 @@ pub struct Module {
 }
 
 impl Class {
-    pub fn find_method(&self, name: &str) -> Option<&Rc<Function>> {
-        if let Some(m) = self.methods.get(name) {
-            return Some(m);
-        }
-        self.parent.as_ref().and_then(|p| p.find_method(name))
+    pub fn new(
+        name: impl Into<String>,
+        parent: Option<Rc<Class>>,
+        own_methods: FxHashMap<String, Rc<Function>>,
+        own_defaults: FxHashMap<String, Value>,
+    ) -> Rc<Class> {
+        let constructor = resolve_constructor(&own_methods, parent.as_deref());
+        let mut methods = match &parent {
+            Some(p) => p.methods.clone(),
+            None => FxHashMap::default(),
+        };
+        methods.extend(own_methods);
+        let mut defaults = match &parent {
+            Some(p) => p.defaults.clone(),
+            None => FxHashMap::default(),
+        };
+        defaults.extend(own_defaults);
+        Rc::new(Class {
+            name: name.into(),
+            parent,
+            methods,
+            defaults,
+            constructor,
+        })
     }
 
-    pub fn find_default(&self, name: &str) -> Option<&Value> {
-        if let Some(v) = self.defaults.get(name) {
-            return Some(v);
-        }
-        self.parent.as_ref().and_then(|p| p.find_default(name))
+    pub fn find_method(&self, name: &str) -> Option<&Rc<Function>> {
+        self.methods.get(name)
     }
+
+    #[inline]
+    pub fn find_default(&self, name: &str) -> Option<&Value> {
+        self.defaults.get(name)
+    }
+}
+
+fn resolve_constructor(
+    own_methods: &FxHashMap<String, Rc<Function>>,
+    parent: Option<&Class>,
+) -> Option<Rc<Function>> {
+    if let Some(f) = own_methods.get("__init__") {
+        return Some(f.clone());
+    }
+    parent.and_then(|p| p.constructor.clone())
 }
 
 impl Module {
