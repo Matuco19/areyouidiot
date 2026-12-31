@@ -3,6 +3,7 @@
 const MAX_PATTERN_CHARS: usize = 100_000;
 const MAX_REPEAT: u32 = 1_000;
 const MAX_DEPTH: usize = 200;
+const MAX_PROGRAM: usize = 250_000;
 
 #[derive(Clone, Copy, Default, Debug)]
 struct Flags {
@@ -583,7 +584,16 @@ impl Parser {
     }
 
     fn parse_alt(&mut self, depth: usize) -> Result<Node, String> {
-        todo!("parse alt")
+        let mut alternatives = vec![self.parse_concat(depth)?];
+        while self.peek() == Some('|') {
+            self.bump();
+            alternatives.push(self.parse_concat(depth)?);
+        }
+        if alternatives.len() == 1 {
+            Ok(alternatives.pop().unwrap())
+        } else {
+            Ok(Node::Alt(alternatives))
+        }
     }
 
     fn parse_concat(&mut self, depth: usize) -> Result<Node, String> {
@@ -762,4 +772,100 @@ impl Parser {
 enum ClassPiece {
     Char(char),
     Atom(ClassAtom),
+}
+
+fn compile_node(node: &Node, prog: &mut Vec<Inst>) -> Result<(), String> {
+    if prog.len() > MAX_PROGRAM {
+        return Err(format!("pattern is too complex (limit {} instructions)", MAX_PROGRAM));
+    }
+    match node {
+        Node::Empty => {}
+        Node::Char { c, case_insensitive } => prog.push(Inst::Char {
+            c: *c,
+            case_insensitive: *case_insensitive,
+        }),
+        Node::Any { dot_all } => prog.push(Inst::Any { dot_all: *dot_all }),
+        Node::Class(class) => prog.push(Inst::Class(class.clone())),
+        Node::Anchor(anchor) => prog.push(Inst::Anchor(*anchor)),
+        Node::Concat(items) => {
+            for item in items {
+                compile_node(item, prog)?;
+            }
+        }
+        Node::Alt(alts) => {
+            let mut end_jumps = Vec::new();
+            let len = alts.len();
+            for (i, alt) in alts.iter().enumerate() {
+                if i + 1 < len {
+                    let split = prog.len();
+                    prog.push(Inst::Split(0, 0));
+                    let first = prog.len();
+                    compile_node(alt, prog)?;
+                    let jump = prog.len();
+                    prog.push(Inst::Jmp(0));
+                    end_jumps.push(jump);
+                    let second = prog.len();
+                    prog[split] = Inst::Split(first, second);
+                } else {
+                    compile_node(alt, prog)?;
+                }
+            }
+            let end = prog.len();
+            for jump in end_jumps {
+                prog[jump] = Inst::Jmp(end);
+            }
+        }
+        Node::Group { index, node } => {
+            if let Some(g) = index {
+                prog.push(Inst::Save(2 * g));
+                compile_node(node, prog)?;
+                prog.push(Inst::Save(2 * g + 1));
+            } else {
+                compile_node(node, prog)?;
+            }
+        }
+        Node::Repeat {
+            node,
+            min,
+            max,
+            lazy,
+        } => {
+            for _ in 0..*min {
+                compile_node(node, prog)?;
+            }
+            match max {
+                Some(top) => {
+                    for _ in *min..*top {
+                        let split = prog.len();
+                        prog.push(Inst::Split(0, 0));
+                        let body = prog.len();
+                        compile_node(node, prog)?;
+                        let after = prog.len();
+                        prog[split] = if *lazy {
+                            Inst::Split(after, body)
+                        } else {
+                            Inst::Split(body, after)
+                        };
+                    }
+                }
+                None => {
+                    let split = prog.len();
+                    prog.push(Inst::Split(0, 0));
+                    let body = prog.len();
+                    compile_node(node, prog)?;
+                    prog.push(Inst::Jmp(split));
+                    let after = prog.len();
+                    prog[split] = if *lazy {
+                        Inst::Split(after, body)
+                    } else {
+                        Inst::Split(body, after)
+                    };
+                }
+            }
+        }
+    }
+    if prog.len() > MAX_PROGRAM {
+        return Err(format!("pattern is too complex (limit {} instructions)", MAX_PROGRAM));
+    }
+    Ok(())
 }
