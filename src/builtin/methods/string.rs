@@ -147,7 +147,7 @@ pub(super) fn call(
                     out.push_str(s);
                 }
                 match v {
-                    Value::Str(piece) => out.push_str(&piece),
+                    Value::Str(piece) => out.push_str(piece),
                     other => {
                         return Err(rt.fail(format!(
                             "str.join expects string items, got '{}' at index {}",

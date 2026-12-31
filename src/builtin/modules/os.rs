@@ -66,7 +66,7 @@ fn interpreter_module() -> Rc<Module> {
         "executable",
         match env::current_exe() {
             // maybe this could be problematic [TODO]
-            Ok(p) => Value::str(p.to_string_lossy().into_owned()),
+            Ok(p) => Value::str(p.to_string_lossy()),
             Err(_) => Value::Null,
         },
     );
@@ -106,7 +106,7 @@ fn stdin_module() -> Rc<Module> {
 fn os_cwd(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     exact(rt, "os.cwd", &args, 0)?;
     let p = env::current_dir().map_err(|e| rt.fail(format!("os.cwd: {}", e)))?;
-    Ok(Value::str(p.to_string_lossy().into_owned()))
+    Ok(Value::str(p.to_string_lossy()))
 }
 
 fn os_exit(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
@@ -212,7 +212,7 @@ fn os_read(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     exact(rt, "os.read", &args, 1)?;
     let p = want_str(rt, &args[0], "path")?;
     let bytes = fs::read(&*p).map_err(|e| rt.fail(format!("os.read('{}'): {}", p, e)))?;
-    Ok(Value::str(String::from_utf8_lossy(&bytes).into_owned()))
+    Ok(Value::str(String::from_utf8_lossy(&bytes)))
 }
 
 fn os_write(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
@@ -243,7 +243,7 @@ fn os_join(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     for a in &args {
         p.push(&*want_str(rt, a, "path component")?);
     }
-    Ok(Value::str(p.to_string_lossy().into_owned()))
+    Ok(Value::str(p.to_string_lossy()))
 }
 
 fn os_basename(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
@@ -251,7 +251,7 @@ fn os_basename(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     let p = want_str(rt, &args[0], "path")?;
     let base = Path::new(&*p)
         .file_name()
-        .map(|s| s.to_string_lossy().into_owned())
+        .map(|s| s.to_string_lossy())
         .unwrap_or_default();
     Ok(Value::str(base))
 }
@@ -261,7 +261,7 @@ fn os_dirname(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     let p = want_str(rt, &args[0], "path")?;
     let dir = Path::new(&*p)
         .parent()
-        .map(|s| s.to_string_lossy().into_owned())
+        .map(|s| s.to_string_lossy())
         .unwrap_or_default();
     Ok(Value::str(dir))
 }
@@ -277,7 +277,7 @@ fn os_abspath(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
             .join(&*p)
     };
     let cleaned = fs::canonicalize(&abs).unwrap_or(abs);
-    Ok(Value::str(cleaned.to_string_lossy().into_owned()))
+    Ok(Value::str(cleaned.to_string_lossy()))
 }
 
 fn os_cpu_count(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
@@ -290,7 +290,7 @@ fn os_cpu_count(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
 
 fn os_temp(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     exact(rt, "os.temp", &args, 0)?;
-    Ok(Value::str(env::temp_dir().to_string_lossy().into_owned()))
+    Ok(Value::str(env::temp_dir().to_string_lossy()))
 }
 
 fn stdout_flush(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {

@@ -273,6 +273,7 @@ impl Compiler {
     }
 }
 
+#[allow(clippy::needless_range_loop)]
 fn fuse(ops: Vec<Ins>) -> Vec<Ins> {
     let old_len = ops.len();
     let mut map = vec![0usize; old_len + 1];

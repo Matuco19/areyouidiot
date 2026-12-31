@@ -110,6 +110,7 @@ pub fn key_to_value(k: &Key) -> Value {
     }
 }
 
+#[allow(clippy::manual_range_contains)]
 pub fn key_from_value(v: &Value) -> Result<Key, String> {
     match v {
         Value::Null => Ok(Key::Null),

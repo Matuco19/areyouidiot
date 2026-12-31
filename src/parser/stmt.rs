@@ -298,7 +298,7 @@ impl Parser {
                 let already = self
                     .errors
                     .last()
-                    .map_or(false, |l| l.incomplete && l.line == e.line);
+                    .is_some_and(|l| l.incomplete && l.line == e.line);
                 if already {
                     return Ok(stmts);
                 }
@@ -560,10 +560,7 @@ impl Parser {
                 };
                 self.bump();
                 let ty = if self.eat(&TokenKind::Colon) {
-                    match self.parse_type() {
-                        Ok(t) => Some(t),
-                        Err(e) => return Err(e),
-                    }
+                    Some(self.parse_type()?)
                 } else {
                     None
                 };

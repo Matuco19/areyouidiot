@@ -41,12 +41,12 @@ fn is_word_char(c: char) -> bool {
 
 #[inline]
 fn is_word_before(text: &str, pos: usize) -> bool {
-    prev_char(text, pos).map_or(false, is_word_char)
+    prev_char(text, pos).is_some_and(is_word_char)
 }
 
 #[inline]
 fn is_word_at(text: &str, pos: usize) -> bool {
-    next_char(text, pos).map_or(false, is_word_char)
+    next_char(text, pos).is_some_and(is_word_char)
 }
 
 impl Anchor {
@@ -472,7 +472,7 @@ impl Parser {
                         return Err("repeat minimum is greater than maximum".to_string());
                     }
                 }
-                if min > MAX_REPEAT || max.map_or(false, |n| n > MAX_REPEAT) {
+                if min > MAX_REPEAT || max.is_some_and(|n| n > MAX_REPEAT) {
                     return Err(format!("repeat count is too large (limit {})", MAX_REPEAT));
                 }
                 (min, max)
@@ -659,10 +659,10 @@ impl Parser {
                     let inner = self.parse_alt(depth + 1)?;
                     self.expect_close()?;
                     self.flags = saved_flags;
-                    return Ok(Some(Node::Group {
+                    Ok(Some(Node::Group {
                         index: None,
                         node: Box::new(inner),
-                    }));
+                    }))
                 }
                 Some('P') => {
                     self.bump();
@@ -676,10 +676,10 @@ impl Parser {
                     let inner = self.parse_alt(depth + 1)?;
                     self.expect_close()?;
                     self.flags = saved_flags;
-                    return Ok(Some(Node::Group {
+                    Ok(Some(Node::Group {
                         index: Some(index),
                         node: Box::new(inner),
-                    }));
+                    }))
                 }
                 Some('<') => {
                     self.bump();
@@ -689,10 +689,10 @@ impl Parser {
                     let inner = self.parse_alt(depth + 1)?;
                     self.expect_close()?;
                     self.flags = saved_flags;
-                    return Ok(Some(Node::Group {
+                    Ok(Some(Node::Group {
                         index: Some(index),
                         node: Box::new(inner),
-                    }));
+                    }))
                 }
                 _ => {
                     let mut new_flags = self.flags;
@@ -1124,10 +1124,7 @@ impl Regex {
     pub fn find_all(&self, text: &str) -> Vec<Match> {
         let mut out = Vec::new();
         let mut pos = 0usize;
-        loop {
-            let Some(m) = self.search_from(text, pos) else {
-                break;
-            };
+        while let Some(m) = self.search_from(text, pos) {
             let start = m.start();
             let end = m.end();
             out.push(m);

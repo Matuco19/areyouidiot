@@ -294,18 +294,18 @@ pub fn value_matches_type(value: &Value, ty: &TypeAnn) -> bool {
         TypeAnn::Any => true,
         TypeAnn::Int | TypeAnn::I64 => matches!(value, Value::Int(_)),
         TypeAnn::I32 => {
-            matches!(value, Value::Int(i) if (i32::MIN as i64..=i32::MAX as i64).contains(&i))
+            matches!(value, Value::Int(i) if (i32::MIN as i64..=i32::MAX as i64).contains(i))
         }
         TypeAnn::I16 => {
-            matches!(value, Value::Int(i) if (i16::MIN as i64..=i16::MAX as i64).contains(&i))
+            matches!(value, Value::Int(i) if (i16::MIN as i64..=i16::MAX as i64).contains(i))
         }
         TypeAnn::I8 => {
-            matches!(value, Value::Int(i) if (i8::MIN as i64..=i8::MAX as i64).contains(&i))
+            matches!(value, Value::Int(i) if (i8::MIN as i64..=i8::MAX as i64).contains(i))
         }
         TypeAnn::I128 => matches!(value, Value::Int(_)),
-        TypeAnn::U8 => matches!(value, Value::Int(i) if (0..=u8::MAX as i64).contains(&i)),
-        TypeAnn::U16 => matches!(value, Value::Int(i) if (0..=u16::MAX as i64).contains(&i)),
-        TypeAnn::U32 => matches!(value, Value::Int(i) if (0..=u32::MAX as i64).contains(&i)),
+        TypeAnn::U8 => matches!(value, Value::Int(i) if (0..=u8::MAX as i64).contains(i)),
+        TypeAnn::U16 => matches!(value, Value::Int(i) if (0..=u16::MAX as i64).contains(i)),
+        TypeAnn::U32 => matches!(value, Value::Int(i) if (0..=u32::MAX as i64).contains(i)),
         TypeAnn::U64 | TypeAnn::U128 => matches!(value, Value::Int(i) if *i >= 0),
         TypeAnn::F64 => matches!(value, Value::Float(_)),
         TypeAnn::F32 => {

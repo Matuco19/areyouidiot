@@ -378,7 +378,7 @@ fn builtin_bigint(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
             let text = format!("{:.0}", f.trunc());
             BigInt::parse_dec(&text).ok_or_else(|| rt.fail("cannot convert float to bigint"))?
         }
-        Value::Str(s) => parse_bigint_text(&s, base).map_err(|e| rt.fail(e))?,
+        Value::Str(s) => parse_bigint_text(s, base).map_err(|e| rt.fail(e))?,
         other => return Err(rt.fail(format!("bigint() cannot convert '{}'", other.type_name()))),
     };
     Ok(Value::Big(Rc::new(out)))

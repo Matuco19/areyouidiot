@@ -69,7 +69,7 @@ fn report_runtime_error(rt: &Runtime, err: Signal) -> i32 {
     1
 }
 
-fn source_line_text<'a>(src: &'a str, line: usize) -> Option<&'a str> {
+fn source_line_text(src: &str, line: usize) -> Option<&str> {
     if line == 0 {
         return None;
     }
@@ -274,7 +274,7 @@ fn real_main() -> i32 {
     let mut file: Option<String> = None;
     let mut script_args: Vec<String> = Vec::new();
 
-    while i < args.len() {
+    if i < args.len() {
         let a = &args[i];
         match a.as_str() {
             "-h" | "--help" => {
@@ -291,12 +291,10 @@ fn real_main() -> i32 {
                     file = Some(args[i].clone());
                     script_args = args[i..].to_vec();
                 }
-                break;
             }
             "-" => {
                 file = Some("-".to_string());
                 script_args = args[i..].to_vec();
-                break;
             }
             other if other.starts_with('-') && other.len() > 1 => {
                 eprintln!("error: unknown option '{}' (try --help)", other);
@@ -305,7 +303,6 @@ fn real_main() -> i32 {
             _ => {
                 file = Some(a.clone());
                 script_args = args[i..].to_vec();
-                break;
             }
         }
     }

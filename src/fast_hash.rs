@@ -26,6 +26,7 @@ impl Hasher for FxHasher {
     }
 
     #[inline]
+    #[allow(clippy::chunks_exact_to_as_chunks)]
     fn write(&mut self, bytes: &[u8]) {
         let mut chunks = bytes.chunks_exact(8);
         for chunk in &mut chunks {

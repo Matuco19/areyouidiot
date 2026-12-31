@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 impl Runtime {
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn exec_range_for(
         &mut self,
         var: Sym,
@@ -143,7 +144,7 @@ impl Runtime {
             return self.write_target(&targets[0], item, env, line);
         }
         let items = self.unpack_value(item, targets.len(), line)?;
-        for (t, v) in targets.iter().zip(items.into_iter()) {
+        for (t, v) in targets.iter().zip(items) {
             self.write_target(t, v, env, line)?;
         }
         Ok(())
@@ -235,7 +236,7 @@ impl Runtime {
                 self.unpack_value(v, targets.len(), line)?
             }
         };
-        for (t, v) in targets.iter().zip(items.into_iter()) {
+        for (t, v) in targets.iter().zip(items) {
             self.write_target(t, v, env, line)?;
         }
         Ok(())
@@ -519,7 +520,7 @@ impl Runtime {
                             }
                         }
                     };
-                    for (n, v) in names.into_iter().zip(items.into_iter()) {
+                    for (n, v) in names.into_iter().zip(items) {
                         class_env.define_raw(Sym::new(&n), Binding { value: v.clone(), ty: None });
                         defaults.insert(n, v);
                     }

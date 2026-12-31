@@ -7,6 +7,8 @@ use crate::sym::Sym;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+pub(super) type ParsedArgs = (Vec<Expr>, Vec<(Sym, Expr)>, bool);
+
 impl Parser {
     pub(super) fn bin(&self, op: BinOp, lhs: Expr, rhs: Expr, line: usize) -> Expr {
         Expr {
@@ -418,7 +420,7 @@ impl Parser {
         }
     }
 
-    pub(super) fn parse_args(&mut self) -> Result<(Vec<Expr>, Vec<(Sym, Expr)>, bool), ParseError> {
+    pub(super) fn parse_args(&mut self) -> Result<ParsedArgs, ParseError> {
         self.expect(&TokenKind::LParen, "'(' before arguments")?;
         self.group_depth += 1;
         self.skip_newlines();

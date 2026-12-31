@@ -52,7 +52,7 @@ impl BigInt {
 
     pub fn from_i64(n: i64) -> Self {
         let neg = n < 0;
-        let mut mag = (n as i128).unsigned_abs() as u128;
+        let mut mag = (n as i128).unsigned_abs();
         let mut limbs = Vec::new();
         while mag > 0 {
             limbs.push((mag % BASE as u128) as u32);
@@ -157,8 +157,8 @@ impl BigInt {
     fn sub_abs(a: &[u32], b: &[u32]) -> Vec<u32> {
         let mut out = Vec::with_capacity(a.len());
         let mut borrow = 0i64;
-        for i in 0..a.len() {
-            let av = a[i] as i64;
+        for (i, &av) in a.iter().enumerate() {
+            let av = av as i64;
             let bv = *b.get(i).unwrap_or(&0) as i64;
             let mut d = av - bv - borrow;
             if d < 0 {
@@ -436,7 +436,7 @@ impl fmt::Display for BigInt {
 
 impl PartialOrd for BigInt {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(BigInt::cmp(self, other))
+        Some(std::cmp::Ord::cmp(self, other))
     }
 }
 

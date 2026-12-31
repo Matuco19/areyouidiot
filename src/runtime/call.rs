@@ -295,7 +295,7 @@ impl Runtime {
         line: usize,
     ) -> ExecResult<Value> {
         let def = &f.def;
-        let has_var = def.params.last().map_or(false, |p| p.variadic);
+        let has_var = def.params.last().is_some_and(|p| p.variadic);
         let fixed_count = def.params.len() - usize::from(has_var);
         let user_fixed = fixed_count.saturating_sub(offset);
         for (i, param) in def.params.iter().enumerate() {
@@ -365,7 +365,7 @@ impl Runtime {
         let def = &f.def;
         let offset = usize::from(bound_self.is_some());
         let total = args.len() + offset;
-        let has_var = def.params.last().map_or(false, |p| p.variadic);
+        let has_var = def.params.last().is_some_and(|p| p.variadic);
         if !has_var && total > def.params.len() {
             return Err(self.fail_at(
                 line,
@@ -448,10 +448,10 @@ impl Runtime {
         pos: &mut Vec<PartialArg>,
         kw: &mut Vec<(Sym, PartialArg)>,
         info: &Option<(Vec<Sym>, Option<usize>)>,
-        name: Sym,
-        slot: PartialArg,
+        arg: (Sym, PartialArg),
         line: usize,
     ) -> ExecResult<()> {
+        let (name, slot) = arg;
         if let Some(entry_idx) = kw.iter().position(|(n, _)| *n == name) {
             let state = match &kw[entry_idx].1 {
                 PartialArg::Unset => 0u8,
@@ -544,8 +544,7 @@ impl Runtime {
                 &mut slots,
                 &mut extra_kw,
                 &info,
-                name,
-                slot,
+                (name, slot),
                 line,
             )?;
         }
@@ -575,6 +574,7 @@ impl Runtime {
         self.check_return_value(def, value, line)
     }
 
+    #[allow(clippy::needless_range_loop)]
     fn call_partial(
         &mut self,
         p: &Partial,
@@ -606,7 +606,14 @@ impl Runtime {
         if !incoming_kw.is_empty() {
             let info = Self::partial_callee_info(&p.callee);
             for (name, slot) in incoming_kw {
-                self.merge_partial_keyword(&p.callee, &mut pos, &mut kw, &info, name, slot, line)?;
+                self.merge_partial_keyword(
+                    &p.callee,
+                    &mut pos,
+                    &mut kw,
+                    &info,
+                    (name, slot),
+                    line,
+                )?;
             }
         }
         let has_hole = pos.iter().any(|s| matches!(s, PartialArg::Hole))
@@ -707,7 +714,7 @@ impl Runtime {
     ) -> ExecResult<Value> {
         let def = &f.def;
         let offset = usize::from(bound_self.is_some());
-        let has_var = def.params.last().map_or(false, |p| p.variadic);
+        let has_var = def.params.last().is_some_and(|p| p.variadic);
         let fixed_count = def.params.len() - usize::from(has_var);
         let user_fixed = fixed_count.saturating_sub(offset);
         let total = pos.len() + offset;

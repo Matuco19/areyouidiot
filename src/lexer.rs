@@ -433,6 +433,7 @@ impl Lexer {
         Ok(())
     }
 
+    #[allow(clippy::unnecessary_unwrap)]
     fn scan_interpolation(
         &mut self,
         string_line: usize,

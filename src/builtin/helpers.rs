@@ -95,6 +95,7 @@ pub(super) fn collect_iterable(rt: &Runtime, v: &Value) -> ExecResult<Vec<Value>
     }
 }
 
+#[allow(clippy::manual_range_contains)]
 pub(super) fn float_to_i64(f: f64) -> Option<i64> {
     if !f.is_finite() {
         return None;

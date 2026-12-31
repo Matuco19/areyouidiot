@@ -60,7 +60,7 @@ impl FormatSpec {
             .align
             .unwrap_or(if zero { Align::Right } else { Align::Left });
         let fill = if zero { '0' } else { self.fill.unwrap_or(' ') };
-        let filled = |n: usize| -> String { std::iter::repeat(fill).take(n).collect() };
+        let filled = |n: usize| -> String { std::iter::repeat_n(fill, n).collect() };
         match align {
             Align::Left => out.push_str(&filled(pad)),
             Align::Right => out = format!("{}{}", filled(pad), out),
@@ -129,7 +129,7 @@ impl FormatSpec {
             None => Align::Right,
         };
         let fill = if zero { '0' } else { self.fill.unwrap_or(' ') };
-        let filled = |n: usize| -> String { std::iter::repeat(fill).take(n).collect() };
+        let filled = |n: usize| -> String { std::iter::repeat_n(fill, n).collect() };
         match align {
             Align::Left => format!("{}{}", visible, filled(pad)),
             Align::Right => format!("{}{}", filled(pad), visible),
@@ -201,7 +201,7 @@ impl FormatSpec {
             })?,
         };
         let ty = self.ty;
-        let upper = matches!(ty, Some('F' | 'E' | 'G'));
+        let upper = matches!(ty, Some('E'..='G'));
         if f.is_nan() || f.is_infinite() {
             let text = if f.is_nan() {
                 if upper {
