@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: isdir
 
-This function allows you to check if a path is a directory.
+Checks whether a path is a directory.
 
 ## isdir
 

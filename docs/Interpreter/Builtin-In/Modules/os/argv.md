@@ -1,11 +1,11 @@
-# AYI Docs: Built-In Modules: os: argsv
+# AYI Docs: Built-In Modules: os: argv
 
-this list allows you to get the command line arguments passed to the script.
+This list contains the command-line arguments passed to the script.
 
-## argsv
+## argv
 
 ```ayi
-argsv
+argv
 ```
 
 ## Example

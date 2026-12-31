@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: temp
 
-This function allows you to get the temporary directory.
+Returns the path of the temporary directory.
 
 ## temp
 

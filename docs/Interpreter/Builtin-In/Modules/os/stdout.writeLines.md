@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: stdout.writeLines
 
-This function allows you to write multiple strings to the standard output (stdout).
+Writes multiple strings to the standard output (stdout).
 
 ## stdout.writeLines
 
@@ -13,7 +13,7 @@ stdout.writeLines(content: list)
 ```ayi
 import:os
 
-os.stdout.writeLines(["This is a test\\n", "of the writeLines function.\\n"])
+os.stdout.writeLines(["This is a test\n", "of the writeLines function.\n"])
 os.stdout.flush()
 ```
 

@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: rename
 
-This function allows you to rename or move a file or directory.
+Renames or moves a file or directory.
 
 ## rename
 

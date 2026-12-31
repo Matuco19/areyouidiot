@@ -1,11 +1,11 @@
 # AYI Docs: Built-In Modules: os: startFile
 
-This function allows you to start a file in the most operating system way.
+This function opens a file with the operating system default application.
 
 ## startFile
 
 ```ayi
-startFile(file_path: str)
+startFile(path: str)
 ```
 
 ## Example
@@ -16,4 +16,4 @@ import:os
 os.startFile("C:\\Windows\\System32\\cmd.exe")
 ```
 
-This will start the cmd.exe file.
+This will open `cmd.exe` with the default application for executable files.

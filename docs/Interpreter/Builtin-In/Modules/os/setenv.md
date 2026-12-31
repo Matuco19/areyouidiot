@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: setenv
 
-This function allows you to set the value of an environment variable.
+Sets the value of an environment variable.
 
 ## setenv
 

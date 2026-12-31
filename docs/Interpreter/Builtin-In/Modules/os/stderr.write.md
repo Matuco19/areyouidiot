@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: stderr.write
 
-This function allows you to write a string to the standard error (stderr).
+Writes a string to the standard error (stderr).
 
 ## stderr.write
 
@@ -16,4 +16,4 @@ import:os
 os.stderr.write("An error occurred.\n")
 ```
 
-This will print "An error occurred!" to the standard error.
+This will write the message and newline to the standard error stream.

@@ -1,11 +1,11 @@
 # AYI Docs: Built-In Modules: os: exit
 
-This function allows you to abort the current running process.
+This function exits the current process with an optional exit code. The default code is `0`.
 
 ## exit
 
 ```ayi
-exit()
+exit(code: int = 0)
 ```
 
 ## Example

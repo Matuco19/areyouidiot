@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: name
 
-This function allows you to get the name of the operating system.
+This value contains the name of the operating system.
 
 ## name
 

@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: stdout.write
 
-This function allows you to write a string to the standard output (stdout).
+Writes a string to the standard output (stdout).
 
 ## stdout.write
 

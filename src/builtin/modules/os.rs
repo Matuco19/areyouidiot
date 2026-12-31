@@ -99,7 +99,7 @@ fn stdin_module() -> Rc<Module> {
     let m = Module::new("os.stdin");
     m.set("isAtty", nf("os.stdin.isAtty", stdin_isatty));
     m.set("read", nf("os.stdin.read", stdin_read));
-    m.set("readlines", nf("os.stdin.readlines", stdin_read_lines));
+    m.set("readLines", nf("os.stdin.readLines", stdin_read_lines));
     m
 }
 

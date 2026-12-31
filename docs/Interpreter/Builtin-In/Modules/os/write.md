@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: write
 
-This function allows you to write content to a file.
+Writes the displayed value to a file, replacing its existing contents.
 
 ## write
 

@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: isDebuggerPresent
 
-This function allows you to check if a debugger is currently attached to the running process.
+Checks whether a debugger is attached to the running process.
 
 ## isDebuggerPresent
 

@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: rmdir
 
-This function allows you to remove an empty directory.
+Removes an empty directory.
 
 ## rmdir
 

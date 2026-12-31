@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: cpuCount
 
-This function allows you to get the number of CPUs available.
+Returns the number of CPUs available to the process, or `1` if it cannot be determined.
 
 ## cpuCount
 

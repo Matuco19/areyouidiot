@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: isfile
 
-This function allows you to check if a path is a file.
+Checks whether a path is a file.
 
 ## isfile
 

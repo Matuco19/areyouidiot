@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: remove
 
-This function allows you to remove a file.
+Removes a file.
 
 ## remove
 

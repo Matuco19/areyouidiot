@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: join
 
-This function allows you to join path components.
+Joins one or more path components using the operating system path rules.
 
 ## join
 

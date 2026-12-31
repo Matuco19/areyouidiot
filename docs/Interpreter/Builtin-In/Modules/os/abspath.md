@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: abspath
 
-This function allows you to get the absolute path of a path.
+Returns the absolute form of a path. Existing paths are canonicalized when possible.
 
 ## abspath
 

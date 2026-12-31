@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: stdout.isAtty
 
-This function allows you to check if the standard output is a terminal (tty).
+Checks whether the standard output is connected to a terminal (TTY).
 
 ## stdout.isAtty
 

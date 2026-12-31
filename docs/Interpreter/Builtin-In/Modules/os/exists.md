@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: exists
 
-This function allows you to check if a path exists.
+Checks whether a path exists.
 
 ## exists
 

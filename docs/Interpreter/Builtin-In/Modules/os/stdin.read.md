@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: stdin.read
 
-This function allows you to read the entire standard input stream.
+Reads the entire standard input stream.
 
 ## stdin.read
 

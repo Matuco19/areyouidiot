@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: append
 
-This function allows you to append content to a file.
+Appends the displayed value to a file, creating the file if it does not exist.
 
 ## append
 

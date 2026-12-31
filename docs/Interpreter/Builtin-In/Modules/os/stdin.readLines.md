@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: stdin.readLines
 
-This function allows you to read a single line from the standard input stream.
+This function reads one line from the standard input stream. It returns `null` when the stream reaches its end.
 
 ## stdin.readLines
 

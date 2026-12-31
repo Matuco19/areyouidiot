@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: chdir
 
-This function allows you to change the current working directory.
+Changes the current working directory.
 
 ## chdir
 
@@ -18,4 +18,4 @@ os.chdir("C:\\Users")
 print(os.cwd())
 ```
 
-This will change the current working directory to the Desktop.
+This will change the current working directory to `C:\\Users`.

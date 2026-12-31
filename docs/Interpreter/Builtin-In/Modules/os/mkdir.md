@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: mkdir
 
-This function allows you to create a new directory.
+Creates a new directory.
 
 ## mkdir
 

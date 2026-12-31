@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: stderr.writeLines
 
-This function allows you to write multiple strings to the standard error (stderr).
+Writes multiple strings to the standard error (stderr).
 
 ## stderr.writeLines
 

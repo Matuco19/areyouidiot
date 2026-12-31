@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: dirname
 
-This function allows you to get the parent directory of a path.
+Returns the parent directory of a path.
 
 ## dirname
 

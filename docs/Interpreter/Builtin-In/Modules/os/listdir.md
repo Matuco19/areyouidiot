@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: listdir
 
-This function allows you to get the entries in a directory.
+Returns the names of entries in a directory. The path defaults to the current directory.
 
 ## listdir
 

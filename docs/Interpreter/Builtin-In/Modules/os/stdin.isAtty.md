@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: stdin.isAtty
 
-This function allows you to check if the standard input stream is connected to a TTY.
+Checks whether the standard input stream is connected to a TTY.
 
 ## stdin.isAtty
 

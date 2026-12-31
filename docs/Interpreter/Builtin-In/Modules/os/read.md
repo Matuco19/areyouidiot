@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: read
 
-This function allows you to read the contents of a file.
+Reads a file and returns its contents as a string. Invalid UTF-8 bytes are replaced.
 
 ## read
 

@@ -1,7 +1,6 @@
 # AYI Docs: Built-In Modules: os: stdout.terminalSize
 
-Returns the current terminal size as a list [width, height]. This function works cross-platform (Windows, Linux, macOS). Falls back to environment variables `COLUMNS`/`LINES` or a sensible default (80x24) when size cannot be determined.
-This function is useful for terminal applications that need to adapt their layout based on the terminal size, such as text editors, command-line interfaces, or any TUI (Text User Interface) applications.
+Returns the terminal size as `[width, height]`. If the size cannot be read from the terminal, the function uses the `COLUMNS` and `LINES` environment variables, falling back to `80` columns and `24` rows.
 
 ## stdout.terminalSize
 
@@ -19,4 +18,4 @@ sz = os.stdout.terminalSize()
 os.stdout.write("Terminal size: ${sz}\n")
 ```
 
-Returns a list containing two integers: width (columns) then height (rows).
+Returns a list containing two integers: width in columns, then height in rows.

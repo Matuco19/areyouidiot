@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: basename
 
-This function allows you to get the final component of a path.
+Returns the final component of a path.
 
 ## basename
 

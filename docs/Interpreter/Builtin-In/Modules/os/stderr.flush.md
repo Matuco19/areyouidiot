@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: stderr.flush
 
-This function allows you to flush the standard error (stderr).
+Flushes the standard error (stderr) buffer.
 
 ## stderr.flush
 

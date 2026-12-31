@@ -1,6 +1,6 @@
 # AYI Docs: Built-In Modules: os: cwd
 
-This function allows you to get the current working directory.
+Returns the current working directory.
 
 ## cwd
 
