@@ -965,3 +965,44 @@ impl Vm {
         }
     }
 }
+
+#[inline]
+fn chars_eq(a: char, b: char, case_insensitive: bool) -> bool {
+    if a == b {
+        return true;
+    }
+    if !case_insensitive {
+        return false;
+    }
+    if a.is_ascii() && b.is_ascii() {
+        return a.eq_ignore_ascii_case(&b);
+    }
+    let mut lower_a = a.to_lowercase();
+    let mut lower_b = b.to_lowercase();
+    loop {
+        match (lower_a.next(), lower_b.next()) {
+            (None, None) => return true,
+            (x, y) if x == y => continue,
+            _ => return false,
+        }
+    }
+}
+
+#[inline]
+fn inst_matches(inst: &Inst, c: char) -> bool {
+    match inst {
+        Inst::Char {
+            c: expected,
+            case_insensitive,
+        } => chars_eq(*expected, c, *case_insensitive),
+        Inst::Any { dot_all } => *dot_all || c != '\n',
+        Inst::Class(class) => class.matches(c),
+        _ => false,
+    }
+}
+
+impl Regex {
+    pub fn compile(pattern: &str) -> Result<Regex, String> {
+        Parser::new(pattern)?.parse(false)
+    }
+}

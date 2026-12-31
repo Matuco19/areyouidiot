@@ -30,6 +30,9 @@
 - [x] Improve function args adding ...args, etc
 - [ ] Improve classes byadding things
 - [ ] Add refinement types (bloodlang-like)
+- [ ] Add support for:
+  - [ ] android
+  - [ ] wasm
 - [ ] Add "del" keyword (`del[thing]`)
 - [ ] Add commands
   - [ ] check
