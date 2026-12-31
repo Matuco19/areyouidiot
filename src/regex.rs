@@ -5,6 +5,7 @@ const MAX_PATTERN_CHARS: usize = 100_000;
 const MAX_REPEAT: u32 = 1_000;
 const MAX_DEPTH: usize = 200;
 const MAX_PROGRAM: usize = 250_000;
+const UNMATCHED: usize = usize::MAX;
 
 #[derive(Clone, Copy, Default, Debug)]
 struct Flags {
@@ -1004,5 +1005,104 @@ fn inst_matches(inst: &Inst, c: char) -> bool {
 impl Regex {
     pub fn compile(pattern: &str) -> Result<Regex, String> {
         Parser::new(pattern)?.parse(false)
+    }
+
+    pub fn compile_full(pattern: &str) -> Result<Regex, String> {
+        Parser::new(pattern)?.parse(true)
+    }
+
+    fn run(&self, text: &str, start: usize, search: bool) -> Option<Match> {
+        let prog = &self.prog;
+        let slots = 2 * (self.group_count + 1);
+        let start_caps: Caps = Rc::new(vec![UNMATCHED; slots]);
+        let mut vm = Vm::new(prog.len());
+        let mut list: Vec<Thread> = Vec::new();
+        let mut matched: Option<Caps> = None;
+        let mut pos = start;
+
+        loop {
+            let spawn_start = if search {
+                matched.is_none()
+            } else {
+                pos == start && list.is_empty()
+            };
+            if spawn_start {
+                let gen = vm.fresh_gen();
+                for thread in &list {
+                    vm.seen[thread.pc] = gen;
+                }
+                vm.add_thread(prog, 0, start_caps.clone(), pos, text, &mut list);
+            }
+
+            let ch = next_char(text, pos);
+            let next_pos = match ch {
+                Some(c) => pos + c.len_utf8(),
+                None => pos,
+            };
+            vm.fresh_gen();
+            let mut next_list: Vec<Thread> = Vec::new();
+
+            for thread in list.into_iter() {
+                if matches!(prog[thread.pc], Inst::Match) {
+                    matched = Some(thread.caps);
+                    break;
+                }
+                if let Some(c) = ch {
+                    if inst_matches(&prog[thread.pc], c) {
+                        vm.add_thread(
+                            prog,
+                            thread.pc + 1,
+                            thread.caps,
+                            next_pos,
+                            text,
+                            &mut next_list,
+                        );
+                    }
+                }
+            }
+
+            if ch.is_none() {
+                break;
+            }
+            pos = next_pos;
+            list = next_list;
+            if list.is_empty() {
+                if matched.is_some() || !search {
+                    break;
+                }
+                if pos == text.len() {
+                    // allow an empty match at the end of the txt
+                    vm.fresh_gen();
+                    vm.add_thread(prog, 0, start_caps.clone(), pos, text, &mut list);
+                    if list.iter().any(|t| matches!(prog[t.pc], Inst::Match)) {
+                        if let Some(t) =
+                            list.into_iter().find(|t| matches!(prog[t.pc], Inst::Match))
+                        {
+                            matched = Some(t.caps);
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+
+        let caps = matched?;
+        let whole_start = caps[0];
+        let whole_end = caps[1];
+        if whole_start == UNMATCHED || whole_end == UNMATCHED {
+            return None;
+        }
+        let mut spans = Vec::with_capacity(self.group_count + 1);
+        spans.push(Some((whole_start, whole_end)));
+        for g in 1..=self.group_count {
+            let s = caps[2 * g];
+            let e = caps[2 * g + 1];
+            if s == UNMATCHED || e == UNMATCHED {
+                spans.push(None);
+            } else {
+                spans.push(Some((s, e)));
+            }
+        }
+        Some(Match { spans })
     }
 }
