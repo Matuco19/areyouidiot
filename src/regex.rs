@@ -905,3 +905,63 @@ struct Thread {
     pc: usize,
     caps: Caps,
 }
+
+struct Vm {
+    seen: Vec<u32>,
+    gen: u32,
+}
+
+impl Vm {
+    fn new(program_len: usize) -> Vm {
+        Vm {
+            seen: vec![0; program_len],
+            gen: 0,
+        }
+    }
+    #[inline]
+    fn fresh_gen(&mut self) -> u32 {
+        self.gen = self.gen.wrapping_add(1);
+        if self.gen == 0 {
+            self.seen.fill(0);
+            self.gen = 1;
+        }
+        self.gen
+    }
+
+    fn add_thread(
+        &mut self,
+        prog: &[Inst],
+        start_pc: usize,
+        caps: Caps,
+        pos: usize,
+        text: &str,
+        out: &mut Vec<Thread>,
+    ) {
+        let gen = self.gen;
+        let mut stack: Vec<(usize, Caps)> = vec![(start_pc, caps)];
+        while let Some((pc, caps)) = stack.pop() {
+            if self.seen[pc] == gen {
+                continue;
+            }
+            self.seen[pc] = gen;
+            match &prog[pc] {
+                Inst::Jmp(target) => stack.push((*target, caps)),
+                Inst::Split(a, b) => {
+                    stack.push((*b, caps.clone()));
+                    stack.push((*a, caps));
+                }
+                Inst::Save(slot) => {
+                    let mut next = caps;
+                    Rc::make_mut(&mut next)[*slot] = pos;
+                    stack.push((pc + 1, next));
+                }
+                Inst::Anchor(anchor) => {
+                    if anchor.matches(text, pos) {
+                        stack.push((pc + 1, caps));
+                    }
+                }
+                _ => out.push(Thread { pc, caps }),
+            }
+        }
+    }
+}
