@@ -10,6 +10,7 @@ pub(super) fn build(_rt: &Runtime) -> Rc<Module> {
     let m = Module::new("regex");
     m.set("match", nf("regex.match", regex_match));
     m.set("groups", nf("regex.groups", regex_groups));
+    m.set("replace", nf("regex.replace", regex_replace));
     m
 }
 
@@ -60,4 +61,91 @@ fn regex_groups(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         });
     }
     Ok(Value::array(out))
+}
+
+fn expand_replacement(replacement: &str, text: &str, m: &crate::regex::Match, out: &mut String) {
+    let chars: Vec<char> = replacement.chars().collect();
+    let mut i = 0usize;
+    while i < chars.len() {
+        let c = chars[i];
+        if c != '$' {
+            out.push(c);
+            i += 1;
+            continue;
+        }
+        i += 1;
+        match chars.get(i).copied() {
+            None => out.push('$'),
+            Some('$') => {
+                out.push('$');
+                i += 1;
+            }
+            Some('{') => {
+                i += 1;
+                let start = i;
+                while i < chars.len() && chars[i] != '}' {
+                    i += 1;
+                }
+                if i < chars.len() && chars[i] == '}' {
+                    let digits: String = chars[start..i].iter().collect();
+                    i += 1;
+                    if let Ok(index) = digits.parse::<usize>() {
+                        if let Some(s) = m.group(text, index) {
+                            out.push_str(s);
+                        }
+                    } else {
+                        out.push('$');
+                        out.push('{');
+                        out.push_str(&digits);
+                        out.push('}');
+                    }
+                } else {
+                    out.push('$');
+                    out.push('{');
+                    out.push_str(&chars[start..].iter().collect::<String>());
+                    break;
+                }
+            }
+            Some(d) if d.is_ascii_digit() => {
+                let mut index = 0usize;
+                while i < chars.len() {
+                    if let Some(v) = chars[i].to_digit(10) {
+                        index = index * 10 + v as usize;
+                        i += 1;
+                    } else {
+                        break;
+                    }
+                }
+                if let Some(s) = m.group(text, index) {
+                    out.push_str(s);
+                }
+            }
+            Some(other) => {
+                out.push('$');
+                out.push(other);
+                i += 1;
+            }
+        }
+    }
+}
+
+fn regex_replace(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "regex.replace", &args, 3)?;
+    let pattern = want_str(rt, &args[0], "pattern")?;
+    let text = want_str(rt, &args[1], "text")?;
+    let replacement = want_str(rt, &args[2], "replacement")?;
+    let re = cached_regex(rt, &pattern, false)?;
+    let matches = re.find_all(&text);
+    if matches.is_empty() {
+        return Ok(Value::str(&*text));
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut last = 0usize;
+    for m in &matches {
+        out.push_str(&text[last..m.start()]);
+        expand_replacement(&replacement, &text, m, &mut out);
+        last = m.end();
+    }
+    out.push_str(&text[last..]);
+    Ok(Value::str(out))
 }
