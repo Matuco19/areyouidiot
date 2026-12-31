@@ -390,11 +390,15 @@ impl Parser {
         let parent = if self.eat(&TokenKind::LParen) {
             self.group_depth += 1;
             self.skip_newlines();
-            let e = self.parse_expr()?;
+            let e = if matches!(self.peek_kind(), TokenKind::RParen) {
+                None
+            } else {
+                Some(self.parse_expr()?)
+            };
             self.skip_newlines();
             self.expect(&TokenKind::RParen, "')' after parent class")?;
             self.group_depth -= 1;
-            Some(e)
+            e
         } else {
             None
         };

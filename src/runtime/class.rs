@@ -4,6 +4,7 @@ use crate::fast_hash::FxHashMap;
 use crate::fastvm;
 use crate::sym::Sym;
 use crate::value::*;
+use std::cell::RefCell;
 use std::rc::Rc;
 
 impl Runtime {
@@ -81,7 +82,7 @@ impl Runtime {
                             }
                         }
                     };
-                    for (n, v) in names.into_iter().zip(items.into_iter()) {
+                    for (n, v) in names.into_iter().zip(items) {
                         class_env.define_raw(Sym::new(&n), Binding { value: v.clone(), ty: None });
                         defaults.insert(n, v);
                     }
@@ -89,7 +90,7 @@ impl Runtime {
                 _ => {
                     return Err(self.fail_at(
                         item_line,
-                        "class body may only contain field assignments ('name = value') and 'function'/'fn' methods",
+                        "class body may only contain field assignments ('name = value') and 'fn' methods",
                     ))
                 }
             }
@@ -107,5 +108,57 @@ impl Runtime {
         env.assign(class_sym, class_value, None)
             .map_err(|e| self.fail_at(line, e))?;
         Ok(())
+    }
+
+    fn new_instance(class: &Rc<Class>) -> Rc<RefCell<Instance>> {
+        Rc::new(RefCell::new(Instance {
+            class: class.clone(),
+            fields: class.defaults.clone(),
+        }))
+    }
+
+    pub(super) fn instantiate(
+        &mut self,
+        class: &Rc<Class>,
+        args: Vec<Value>,
+        line: usize,
+    ) -> ExecResult<Value> {
+        let inst = Self::new_instance(class);
+        if let Some(init) = class.constructor.clone() {
+            self.call_function(&init, Some(inst.clone()), args, line)?;
+        } else if !args.is_empty() {
+            return Err(self.fail_at(
+                line,
+                format!(
+                    "class '{}' takes no arguments ({} given)",
+                    class.name,
+                    args.len()
+                ),
+            ));
+        }
+        Ok(Value::Instance(inst))
+    }
+
+    pub(super) fn instantiate_kw(
+        &mut self,
+        class: &Rc<Class>,
+        pos: &[Value],
+        kw: &[(Sym, Value)],
+        line: usize,
+    ) -> ExecResult<Value> {
+        let inst = Self::new_instance(class);
+        if let Some(init) = class.constructor.clone() {
+            self.call_function_kw(&init, Some(inst.clone()), pos, kw, line)?;
+        } else if !pos.is_empty() || !kw.is_empty() {
+            return Err(self.fail_at(
+                line,
+                format!(
+                    "class '{}' takes no arguments ({} given)",
+                    class.name,
+                    pos.len() + kw.len()
+                ),
+            ));
+        }
+        Ok(Value::Instance(inst))
     }
 }

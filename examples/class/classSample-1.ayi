@@ -1,0 +1,22 @@
+class:Dog()[
+    fn:__init__(self, name, age)[
+        !# 'self' refers to the current instance of the class
+        self.name = name
+        self.age = age
+    ]
+
+    fn:bark(self)[
+        !# using self to access instance data
+        print("${self.name} says: Woof!")
+    ]
+
+    fn:birthday(self)[
+        !# modifying instance data through self
+        self.age = self.age + 1
+        print("Happy Birthday, ${self.name}! You are now ${self.age} years old.")
+    ]
+]
+!# example usage
+my_dog = Dog("Buddy", 3)
+my_dog.bark()        !# Buddy says: Woof!
+my_dog.birthday()    !# Happy Birthday, Buddy! You are now 4 years old.

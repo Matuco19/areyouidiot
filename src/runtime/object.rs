@@ -1,67 +1,9 @@
 use super::{ExecResult, Runtime};
 use crate::builtin;
-use crate::sym::Sym;
 use crate::value::*;
-use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 
 impl Runtime {
-    pub(super) fn instantiate(
-        &mut self,
-        class: &Rc<Class>,
-        args: Vec<Value>,
-        line: usize,
-    ) -> ExecResult<Value> {
-        let mut fields = HashMap::new();
-        collect_defaults(class, &mut fields);
-        let inst = Rc::new(RefCell::new(Instance {
-            class: class.clone(),
-            fields,
-        }));
-        if let Some(init) = class.find_method("init") {
-            self.call_function(init, Some(inst.clone()), args, line)?;
-        } else if !args.is_empty() {
-            return Err(self.fail_at(
-                line,
-                format!(
-                    "class '{}' takes no arguments ({} given)",
-                    class.name,
-                    args.len()
-                ),
-            ));
-        }
-        Ok(Value::Instance(inst))
-    }
-
-    pub(super) fn instantiate_kw(
-        &mut self,
-        class: &Rc<Class>,
-        pos: &[Value],
-        kw: &[(Sym, Value)],
-        line: usize,
-    ) -> ExecResult<Value> {
-        let mut fields = HashMap::new();
-        collect_defaults(class, &mut fields);
-        let inst = Rc::new(RefCell::new(Instance {
-            class: class.clone(),
-            fields,
-        }));
-        if let Some(init) = class.find_method("init") {
-            self.call_function_kw(init, Some(inst.clone()), pos, kw, line)?;
-        } else if !pos.is_empty() || !kw.is_empty() {
-            return Err(self.fail_at(
-                line,
-                format!(
-                    "class '{}' takes no arguments ({} given)",
-                    class.name,
-                    pos.len() + kw.len()
-                ),
-            ));
-        }
-        Ok(Value::Instance(inst))
-    }
-
     pub(super) fn index_to_i64(&self, idx: &Value, line: usize) -> ExecResult<i64> {
         match idx {
             Value::Int(i) => Ok(*i),
@@ -283,14 +225,5 @@ impl Runtime {
         };
         self.call_lines.pop();
         result
-    }
-}
-
-fn collect_defaults(c: &Class, out: &mut HashMap<String, Value>) {
-    if let Some(p) = &c.parent {
-        collect_defaults(p, out);
-    }
-    for (k, v) in &c.defaults {
-        out.insert(k.clone(), v.clone());
     }
 }

@@ -28,7 +28,7 @@
 - [ ] Add iterators & generators
 - [ ] Rework builtin `range()` implementation
 - [x] Improve function args adding ...args, etc
-- [ ] Improve classes byadding things
+- [x] Improve classes byadding things
 - [ ] Add refinement types (bloodlang-like)
 - [ ] Add support for:
   - [ ] android
