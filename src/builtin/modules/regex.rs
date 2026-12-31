@@ -1,4 +1,4 @@
-use super::super::helpers::{exact, nf, want_str};
+use super::super::helpers::{arity, exact, nf, want_int, want_str};
 use crate::regex::Regex;
 use crate::runtime::{ExecResult, Runtime};
 use crate::value::*;
@@ -11,6 +11,8 @@ pub(super) fn build(_rt: &Runtime) -> Rc<Module> {
     m.set("match", nf("regex.match", regex_match));
     m.set("groups", nf("regex.groups", regex_groups));
     m.set("replace", nf("regex.replace", regex_replace));
+    m.set("find", nf("regex.find", regex_find));
+    m.set("findAll", nf("regex.findAll", regex_find_all));
     m
 }
 
@@ -148,4 +150,48 @@ fn regex_replace(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
     }
     out.push_str(&text[last..]);
     Ok(Value::str(out))
+}
+
+fn regex_find(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    arity(rt, "regex.find", &args, 2, 3)?;
+    let pattern = want_str(rt, &args[0], "pattern")?;
+    let text = want_str(rt, &args[1], "text")?;
+    let group = match args.get(2) {
+        Some(v) => {
+            let g = want_int(rt, v, "group index")?;
+            if g < 0 {
+                return Err(rt.fail("regex.find() group index cannot be negative"));
+            }
+            g as usize
+        }
+        None => 0,
+    };
+    let re = cached_regex(rt, &pattern, false)?;
+    let Some(m) = re.search(&text) else {
+        return Ok(Value::Null);
+    };
+    if group > m.group_count() {
+        return Err(rt.fail(format!(
+            "regex.find() group {} does not exist (pattern has {} capture group(s))",
+            group,
+            m.group_count()
+        )));
+    }
+    Ok(match m.group(&text, group) {
+        Some(s) => Value::str(s),
+        None => Value::Null,
+    })
+}
+
+fn regex_find_all(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "regex.findAll", &args, 2)?;
+    let pattern = want_str(rt, &args[0], "pattern")?;
+    let text = want_str(rt, &args[1], "text")?;
+    let re = cached_regex(rt, &pattern, false)?;
+    let matches = re.find_all(&text);
+    let mut out = Vec::with_capacity(matches.len());
+    for m in &matches {
+        out.push(Value::str(m.text(&text)));
+    }
+    Ok(Value::array(out))
 }
