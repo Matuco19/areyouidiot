@@ -1,4 +1,4 @@
-//! extremely wip
+//! the engine parses a pattern into a small instruction program and runs it with a Thompson NFA / Pike VM; matching is linear in the input length for typical patterns, never backtracks exponentially, and supports captures
 use std::rc::Rc;
 
 const MAX_PATTERN_CHARS: usize = 100_000;
@@ -1104,5 +1104,45 @@ impl Regex {
             }
         }
         Some(Match { spans })
+    }
+
+    pub fn search_from(&self, text: &str, start: usize) -> Option<Match> {
+        if start > text.len() || !text.is_char_boundary(start) {
+            return None;
+        }
+        self.run(text, start, true)
+    }
+
+    pub fn search(&self, text: &str) -> Option<Match> {
+        self.run(text, 0, true)
+    }
+
+    pub fn match_from_start(&self, text: &str) -> Option<Match> {
+        self.run(text, 0, false)
+    }
+
+    pub fn find_all(&self, text: &str) -> Vec<Match> {
+        let mut out = Vec::new();
+        let mut pos = 0usize;
+        loop {
+            let Some(m) = self.search_from(text, pos) else {
+                break;
+            };
+            let start = m.start();
+            let end = m.end();
+            out.push(m);
+            if end == start {
+                if end >= text.len() {
+                    break;
+                }
+                match text[end..].chars().next() {
+                    Some(c) => pos = end + c.len_utf8(),
+                    None => break,
+                }
+            } else {
+                pos = end;
+            }
+        }
+        out
     }
 }
