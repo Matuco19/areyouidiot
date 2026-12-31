@@ -1,4 +1,5 @@
 //! extremely wip
+use std::rc::Rc;
 
 const MAX_PATTERN_CHARS: usize = 100_000;
 const MAX_REPEAT: u32 = 1_000;
@@ -213,6 +214,25 @@ struct Parser {
 }
 
 impl Parser {
+    fn parse(mut self, full: bool) -> Result<Regex, String> {
+        let node = self.parse_alt(0)?;
+        if self.pos < self.chars.len() {
+            return Err("unmatched ')' in pattern".to_string());
+        }
+        let mut prog = Vec::new();
+        prog.push(Inst::Save(0));
+        compile_node(&node, &mut prog)?;
+        if full {
+            prog.push(Inst::Anchor(Anchor::AbsEnd));
+        }
+        prog.push(Inst::Save(1));
+        prog.push(Inst::Match);
+        Ok(Regex {
+            prog,
+            group_count: self.group_count,
+        })
+    }
+
     fn new(pattern: &str) -> Result<Parser, String> {
         let chars: Vec<char> = pattern.chars().collect();
         if chars.len() > MAX_PATTERN_CHARS {
@@ -776,11 +796,17 @@ enum ClassPiece {
 
 fn compile_node(node: &Node, prog: &mut Vec<Inst>) -> Result<(), String> {
     if prog.len() > MAX_PROGRAM {
-        return Err(format!("pattern is too complex (limit {} instructions)", MAX_PROGRAM));
+        return Err(format!(
+            "pattern is too complex (limit {} instructions)",
+            MAX_PROGRAM
+        ));
     }
     match node {
         Node::Empty => {}
-        Node::Char { c, case_insensitive } => prog.push(Inst::Char {
+        Node::Char {
+            c,
+            case_insensitive,
+        } => prog.push(Inst::Char {
             c: *c,
             case_insensitive: *case_insensitive,
         }),
@@ -865,7 +891,17 @@ fn compile_node(node: &Node, prog: &mut Vec<Inst>) -> Result<(), String> {
         }
     }
     if prog.len() > MAX_PROGRAM {
-        return Err(format!("pattern is too complex (limit {} instructions)", MAX_PROGRAM));
+        return Err(format!(
+            "pattern is too complex (limit {} instructions)",
+            MAX_PROGRAM
+        ));
     }
     Ok(())
+}
+
+type Caps = Rc<Vec<usize>>;
+
+struct Thread {
+    pc: usize,
+    caps: Caps,
 }
