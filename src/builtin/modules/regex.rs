@@ -13,6 +13,8 @@ pub(super) fn build(_rt: &Runtime) -> Rc<Module> {
     m.set("replace", nf("regex.replace", regex_replace));
     m.set("find", nf("regex.find", regex_find));
     m.set("findAll", nf("regex.findAll", regex_find_all));
+    m.set("fullMatch", nf("regex.fullMatch", regex_full_match));
+    m.set("split", nf("regex.split", regex_split));
     m
 }
 
@@ -194,4 +196,31 @@ fn regex_find_all(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
         out.push(Value::str(m.text(&text)));
     }
     Ok(Value::array(out))
+}
+
+fn regex_full_match(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "regex.fullMatch", &args, 2)?;
+    let pattern = want_str(rt, &args[0], "pattern")?;
+    let text = want_str(rt, &args[1], "text")?;
+    let re = cached_regex(rt, &pattern, true)?;
+    Ok(Value::Bool(re.match_from_start(&text).is_some()))
+}
+
+fn regex_split(rt: &mut Runtime, args: Vec<Value>) -> ExecResult<Value> {
+    exact(rt, "regex.split", &args, 2)?;
+    let pattern = want_str(rt, &args[0], "pattern")?;
+    let text = want_str(rt, &args[1], "text")?;
+    let re = cached_regex(rt, &pattern, false)?;
+    let matches = re.find_all(&text);
+    if matches.is_empty() {
+        return Ok(Value::array(vec![Value::str(&*text)]));
+    }
+    let mut parts = Vec::with_capacity(matches.len() + 1);
+    let mut last = 0usize;
+    for m in &matches {
+        parts.push(Value::str(&text[last..m.start()]));
+        last = m.end();
+    }
+    parts.push(Value::str(&text[last..]));
+    Ok(Value::array(parts))
 }

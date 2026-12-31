@@ -18,8 +18,8 @@ What we have on current `master` branch:
 
 - Basic REPL and code runner
 - Custom BigInt implementation
-- Custom Regex Engine implementation (still working on it; very wip)
-- Basic builtin modules (for now `os`, `json`, `math` and `time`)
+- Custom Regex Engine implementation
+- Basic builtin modules (for now `os`, `json`, `math`, `regex` and `time`)
 - Basic builtin functions
 - Still no documentation*
 - Few code examples in `/examples/`

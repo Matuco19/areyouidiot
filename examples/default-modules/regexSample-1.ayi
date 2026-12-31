@@ -1,0 +1,12 @@
+import:regex
+result = regex.match("^[a-z]+$", "hello")
+print(result) !# Return true
+result_find = regex.find("(\\d+)", "abc123def")
+print(result_find) !# Return "123"
+result_replace = regex.replace("a", "banana", "o")
+print(result_replace) !# Returns "bonono"
+result_split = regex.split("\\s+", "split this text")
+print(result_split) !# Return a list with strings
+result_groups = regex.groups("(\\d+)", "abc123def")
+print(result_groups) !# Return ["123", "123"]
+

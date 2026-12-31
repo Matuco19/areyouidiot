@@ -9,7 +9,7 @@
   - [x] Add os
   - [x] Add time
   - [x] Add json
-  - [ ] Add regex
+  - [x] Add regex
   - [x] Add math
   - [ ] Add threads
   - [ ] Add cutils
