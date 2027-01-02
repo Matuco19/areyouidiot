@@ -354,6 +354,9 @@ impl Parser {
                 self.bump();
                 self.group_depth += 1;
                 self.skip_newlines();
+                if matches!(self.peek_kind(), TokenKind::For) {
+                    return self.parse_list_comp(line);
+                }
                 let mut items = Vec::new();
                 while !matches!(self.peek_kind(), TokenKind::RBracket) {
                     if self.at_end() {

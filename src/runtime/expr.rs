@@ -57,6 +57,24 @@ impl Runtime {
                 }
                 Ok(Value::array(out))
             }
+            ExprKind::ListComp {
+                targets,
+                iter,
+                body,
+            } => self.eval_list_comp(targets, iter, body, env, line),
+            ExprKind::Ternary {
+                cond,
+                then_expr,
+                else_expr,
+            } => {
+                if self.eval_expr(cond, env)?.truthy() {
+                    self.eval_expr(then_expr, env)
+                } else if let Some(e) = else_expr {
+                    self.eval_expr(e, env)
+                } else {
+                    Ok(Value::Null)
+                }
+            }
             ExprKind::Dict(pairs) => {
                 let mut d = Dict::new();
                 for (k, v) in pairs {

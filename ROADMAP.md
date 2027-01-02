@@ -16,8 +16,8 @@
   - [ ] Add paths
   - [ ] Add subprocess
   - [ ] Add winapi
-- [ ] Add list comprehensions
-- [ ] Add ternary operators
+- [x] Add list comprehensions
+- [x] Add ternary operators
 - [x] partial function application
 - [ ] private contents
 - [ ] Add decorators and annotations

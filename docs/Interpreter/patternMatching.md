@@ -1,10 +1,10 @@
 # areyou(an)idiot(?) Pattern Matching
 
-AYI `match` expression can test whether a value matches one pattern or select a result from ordered pattern arms. A pattern can check a runtime type, compare against a literal value, or match any value with `_`.
+AYI `match` expression can test whether a value matches a pattern or select a result from ordered pattern arms. A pattern can check a runtime type, compare against a literal value, match any value with `_`, or combine alternatives.
 
 ## Table of Contents
 
-- [Pattern Matching](#pattern-matching)
+- [areyou(an)idiot(?) Pattern Matching](#areyouanidiot-pattern-matching)
   - [Table of Contents](#table-of-contents)
   - [Boolean pattern tests](#boolean-pattern-tests)
   - [Ordered match arms](#ordered-match-arms)
@@ -12,6 +12,7 @@ AYI `match` expression can test whether a value matches one pattern or select a 
     - [Type patterns](#type-patterns)
     - [Literal patterns](#literal-patterns)
     - [Wildcard pattern](#wildcard-pattern)
+    - [Alternative patterns](#alternative-patterns)
   - [Match arm bodies](#match-arm-bodies)
   - [Use `match` in conditions](#use-match-in-conditions)
 
@@ -91,6 +92,28 @@ label = match(value)[
     _ = "provided"
 ]
 ```
+
+### Alternative patterns
+
+Separate pattern alternatives with `||` or the keyword `or`. An alternative matches when any one of its patterns matches:
+
+```ayi
+quarter = match(month)[
+    1 || 2 || 3 = "Q1",
+    4 || 5 || 6 = "Q2",
+    7 || 8 || 9 = "Q3",
+    10 || 11 || 12 = "Q4",
+    _ = "unknown"
+]
+
+kind = match(value)[
+    int || float = "number",
+    str or bool = "text or boolean",
+    _ = "other"
+]
+```
+
+Alternatives can combine type names, literal values, and `_`. They work in both boolean pattern tests and ordered match arms. Arms are still checked in order, and an alternative arm matches as soon as one of its patterns matches.
 
 ## Match arm bodies
 
