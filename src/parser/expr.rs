@@ -416,6 +416,7 @@ impl Parser {
                 })
             }
             TokenKind::Match => self.parse_match(),
+            TokenKind::If => self.parse_ternary(),
             other => Err(self.err_here(format!("expected expression, found {}", describe(other)))),
         }
     }
@@ -796,6 +797,83 @@ impl Parser {
             }
         }
         Ok(MatchArmBody::Expr(self.parse_expr()?))
+    }
+
+    fn parse_bracketed_value(&mut self, what: &str) -> Result<Expr, ParseError> {
+        self.expect(&TokenKind::LBracket, what)?;
+        self.group_depth += 1;
+        self.skip_newlines();
+        let e = self.parse_expr()?;
+        self.skip_newlines();
+        self.expect(&TokenKind::RBracket, "']' to close expression")?;
+        self.group_depth -= 1;
+        Ok(e)
+    }
+
+    pub(super) fn parse_ternary(&mut self) -> Result<Expr, ParseError> {
+        let line = self.line();
+        self.bump();
+        let cond = self.parse_cond_bracket()?;
+        self.skip_newlines();
+        let then_expr = self.parse_bracketed_value("'[' after ternary condition")?;
+        self.skip_newlines();
+        let save = self.pos;
+        self.eat(&TokenKind::Comma);
+        self.skip_newlines();
+        let else_expr = if self.eat(&TokenKind::Else) {
+            self.skip_newlines();
+            Some(Box::new(self.parse_bracketed_value("'[' after 'else'")?))
+        } else {
+            self.pos = save;
+            None
+        };
+        Ok(Expr {
+            kind: ExprKind::Ternary {
+                cond: Box::new(cond),
+                then_expr: Box::new(then_expr),
+                else_expr,
+            },
+            line,
+        })
+    }
+
+    fn parse_list_comp(&mut self, line: usize) -> Result<Expr, ParseError> {
+        self.bump();
+        self.expect(&TokenKind::LBracket, "'[' after 'for'")?;
+        self.group_depth += 1;
+        self.skip_newlines();
+        let mut targets = Vec::new();
+        loop {
+            let name = Sym::new(&self.expect_ident("loop variable name")?);
+            let ty = if self.eat(&TokenKind::Colon) {
+                Some(self.parse_type()?)
+            } else {
+                None
+            };
+            targets.push(Target::Name { name, ty });
+            if !self.eat(&TokenKind::Comma) {
+                break;
+            }
+            self.skip_newlines();
+        }
+        self.expect(&TokenKind::In, "'in' after loop variables")?;
+        let iter = self.parse_expr()?;
+        self.skip_newlines();
+        self.expect(&TokenKind::RBracket, "']' to close for header")?;
+        self.group_depth -= 1;
+        self.skip_newlines();
+        let body = self.parse_bracketed_value("'[' to start comprehension body")?;
+        self.skip_newlines();
+        self.expect(&TokenKind::RBracket, "']' to close array literal")?;
+        self.group_depth -= 1;
+        Ok(Expr {
+            kind: ExprKind::ListComp {
+                targets,
+                iter: Box::new(iter),
+                body: Box::new(body),
+            },
+            line,
+        })
     }
 }
 
