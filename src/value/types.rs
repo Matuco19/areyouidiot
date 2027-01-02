@@ -335,6 +335,7 @@ pub fn pattern_matches(value: &Value, pattern: &Pattern) -> bool {
         Pattern::Wildcard => true,
         Pattern::Type(ty) => value_matches_type(value, ty),
         Pattern::Str(s) => matches!(value, Value::Str(v) if v == s),
+        Pattern::Or(patterns) => patterns.iter().any(|p| pattern_matches(value, p)),
         Pattern::Literal(lit) => match (lit, value) {
             (Literal::Null, Value::Null) => true,
             (Literal::Bool(a), Value::Bool(b)) => a == b,

@@ -148,6 +148,7 @@ pub enum Pattern {
     Type(TypeAnn),
     Literal(Literal),
     Str(Rc<str>),
+    Or(Vec<Pattern>),
 }
 
 #[derive(Clone, Debug)]
@@ -242,6 +243,16 @@ pub enum ExprKind {
         subject: Box<Expr>,
         arms: Vec<MatchArm>,
         int_dispatch: Option<HashMap<i64, usize>>,
+    },
+    ListComp {
+        targets: Vec<Target>,
+        iter: Box<Expr>,
+        body: Box<Expr>,
+    },
+    Ternary {
+        cond: Box<Expr>,
+        then_expr: Box<Expr>,
+        else_expr: Option<Box<Expr>>,
     },
 }
 

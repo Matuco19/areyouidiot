@@ -607,6 +607,26 @@ impl Parser {
     }
 
     pub(super) fn parse_pattern(&mut self) -> Result<Pattern, ParseError> {
+        let first = self.parse_pattern_atom()?;
+        self.skip_group_nl();
+        if !matches!(self.peek_kind(), TokenKind::PipePipe | TokenKind::Or) {
+            return Ok(first);
+        }
+        let mut patterns = vec![first];
+        loop {
+            self.skip_group_nl();
+            if matches!(self.peek_kind(), TokenKind::PipePipe | TokenKind::Or) {
+                self.bump();
+                self.skip_newlines();
+                patterns.push(self.parse_pattern_atom()?);
+            } else {
+                break;
+            }
+        }
+        Ok(Pattern::Or(patterns))
+    }
+
+    fn parse_pattern_atom(&mut self) -> Result<Pattern, ParseError> {
         self.skip_group_nl();
         match self.peek_kind() {
             TokenKind::Ident(s) if s == "_" => {
@@ -809,6 +829,18 @@ fn build_int_dispatch(arms: &[MatchArm]) -> Option<HashMap<i64, usize>> {
         match &arm.pattern {
             Pattern::Literal(Literal::Int(v)) => {
                 map.entry(*v).or_insert(i);
+            }
+            Pattern::Or(patterns)
+                if !patterns.is_empty()
+                    && patterns
+                        .iter()
+                        .all(|p| matches!(p, Pattern::Literal(Literal::Int(_)))) =>
+            {
+                for p in patterns {
+                    if let Pattern::Literal(Literal::Int(v)) = p {
+                        map.entry(*v).or_insert(i);
+                    }
+                }
             }
             _ => return None,
         }

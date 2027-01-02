@@ -24,6 +24,21 @@ fn resolve_expr(expr: &mut Expr, params: &[(Sym, u16)]) {
                 resolve_expr(e, params);
             }
         }
+        ExprKind::ListComp { iter, body, .. } => {
+            resolve_expr(iter, params);
+            resolve_expr(body, params);
+        }
+        ExprKind::Ternary {
+            cond,
+            then_expr,
+            else_expr,
+        } => {
+            resolve_expr(cond, params);
+            resolve_expr(then_expr, params);
+            if let Some(e) = else_expr {
+                resolve_expr(e, params);
+            }
+        }
         ExprKind::Dict(pairs) => {
             for (k, v) in pairs {
                 resolve_expr(k, params);
