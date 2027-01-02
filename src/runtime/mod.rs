@@ -9,6 +9,7 @@ use std::rc::Rc;
 
 mod call;
 mod class;
+mod comp;
 mod expr;
 mod fast;
 mod imports;

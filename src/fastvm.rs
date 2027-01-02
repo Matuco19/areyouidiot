@@ -123,6 +123,26 @@ impl Compiler {
                 self.expr(subject)?;
                 self.emit(Op::MatchTest(pattern.clone()), line);
             }
+            ExprKind::Ternary {
+                cond,
+                then_expr,
+                else_expr,
+            } => {
+                self.expr(cond)?;
+                let jfalse = self.emit(Op::JumpIfFalse(0), line);
+                self.expr(then_expr)?;
+                let jend = self.emit(Op::Jump(0), line);
+                let else_start = self.ops.len();
+                self.patch(jfalse, Op::JumpIfFalse(else_start));
+                match else_expr {
+                    Some(e) => self.expr(e)?,
+                    None => {
+                        self.emit(Op::Const(Value::Null), line);
+                    }
+                }
+                let end = self.ops.len();
+                self.patch(jend, Op::Jump(end));
+            }
             ExprKind::Call {
                 callee,
                 args,
