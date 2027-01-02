@@ -1,6 +1,6 @@
 # areyou(an)idiot(?) Language Syntax
 
-AYI (areyouidiot) uses Python-like/Javascript-like expressions and keywords, with square brackets for blocks and conditions. See [Variables & Assignment](variables.md) for assignment rules, and the [language overview](../README.md) for the full reference.
+AYI (areyouidiot) uses Python-like/Javascript-like expressions and keywords, with square brackets for blocks and conditions. See [Variables & Assignment](variable.md) for assignment rules, and the [language overview](../README.md) for the full reference.
 
 ## Table of Contents
 
@@ -14,6 +14,8 @@ AYI (areyouidiot) uses Python-like/Javascript-like expressions and keywords, wit
   - [Classes](#classes)
   - [Imports](#imports)
   - [Pattern matching](#pattern-matching)
+  - [List comprehensions](#list-comprehensions)
+  - [Conditional expressions](#conditional-expressions)
 
 ## Syntax overview
 
@@ -75,7 +77,7 @@ For multiple targets, use commas:
 left, right = 1, 2
 ```
 
-See [Variables & Assignment](variables.md) for annotations, compound operators, unpacking, and assignable collection targets.
+See [Variables & Assignment](variable.md) for annotations, compound operators, unpacking, and assignable collection targets.
 
 ## Functions
 
@@ -102,14 +104,14 @@ anom()
 
 ## Classes
 
-Declare a class with `class:Name` and a bracketed body. Class bodies contain field assignments and methods declared with `fn:`:
+Declare a class with `class:Name` and a bracketed body. Parentheses after the name are optional when there is no parent. Class bodies contain field assignments and methods declared with `fn:`. Use `__init__` for the constructor method:
 
 ```ayi
 class:Point [
     x = 0
     y = 0
 
-    fn:init(self, x, y) [
+    fn:__init__(self, x, y) [
         self.x = x
         self.y = y
     ]
@@ -136,7 +138,7 @@ import:local.helpers
 import:local.tools.formatting as fmt
 ```
 
-The exact file resolution rules and supported built-in modules are in the [Language Imports](imports.md)
+The exact file resolution rules and supported built-in modules are in [Language Imports](imports.md).
 
 ## Pattern matching
 
@@ -162,7 +164,7 @@ description = match(value)[
 print(description)
 ```
 
-Patterns can be supported type names, literal values, or `_`. Arm bodies can also be blocks:
+Patterns can be supported type names, literal values, `_`, or alternatives separated by `||` or `or`. For example, `int || str` matches either type, and `1 || 2` matches either number. Arm bodies can also be blocks:
 
 ```ayi
 value = "hello"
@@ -179,3 +181,26 @@ print(description)
 ```
 
 See [Language Pattern Matching](patternMatching.md) for the supported patterns and behavior.
+
+## List comprehensions
+
+Use `[for[targets in iterable][body]]` to create an array from an iterable. The body maps each item to a value. A body written as `if[condition][expression]` without `else` filters items:
+
+```ayi
+doubled = [for[x in range(1, 5)][x * 2]]
+evens = [for[x in range(10)][if[x % 2 == 0][x]]]
+labels = [for[x in range(1, 4)][if[x == 2]["two"], else["other"]]]
+```
+
+Comprehension targets support the same comma-separated unpacking and optional type annotations as `for` loop targets. Comprehension variables are local to the comprehension and do not overwrite names in the surrounding scope. See [List Comprehensions](comprehensions.md) for more details.
+
+## Conditional expressions
+
+`if[condition][then-value]` evaluates to the `then` value when the condition is truthy and to `null` otherwise. Add `else[value]` to provide a value for the false case. The comma before `else` is optional:
+
+```ayi
+sign = if[number >= 0]["positive"], else["negative"]
+message = if[ready]["go"]
+```
+
+Only the selected value expression is evaluated. Conditional expressions can be nested and used anywhere an expression is accepted. They are distinct from `if` statements, whose bracketed body contains statements.
