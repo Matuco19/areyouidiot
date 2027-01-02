@@ -10,3 +10,19 @@ print(x)
 !# modulus
 x = 10 % 3
 print(x)
+
+!# adition
+x = 10 + 5
+print(x)
+
+!# subtraction
+x = 10 - 5
+print(x)
+
+!# multiplication
+x = 10 * 5
+print(x)
+
+!# division
+x = 10 / 5
+print(x)

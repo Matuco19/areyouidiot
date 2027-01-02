@@ -1,0 +1,3 @@
+x = 10
+result = if[x > 0]["Positive"], else["Non-positive"]
+print(result) !# will print "Positive" if x is greater than 0, otherwise "Non-positive"

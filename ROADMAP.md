@@ -16,6 +16,7 @@
   - [ ] Add paths
   - [ ] Add subprocess
   - [ ] Add winapi
+  - [ ] Add hashing
 - [x] Add list comprehensions
 - [x] Add ternary operators
 - [x] partial function application
@@ -30,6 +31,7 @@
 - [x] Improve function args adding ...args, etc
 - [x] Improve classes byadding things
 - [ ] Add refinement types (bloodlang-like)
+- [ ] Add test unit framework
 - [ ] Add support for:
   - [ ] android
   - [ ] wasm

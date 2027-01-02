@@ -52,4 +52,12 @@ fn:describe(v) [str] [
     ]
 ]
 
-print(describe(1), describe(2.5), describe("hi"), describe([1]), describe(null))
+month = 11
+
+y = match(month)[
+        1 || 2 || 3 = "Q1",
+        4 || 5 || 6 = "Q2",
+        7 || 8 || 9 = "Q3",
+        10 || 11 || 12 = "Q4",
+]
+print(y)
